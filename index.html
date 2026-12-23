@@ -4,14 +4,14 @@
 <meta name="description" content="A voice assistant that lives on your own Mac. No account, no subscription, and your voice stays on your computer.">
 <link rel="icon" href="icon.png">
 <style>
-:root{--night:#141938;--deep:#0f1330;--rise:#2a3168;--moon:#f6e7b4;--ink:#2a2410;--text:#eceefb;--soft:#b3bae4;--mint:#93dcbc;--sky:#9ecbf7;--coral:#ff9d8a;--round:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif}
+:root{--night:#0b0d14;--deep:#07080d;--rise:#1b1e2a;--moon:#f6e7b4;--ink:#2a2410;--text:#eef0f5;--soft:#a5aabd;--mint:#93dcbc;--sky:#9ecbf7;--coral:#ff9d8a;--round:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--night);color:var(--text);font:18px/1.55 var(--round);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}a:focus-visible,button:focus-visible{outline:3px solid var(--moon);outline-offset:4px;border-radius:14px}
 main>*{max-width:1080px;margin-inline:auto;padding-inline:24px}h1,h2,h3,p{margin:0;text-wrap:balance}p{text-wrap:pretty}
-.sky{max-width:none;padding:0;position:relative;background:linear-gradient(#141938,#27306f 78%,#38428a);overflow:hidden}
+.sky{max-width:none;padding:0;position:relative;background:linear-gradient(#0b0d14,#141a2e 60%,#2c3552);overflow:hidden}
 .sky canvas.stars{position:absolute;inset:0;width:100%;height:100%}.in{position:relative;max-width:1080px;margin:auto;padding:56px 24px 170px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:center}
 .moon{width:100%;height:440px;display:block}.moon+p{position:absolute;right:24px;width:calc(48% - 24px);text-align:center;bottom:142px;font-weight:600;color:var(--moon);min-height:1.5em}
-h1{font-size:clamp(46px,7vw,86px);line-height:1;letter-spacing:-.025em;font-weight:800}.lead{margin-top:22px;font-size:21px;color:#d5daf7;max-width:30em}
+h1{font-size:clamp(46px,7vw,86px);line-height:1;letter-spacing:-.025em;font-weight:800}.lead{margin-top:22px;font-size:21px;color:#d3d7e4;max-width:30em}
 .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.btn{border:0;border-radius:18px;padding:16px 24px;font:700 18px var(--round);text-decoration:none;cursor:pointer;background:var(--rise);color:var(--text);box-shadow:inset 0 -4px 0 #0003;transition:transform .12s}.btn:active{transform:translateY(3px)}.btn.main{background:var(--moon);color:var(--ink)}
 .small{font-size:15.5px;color:var(--soft);margin-top:16px}
 .hill{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:130px;display:block}
@@ -20,8 +20,8 @@ section{padding-block:76px}h2{font-size:clamp(30px,4.4vw,46px);line-height:1.1;l
 .shot{width:100%;height:auto;display:block;border-radius:22px;margin-top:34px;background:var(--deep)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:44px;align-items:center}.two .shot{margin:0}
 .try{max-width:none;background:var(--deep)}.try>div{max-width:1080px;margin:auto;padding:0 24px}.frame{margin-top:32px;border-radius:22px;overflow:hidden;background:var(--night);aspect-ratio:16/10.4;display:grid;place-items:center;position:relative}.frame iframe{border:0;width:100%;height:100%;position:absolute;inset:0}.frame img{width:100%;height:100%;object-fit:cover;object-position:top;opacity:.35;position:absolute;inset:0}.frame .btn{position:relative}
-.get{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:34px}.mac,.win{border-radius:26px;padding:28px}.mac{background:var(--moon);color:var(--ink)}.mac p{color:#5b4f28;margin-top:8px}.win{border:2.5px dashed #6d76b8;color:var(--soft);display:flex;flex-direction:column;justify-content:center}.win h3{color:var(--text)}.win p{margin-top:8px}h3{font-size:25px;font-weight:800;line-height:1.2}
-pre{margin:18px 0 0;background:#1c2045;color:var(--text);border-radius:16px;padding:16px 18px;font:500 13px/1.7 ui-monospace,Menlo,monospace;overflow-x:auto}.mac .btn{margin-top:14px;background:var(--ink);color:var(--moon);padding:12px 18px;font-size:16px}
+.get{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:34px}.mac,.win{border-radius:26px;padding:28px}.mac{background:var(--moon);color:var(--ink)}.mac p{color:#5b4f28;margin-top:8px}.win{border:2.5px dashed #4a5068;color:var(--soft);display:flex;flex-direction:column;justify-content:center}.win h3{color:var(--text)}.win p{margin-top:8px}h3{font-size:25px;font-weight:800;line-height:1.2}
+pre{margin:18px 0 0;background:#0b0d14;color:var(--text);border-radius:16px;padding:16px 18px;font:500 13px/1.7 ui-monospace,Menlo,monospace;overflow-x:auto}.mac .btn{margin-top:14px;background:var(--ink);color:var(--moon);padding:12px 18px;font-size:16px}
 footer{max-width:1080px;margin:auto;padding:10px 24px 60px;color:var(--soft);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 26px}
 #rain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9;display:none}
 @media(max-width:760px){.try>div{padding:0}pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}body{font-size:17px}.in{grid-template-columns:1fr;padding:18px 20px 128px}.in>div{order:2}.moon{height:270px}.moon+p{position:static;width:auto;order:1;margin-top:-22px}main>*{padding-inline:20px}.lead{font-size:18.5px;margin-top:16px}.btn{padding:14px 20px;font-size:17px}section{padding-block:56px}.say,.two,.get{grid-template-columns:minmax(0,1fr)}.two{gap:26px}.hill{height:90px}.frame{aspect-ratio:auto;height:560px}}
@@ -35,7 +35,7 @@ footer{max-width:1080px;margin:auto;padding:10px 24px 60px;color:var(--soft);fon
   <div class="go"><a class="btn main" href="#try">Try the demo</a><a class="btn" href="#get">Get Nox</a><button class="btn" id="pour" type="button">Say “make it rain”</button></div>
   <p class="small">Made with the Mac mini M6 in mind. Runs on any Mac with an Apple chip.</p></div>
   <canvas class="moon" role="img" aria-label="Nox, a little moon with arms and feet. You can poke him"></canvas><p role="status"></p></div>
- <svg class="hill" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 74C180 14 330 18 520 62s360 58 560 10 260-46 360-20v78H0z" fill="#1c2453"/><path d="M0 104c220-44 420-30 640-4s520 28 800-22v52H0z" fill="#141938"/></svg></div>
+ <svg class="hill" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 74C180 14 330 18 520 62s360 58 560 10 260-46 360-20v78H0z" fill="#121624"/><path d="M0 104c220-44 420-30 640-4s520 28 800-22v52H0z" fill="#0b0d14"/></svg></div>
 
 <section><h2>Talk like you talk</h2><p>Stutter, start over, change your mind. He does what you meant.</p>
  <ul class="say"><li><b>“Open, close, no, sorry, open Spotify”</b><span>Just opens Spotify</span></li><li><b>“Read this to me”</b><span>Reads your screen out loud, or explains it simply</span></li><li><b>“Show numbers”</b><span>Click anything by saying its number, no hands needed</span></li><li><b>“Put Spotify and Notes side by side”</b><span>Moves the windows for you</span></li><li><b>“Who invented the telephone?”</b><span>Looks it up and gives you the short answer</span></li><li><b>“Whisper mode”</b><span>You talk, he types, in any app</span></li></ul></section>

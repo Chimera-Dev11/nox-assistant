@@ -1,16 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Nox privacy</title><style>
-:root{--moon:#f6e7b4;--text:#eceefb;--soft:#aab2de;--round:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
+:root{--moon:#f6e7b4;--text:#eef0f5;--soft:#a5aabd;--round:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:#161b40;color:var(--text);font-family:var(--round);display:grid;place-items:center;overflow:hidden;cursor:default;user-select:none;-webkit-user-select:none}
-#sky{position:fixed;width:130vmax;height:130vmax;border-radius:50%;background:#1d2450;top:44%;left:50%;transform:translateX(-50%)}
+body{background:#0b0d14;color:var(--text);font-family:var(--round);display:grid;place-items:center;overflow:hidden;cursor:default;user-select:none;-webkit-user-select:none}
+#sky{position:fixed;width:130vmax;height:130vmax;border-radius:50%;background:#11131c;top:44%;left:50%;transform:translateX(-50%)}
 main{position:relative;display:grid;justify-items:center;gap:26px}
 #time{font-size:min(15vh,132px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #msg{font-size:19px;color:var(--soft);height:1.4em}
 #dots{display:flex;gap:16px;height:18px}#dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--moon)}#dots i.in{background:var(--moon)}
 #dots.no{animation:no .4s}@keyframes no{25%{transform:translateX(-14px)}50%{transform:translateX(12px)}75%{transform:translateX(-7px)}}
 #pad{display:grid;grid-template-columns:repeat(3,min(10vh,88px));gap:min(1.8vh,16px)}
-#pad button{height:min(10vh,88px);border:0;border-radius:50%;background:#2a3269;color:var(--text);font:600 min(4vh,34px) var(--round);cursor:pointer}
-#pad button:hover{background:#354080}#pad button:active,#pad button.hit{background:var(--moon);color:#2a2410}
+#pad button{height:min(10vh,88px);border:0;border-radius:50%;background:#1b1e2a;color:var(--text);font:600 min(4vh,34px) var(--round);cursor:pointer}
+#pad button:hover{background:#262a39}#pad button:active,#pad button.hit{background:var(--moon);color:#2a2410}
 #pad .wide{grid-column:span 2;border-radius:44px}#pad .back{font-size:17px}
 body.wait #pad{opacity:.35}
 @media(prefers-reduced-motion:reduce){#dots.no{animation:none}}
