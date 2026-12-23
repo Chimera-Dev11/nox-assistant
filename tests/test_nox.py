@@ -3148,3 +3148,104 @@ def test_modes_that_already_mean_something(monkeypatch):
     with pytest.raises(nox.NoxError, match="don't see"):
         nox.routine_talk("make a blorptastic mode")
     assert "deleted" in nox.handle("stop learning my routines")
+
+
+# ---------------------------------------------------------------- how you talk
+def test_sounds_are_learned_from_the_lesson():
+    s = nox.Speech()
+    s.begin()
+    said = ["Open tree red folders", "Bery good wedder today", "Yump on the yellow chip", "Tank you for the big chair", "Play the last bideo louder", "Switch to Espotify and Discord", "The zebra walks the other way", "Put five fish in the pool"]
+    s.hear("banana helicopter")
+    assert s.count == 0 and "One more time" in s.note
+    for line in said:
+        s.hear(line)
+    assert not s.on and s.count == 8
+    sounds = set(s.load()["sounds"])
+    assert {"th-t", "v-b", "j-y", "sh-ch", "+es"} <= sounds
+    assert s.result().startswith("You say TH close to T") and s.file().stat().st_mode & 0o777 == 0o600
+    assert not re.search("|".join(nox.Speech.ACCENTS), json.dumps(s.noticed()) + s.result())       # sounds, never a place
+    s.forget("sound:v-b")
+    assert "v-b" not in s.load()["sounds"]
+
+
+@pytest.mark.parametrize("accent, said, app", [("Spanish", "Espotify", "Spotify"), ("Spanish", "yoom", None), ("Filipino", "Pinal Cut", "Final Cut"), ("Chinese", "Pleview", "Preview"), ("Indian", "Wivaldi", "Vivaldi"), ("German", "Vord", "Word"), ("Arabic", "Bages", "Pages")])
+def test_an_accent_you_picked_is_a_head_start(accent, said, app):
+    apps = {n: "/x" for n in ("Spotify", "Final Cut", "Preview", "Vivaldi", "Word", "Pages", "Zoom")}
+    nox.save_settings({"accent": accent})
+    assert nox.find_app(said, apps) == app
+
+
+def test_accents_dont_change_words_he_already_knows():
+    apps = {n: "/x" for n in ("Word", "Pages", "Notes", "Spotify")}
+    nox.save_settings({"accent": ",".join(list(nox.Speech.ACCENTS)[:9])})
+    assert nox.load_settings()["accent"].count(",") == 4                 # five at most
+    assert nox.find_app("notes", apps) == "Notes" and nox.find_app("banana", apps) is None and nox.find_app("weather", apps) is None
+    nox.save_settings({"accent": "Martian,private"})
+    assert nox.load_settings()["accent"] == "private" and nox.SPEECH.sounds() == [k for k in nox.SPEECH.load()["sounds"]]
+    for a, keys in nox.Speech.ACCENTS.items():
+        assert set(keys.split()) <= set(nox.Speech.SOUNDS), a
+
+
+def test_learns_when_you_say_it_again():
+    s = nox.Speech()
+    s.forget()
+    s.tried("open pigma", "I don't see an app called pigma", False, 100)
+    s.tried("open Figma", "Opened Figma", True, 120)
+    assert s.load()["sounds"] == {"f-p": 1}
+    s.tried("open banana", "no", False, 200)
+    s.tried("open Discord", "Opened Discord", True, 210)      # something else: nothing to learn
+    s.tried("open pinder", "no", False, 300)
+    s.tried("open Finder", "Opened Finder", True, 500)        # too long ago
+    assert s.load() == {"sounds": {"f-p": 1}, "words": {}, "spell": {}}
+    s.forget()
+
+
+@pytest.mark.parametrize("said", ["what's my accent", "guess my nationality", "where am I from", "do I have an accent"])
+def test_he_never_guesses_where_you_are_from(said):
+    assert "don't guess" in nox.speech_talk(said)
+
+
+def test_lesson_opens_by_voice():
+    app = nox.Nox()
+    assert "eight" in nox.handle("hey nox, learn how I talk") and app.ui_state()["ask_lesson"]
+    assert app.ui_forget("noticed", "sound:th-t") is None
+    assert "lesson" not in nox.Remote.ALLOWED
+
+
+@pytest.fixture
+def dictionary(monkeypatch):
+    real = set("the server on made this for our map open game with chimes shimmer check church".split())
+    monkeypatch.setattr(nox, "strange_words", lambda words: {w.lower() for w in words} - real)
+
+
+@pytest.mark.parametrize("heard, shown", [("Shimura", "Chimera"), ("Kimera", "Chimera"), ("Shivon", "Siobhan"), ("Nite", "Knight"), ("Stefan", "Stephan"), ("Zavier", "Xavier"), ("Jorje", "George"), ("Filipe", "Philippe")])
+def test_a_name_that_sounds_the_same(heard, shown):
+    assert nox.SPEECH.same_sound(heard, shown) is (heard != "Shivon")            # Siobhan can't be guessed from its letters
+
+
+@pytest.mark.parametrize("heard, shown", [("Marco", "Chimera"), ("Spotify", "Discord"), ("Leo", "Lea"), ("Shimura", "Shimura"), ("Carlos", "Karate")])
+def test_other_names_stay(heard, shown):
+    assert not nox.SPEECH.same_sound(heard, shown)
+
+
+def test_spelling_from_the_screen(dictionary):
+    s = nox.SPEECH
+    s.forget()
+    page = "Chimera SMP\nWelcome to Chimera, made by Chimera-Dev11. The Church map is open. My password is hunter2"
+    assert s.look("I made this for the Shimura server", page) == "I made this for the Chimera server"
+    assert s.load()["spell"] == {"shimura": "Chimera"}            # the name, and nothing else from the page
+    assert s.spelled("shimura is open") == "Chimera is open"
+    assert nox.find_app("shimura", {"Chimera": "/x"}) == "Chimera"
+    assert "Chimera is spelled like that" in s.noticed()[-1]["text"]
+    s.forget("spell:shimura")
+    assert s.spelled("Shimura") == "Shimura"
+
+
+def test_spelling_it_out_loud(monkeypatch):
+    nox.SPEECH.forget()
+    nox.WHISPER_MODE.last = "Welcome to the Shimura server"
+    assert nox.handle("it's spelled C H I M E R A") == "Got it: Chimera. I'll spell it that way"
+    assert nox.SPEECH.spelled("Shimura and chimera") == "Chimera and Chimera"
+    assert "Siobhan" in nox.handle("Shivon is spelled S-I-O-B-H-A-N") and nox.SPEECH.spelled("Hi Shivon") == "Hi Siobhan"
+    nox.SPEECH.forget()
+    nox.WHISPER_MODE.last = ""

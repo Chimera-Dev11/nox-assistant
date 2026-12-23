@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.33.0"
+VERSION = "0.34.0"
 
 
 class NoxError(Exception):
@@ -61,7 +61,7 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": ""}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
@@ -105,6 +105,8 @@ def save_settings(changes):
             value = bool(value)
         elif key == "person":
             value = clean_name(value)
+        elif key == "accent":                                # only ones from the list, up to five
+            value = ",".join([a for a in dict.fromkeys(x.strip() for x in str(value).split(",")) if a in Speech.ACCENTS or a == "private"][:5])
         else:
             value = str(value)[:300]
         new[key] = value
@@ -115,7 +117,7 @@ def save_settings(changes):
 # ================================================================ jobs
 JOB = threading.local()          # .cancel: an Event that Stop sets; .depth: sequences in sequences
 HOOKS = {"stop": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
-         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "language": lambda pick: None, "trick": lambda name: None, "later": lambda words: None, "douse": lambda: None, "rain": lambda how: None, "say": lambda text: None, "slide": lambda kind, value: None,
+         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "lesson": lambda: None, "language": lambda pick: None, "trick": lambda name: None, "later": lambda words: None, "douse": lambda: None, "rain": lambda how: None, "say": lambda text: None, "slide": lambda kind, value: None,
          "step": lambda text: None, "speak": lambda text: None}
 
 
@@ -211,7 +213,7 @@ def find_app(name, apps):
         close = difflib.get_close_matches(want, lower, n=1, cutoff=0.8)
         if close:
             return lower[close[0]]
-    return None
+    return SPEECH.name(want, lower)                          # the way you say it
 
 
 def _read(*names):
@@ -2774,6 +2776,7 @@ def save_notes(parts):
     """Into a file in Nox Files, with what they really said underneath. Then he offers to send it to Claude."""
     if not parts:
         return "You didn't say anything, so there's nothing to save"
+    parts = [SPEECH.spelled(p) for p in parts]
     HOOKS["step"]("Sorting your notes")
     notes, now = sort_notes(parts), datetime.datetime.now()
     FILES.mkdir(exist_ok=True)
@@ -2856,12 +2859,16 @@ class Whisper:
             HOOKS["step"]("Cleaning it up")
             with contextlib.suppress(OSError, ValueError, KeyError):       # no AI ready? your own words are fine
                 text = rewrite(text, STYLES["email"] if kind == "email" else "")
-        self.last = text
-        count = len(text.split())
-        size = f"{count} {'word' if count == 1 else 'words'}"
+        text = SPEECH.spelled(text)
         name, pid = front_app()
         if not pid or pid == os.getpid():
             name, pid = FRONT["name"], FRONT["pid"]
+        if pid and name not in HANDS_OFF and load_settings()["learn"]:       # is a name on this page spelled another way?
+            with contextlib.suppress(Exception):             # writing it matters more than spelling it
+                text = SPEECH.look(text, "\n".join(Screen(pid).text()))
+        self.last = text
+        count = len(text.split())
+        size = f"{count} {'word' if count == 1 else 'words'}"
         try:
             if not pid or name in HANDS_OFF:
                 raise NoxError("")
@@ -3211,7 +3218,7 @@ def every_command():
             "Timers": ["set a pizza timer for 10 minutes", "how much time is left"],
             "Save a video": ["save this video to my usb", "save this video to my mac"],
             "About you": ["what do you know about me", "my hobbies are chess and music"],
-            "Your screen": ["read this to me", "read my screen", "read it out loud", "rainfall", "learn my routines", "put the moon on my desktop", "daylight", "turn off night shift", "make it rain", "stop the rain", "show numbers", "hands free mode", "hands free off"],
+            "Your screen": ["read this to me", "read my screen", "read it out loud", "rainfall", "learn my routines", "learn how I talk", "put the moon on my desktop", "daylight", "turn off night shift", "make it rain", "stop the rain", "show numbers", "hands free mode", "hands free off"],
             "Windows and later": ["put spotify and notes side by side", "put them all on one screen", "hide it on the dock", "minimize spotify",
                                   "in 2 minutes open spotify", "at 5 pm turn on dark mode", "cancel my plans"],
             "Bible": ["read me the verse", "give me another verse", "add the bible verse widget"],
@@ -7201,7 +7208,7 @@ def try_twice(action, apps):
 
 def talk(text):
     """Everything Nox can answer without opening or running anything through the parser. None if it isn't one of those."""
-    return (secret_talk(text) or routine_talk(text) or rain_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
+    return (secret_talk(text) or speech_talk(text) or routine_talk(text) or rain_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
             or see_talk(text) or HANDS.talk(text) or video_talk(text) or about_talk(text) or verse_talk(text) or widget_talk(text) or school_talk(text, installed_apps()) or quick_tool(text)
             or just_knows(text) or password_talk(text) or knowledge_talk(text) or meme_talk(text) or news_talk(text) or quick_answer(text)
             or (KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None))
@@ -7367,10 +7374,13 @@ def listener():
             say(ram=int(rss or 0) * 1024 + mx.get_active_memory() + mx.get_cache_memory())
             time.sleep(5)
 
+    # your own apps in the hint: names you say a lot are much easier to hear right, with any accent
+    often = [n for n, c in sorted(ABOUT.load()["opens"].items(), key=lambda x: -x[1]) if c >= 3 and n != "Discord" and re.fullmatch(r"[\w +.'-]{3,24}", n)][:6]
+    favorites = f" Open {', '.join(often)}." if often else ""
     settings, spoke = load_settings(), [""]             # spoke: the language of the last thing heard
 
     def hear(audio, writing=False):
-        prompt = "The assistant is named Nox. Hey Nox, open Discord."
+        prompt = "The assistant is named Nox. Hey Nox, open Discord." + favorites
         if writing:
             loudest = float(np.abs(audio).max())
             audio = audio * min(20, 0.5 / loudest) if loudest > 1e-4 else audio      # makes a whisper as loud as talking
@@ -7504,6 +7514,245 @@ def listener():
                 continue
             armed[0] = 0
             say(state="on", heard=command, lang=spoke[0], ts=began, clip=keep_clip(phrase))
+
+
+# ---- how you talk: he learns your sounds, so an accent never gets in the way
+class Speech:
+    """Learns which sounds of yours the listener writes down as other ones, like "tree" for "three".
+    It only ever keeps sounds and words, in speech.json, never a recording. It never guesses where somebody is from:
+    a sound can't tell you that. If you want to say how you talk, you pick it yourself, and it's only a head start."""
+    # name: (what it hears, what you mean, how to say it nicely)
+    SOUNDS = {"th-t": ("t", "th", "TH close to T"), "th-d": ("d", "th", "TH close to D"), "th-s": ("s", "th", "TH close to S"), "th-z": ("z", "th", "TH close to Z"), "th-f": ("f", "th", "TH close to F"),
+              "v-b": ("b", "v", "V close to B"), "b-v": ("v", "b", "B close to V"), "v-w": ("w", "v", "V close to W"), "w-v": ("v", "w", "W close to V"), "v-f": ("f", "v", "V close to F"),
+              "r-l": ("l", "r", "R close to L"), "l-r": ("r", "l", "L close to R"), "r-w": ("w", "r", "R close to W"), "r-d": ("d", "r", "a strong R, close to D"), "t-d": ("d", "t", "a soft T, close to D"), "d-t": ("t", "d", "a strong D, close to T"),
+              "sh-ch": ("ch", "sh", "SH close to CH"), "ch-sh": ("sh", "ch", "CH close to SH"), "sh-s": ("s", "sh", "SH close to S"), "j-y": ("y", "j", "J close to Y"), "y-j": ("j", "y", "Y close to J"), "j-ch": ("ch", "j", "J close to CH"),
+              "p-b": ("b", "p", "P close to B"), "p-f": ("f", "p", "P close to F"), "f-p": ("p", "f", "F close to P"), "z-s": ("s", "z", "Z close to S"), "z-j": ("j", "z", "Z close to J"),
+              "i-ee": ("ee", "i", "a long I"), "ee-i": ("i", "ee", "a short EE"), "a-e": ("e", "a", "A close to E"),
+              "+es": ("es", "s", "a little E before S"), "-h": ("", "h", "a quiet H"), "-r": ("", "r", "a quiet R at the end")}
+    # only used if you pick it
+    ACCENTS = {"Spanish": "v-b th-d th-t sh-ch j-y y-j z-s +es i-ee", "Indian": "v-w w-v th-t th-d t-d z-j", "Chinese": "r-l th-s v-w l-r z-s", "Filipino": "f-p p-f v-b th-t th-d z-s",
+               "Japanese": "r-l l-r th-s v-b z-j", "Korean": "r-l l-r f-p v-b z-j p-b", "Vietnamese": "th-t p-b r-l j-y sh-s", "Arabic": "p-b v-f th-s th-z", "French": "th-s th-z -h i-ee", "German": "w-v th-s th-z v-f j-ch d-t",
+               "Russian": "w-v th-s th-z i-ee", "Italian": "th-t th-d -h i-ee", "Portuguese": "th-t th-d r-l i-ee +es", "Turkish": "w-v th-t th-d v-w", "African": "th-t th-d r-l i-ee", "Caribbean": "th-t th-d v-b -h",
+               "British": "-r -h th-f", "Scottish or Irish": "th-t th-d r-d", "Australian": "-r a-e t-d", "Southern US": "-r t-d", "Boston or New York": "-r th-d"}
+    LINES = ["Open three red folders", "Very good weather today", "Jump on the yellow ship", "Thank you for the big chair", "Play the last video louder", "Switch to Spotify and Discord", "The zebra walks the other way", "Put five fish in the pool"]
+
+    def __init__(self):
+        self.on, self.count, self.note, self.until, self.found, self.missed = False, 0, "", 0, [], ("", 0)
+
+    @staticmethod
+    def file():
+        return BASE / "speech.json"
+
+    def load(self):
+        try:
+            d = json.loads(self.file().read_text())
+        except (OSError, ValueError):
+            d = {}
+        return {"sounds": {}, "words": {}, "spell": {}, **(d if isinstance(d, dict) else {})}
+
+    def save(self, d):
+        write_json(self.file(), d)
+        self.file().chmod(0o600)
+
+    def forget(self, key=None):
+        with FILE_LOCK:
+            if key is None:
+                self.file().unlink(missing_ok=True)
+                return
+            d, (kind, _, name) = self.load(), str(key).partition(":")
+            d[{"sound": "sounds", "spell": "spell"}.get(kind, "words")].pop(name, None)
+            self.save(d)
+
+    def noticed(self):
+        d = self.load()
+        return [{"key": f"sound:{k}", "text": f"You say {self.SOUNDS[k][2]}", "times": n} for k, n in sorted(d["sounds"].items(), key=lambda x: -x[1]) if k in self.SOUNDS] \
+            + [{"key": f"word:{h}", "text": f"When I hear “{h}”, you mean “{m}”", "times": 1} for h, m in list(d["words"].items())[-20:]] \
+            + [{"key": f"spell:{h}", "text": f"{m} is spelled like that, not {h.capitalize()}", "times": 1} for h, m in list(d["spell"].items())[-30:]]
+
+    # names that aren't spelled how they sound: "Shimura" on the page is "Chimera"
+    @staticmethod
+    def shape(word):
+        """How a name sounds, roughly, in every way its letters can be said: chimera -> {"smr", "kmr", "cmr"}."""
+        w = re.sub(r"[^a-z]", "", unicodedata.normalize("NFD", word.lower()))
+        w = re.sub(r"^(?:kn|gn|pn)", "n", re.sub(r"^wr", "r", re.sub(r"^x", "z", w))).replace("ph", "f").replace("ght", "t").replace("gh", "g").replace("tch", "C").replace("sh", "S").replace("th", "T").replace("ck", "k").replace("qu", "kw").replace("q", "k").replace("x", "ks")
+        ways = {w.replace("ch", c) for c in "CSk"} if "ch" in w else {w}
+        ways = {re.sub(r"c(?=[eiy])", "s", x).replace("c", "k") for x in ways}
+        ways |= {re.sub(r"g(?=[eiy])", "j", x) for x in ways}
+        return {re.sub(r"(.)\1+", r"\1", x[:1].replace("y", "") + re.sub(r"[aeiouyhw]", "", x[1:]) if x[0] not in "aeiou" else "a" + re.sub(r"[aeiouyhw]", "", x[1:])).replace("z", "s") for x in ways if x}
+
+    def same_sound(self, heard, shown):
+        a, b = heard.lower(), shown.lower()
+        return a != b and len(a) > 3 and len(b) > 3 and abs(len(a) - len(b)) < 4 and bool(self.shape(a) & self.shape(b)) and any(len(s) > 1 for s in self.shape(a)) \
+            and difflib.SequenceMatcher(None, a, b).ratio() >= 0.5
+
+    def look(self, text, screen):
+        """Fixes names in text from the words on the screen, and remembers them. Only the name is kept, nothing else on the screen."""
+        shown = collections.Counter(w for w in re.findall(r"(?<![\w@/.])[^\W\d_][\w'-]{3,24}(?![\w@/])", screen) if w[0].isupper() and w[1:] != w[1:].upper())
+        heard = [w for w in dict.fromkeys(re.findall(r"[^\W\d_]{4,}", text)) if w not in shown]
+        odd = strange_words([*heard, *shown])
+        for h in heard:
+            if h.lower() in odd and (hits := [n for n in shown if n.lower() in odd and self.same_sound(h, n)]):
+                self.spell(h, max(hits, key=lambda n: (difflib.SequenceMatcher(None, h.lower(), n.lower()).ratio(), shown[n])))
+        return self.spelled(text)
+
+    def spell(self, heard, right):
+        with FILE_LOCK:
+            d = self.load()
+            d["spell"][heard.lower()] = right
+            d["spell"] = dict(list(d["spell"].items())[-300:])
+            self.save(d)
+
+    def spelled(self, text):
+        """text with the spellings it knows."""
+        known = self.load()["spell"]
+        return re.sub(r"[^\W\d_]{3,}", lambda m: known.get(m[0].lower(), m[0]), text) if known else text
+
+    def sounds(self):
+        """The ones it learned from you, then the head start from what you picked."""
+        picked = [k for a in load_settings()["accent"].split(",") for k in self.ACCENTS.get(a.strip(), "").split()]
+        return [k for k in dict.fromkeys([*sorted(self.load()["sounds"], key=lambda k: -self.load()["sounds"][k]), *picked]) if k in self.SOUNDS]
+
+    @classmethod
+    def swaps(cls, word, sounds):
+        """word with one sound put back, every way it can be: [(new word, which sound)]."""
+        out = []
+        for k in sounds:
+            hears, means, _ = cls.SOUNDS[k]
+            if k == "+es":
+                out += [(word[1:], k)] if re.match(r"es[^aeiou]", word) else []
+            elif k == "-h":
+                out += [("h" + word, k)] if word[:1] in "aeiou" else []
+            elif k == "-r":
+                out += [(word + "r", k), (re.sub(r"(ah?|uh|a)$", "er", word), k)] if word[-1:] in "aeiouh" else []
+            else:
+                out += [(word[:m.start()] + means + word[m.end():], k) for m in re.finditer(hears, word)]
+        return [(w, k) for w, k in out if w != word]
+
+    def back(self, word, known, sounds=None, deep=2):
+        """What you meant, if putting one or two sounds back makes a word in known: (word, sounds used). Otherwise None."""
+        sounds, seen, now = self.sounds() if sounds is None else sounds, {word}, [(word, ())]
+        for _ in range(deep):
+            later = []
+            for w, used in now:
+                for new, k in self.swaps(w, sounds):
+                    if new in known:
+                        return new, (*used, k)
+                    if new not in seen and len(seen) < 1500:
+                        seen.add(new)
+                        later.append((new, (*used, k)))
+            now = later
+        return None
+
+    def name(self, want, names):
+        """An app or a site that wasn't found the normal way. names: {"spotify": "Spotify"}."""
+        want = plain(want)
+        d = self.load()
+        if (right := d["spell"].get(want, "").lower()) in names:
+            return names[right]
+        if (mine := d["words"].get(want)) and mine in names:
+            return names[mine]
+        squash = {k.replace(" ", ""): k for k in names}
+        hit = self.back(want.replace(" ", ""), squash) if len(want) > 2 and self.sounds() else None
+        return names[squash[hit[0]]] if hit else None
+
+    def learn(self, heard, meant):
+        """Both sides of one word. Remembers the sounds that turn one into the other."""
+        heard, meant = plain(heard), plain(meant)
+        if not heard or not meant or heard == meant or abs(len(heard) - len(meant)) > 3:
+            return []
+        hit = self.back(heard, {meant}, list(self.SOUNDS))
+        if not hit and difflib.SequenceMatcher(None, heard, meant).ratio() < 0.6:
+            return []                                        # a different word, not a different sound
+        with FILE_LOCK:
+            d = self.load()
+            for k in hit[1] if hit else ():
+                d["sounds"][k] = d["sounds"].get(k, 0) + 1
+            if not hit and heard not in KNOWN_WORDS:
+                d["words"][heard] = meant
+                d["words"] = dict(list(d["words"].items())[-200:])
+            self.save(d)
+        return list(hit[1]) if hit else []
+
+    # the lesson: eight short lines
+    def begin(self):
+        self.on, self.count, self.note, self.until, self.found = True, 0, "", time.time() + 180, []
+
+    def hear(self, text):
+        if not self.on:
+            return
+        self.until = time.time() + 180
+        want, said = plain(self.LINES[self.count]).split(), plain(re.sub(r"^\s*hey[\s,]+k?nox[\s,]+", "", text, flags=re.I)).split()
+        pairs = difflib.SequenceMatcher(None, want, said)
+        close = difflib.SequenceMatcher(None, " ".join(want), " ".join(said)).ratio()
+        if not said or close < 0.5:
+            self.note = f"I heard “{text.strip()[:50]}”. One more time?" if said else "I didn't catch that. A bit louder?"
+            return
+        for kind, a, b, c, d in pairs.get_opcodes():
+            if kind == "replace" and b - a == d - c:
+                for w, h in zip(want[a:b], said[c:d]):
+                    self.found += self.learn(h, w)
+        self.note, self.count = "", self.count + 1
+        if self.count >= len(self.LINES):
+            self.on = False
+
+    def result(self):
+        found = [self.SOUNDS[k][2] for k in dict.fromkeys(self.found)]
+        if not found:
+            return "I understood every line. You're easy to hear"
+        return "You say " + (found[0] if len(found) == 1 else ", ".join(found[:-1]) + " and " + found[-1]) + ". I'll listen for that now"
+
+    # while you use him: it didn't work, you said it again, and then it did
+    def tried(self, heard, did, ok, now=None):
+        now, t = now or time.time(), clean(heard)
+        m = re.fullmatch(r"(?:open|close|play|launch|start) (.{3,30})", t, re.I)
+        if not ok:
+            self.missed = (plain(m[1]), now) if m else ("", 0)
+            return
+        before, at = self.missed
+        self.missed = ("", 0)
+        if m and before and now - at < 60 and before != plain(m[1]) and re.search(r"\b(?:Opened|Closed|Playing)\b", str(did)):
+            self.learn(before, m[1])
+
+
+def strange_words(words):
+    """The ones that aren't in the Mac's own dictionary: names, mostly."""
+    left = {w.lower() for w in words}
+    with contextlib.suppress(OSError), open("/usr/share/dict/words", encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            w = line.rstrip("\n")
+            if w in left and w[:1].islower():
+                left.discard(w)
+                if not left:
+                    break
+    return left
+
+
+KNOWN_WORDS = set("tree dis dat day den bed very berry wary light right ship chip sheep cheap jet yet bat vat sink think pull pool fool free three tin thin".split())      # real words: never swapped by themselves
+SPEECH = Speech()
+
+
+SPELL_OUT = r"((?:[a-z](?:[\s,.-]+|$)){3,24})"
+
+
+def speech_talk(text):
+    t = clean(text).strip(" .!?").lower().replace("\u2019", "'")
+    if m := re.fullmatch(r"(?:no[\s,]+)?(?:(?:it's|its|that's|(.{2,24}?) is) (?:spelled|spelt|written)|(?:you )?spell (?:it|(.{2,24}?))|the (?:right )?spelling (?:of (.{2,24}?) )?is)[\s,:]+(?:like (?:this|that)[\s,:]+)?" + SPELL_OUT, t):
+        right = re.sub(r"[^a-z]", "", m[4]).capitalize()
+        heard = m[1] or m[2] or m[3] or ""
+        if not heard or heard in ("it", "that"):              # the last name he wrote or heard that sounds the same
+            said = " ".join([WHISPER_MODE.last, *(r["heard"] for r in read_history(limit=6)["rows"])])
+            heard = next((w for w in re.findall(r"[^\W\d_]{3,}", said) if SPEECH.same_sound(w, right)), "")
+        for w in {plain(heard), plain(right)} - {""}:
+            if " " not in w:
+                SPEECH.spell(w, right)
+        return f"Got it: {right}. I'll spell it that way"
+    if re.fullmatch(r"(?:what(?:'s| is)|guess|(?:can you )?tell(?: me)?|do you know|what) (?:is )?my (?:accent|nationality)(?: do i have| is it)?|what accent do i have|where (?:am i|do you think i'm|do i sound like i'm) from|do i have an accent", t):
+        mine = [x["text"][8:] for x in SPEECH.noticed() if x["key"].startswith("sound:")][:3]
+        return "I don't guess where people are from. " + (f"I just know your sounds: {', '.join(mine)}" if mine else "I just learn your sounds. Say “learn how I talk”")
+    if re.fullmatch(r"(?:learn (?:how i (?:talk|speak|sound)|my (?:accent|voice|sounds))|(?:you )?(?:don't|can't|never) understand (?:me|my accent))", t):
+        HOOKS["lesson"]()
+        return "Read me eight short lines, the way you really talk"
+    return None
 
 
 # ---- your next move: ideas on Home, learned from you
@@ -8237,6 +8486,8 @@ class Nox:
         HOOKS["privacy"] = self.privacy
         HOOKS["stop"] = lambda: self.stop(True)
         HOOKS["douse"] = self.douse
+        self.lesson_asked = 0
+        HOOKS["lesson"] = lambda: setattr(self, "lesson_asked", time.time())
         HOOKS["nox_off"] = lambda: self.engine.off()
 
     def douse(self):
@@ -8344,6 +8595,8 @@ class Nox:
             if ok and how in ("voice", "typed"):
                 ABOUT.notice(heard, result, ts)
                 ROUTINES.opened(result)
+            if how in ("voice", "typed"):
+                SPEECH.tried(heard, result, ok)
             if how != "button" or ok:
                 MEMORY.add(heard, JOB.remember or result, ts)
             if time.time() > self.mood_until or self.mood in ("happy", "confused", "ask"):
@@ -8515,7 +8768,11 @@ class Nox:
                 WHISPER_MODE.partial, WHISPER_MODE.heard = e["writing"], time.time()
             if "wrote" in e and WHISPER_MODE.on and not self.lock_screen.on:
                 self.wrote(e["wrote"])
-            if "taught" in e and EARS.on:
+            if "taught" in e and SPEECH.on:
+                SPEECH.hear(e["taught"])
+                if not SPEECH.on:
+                    self.engine.order("teach off")
+            elif "taught" in e and EARS.on:
                 EARS.hear(e["taught"])
                 if not EARS.on:
                     self.engine.order("teach off")
@@ -8544,6 +8801,8 @@ class Nox:
                         self.voice.speak(f"Are you finished{sir()}?")
             elif time.time() - WHISPER_MODE.heard > WHISPER_MODE.IDLE:
                 self.dictate_end()
+        if SPEECH.on and (time.time() > SPEECH.until or self.lock_screen.on):
+            self.ui_lesson(False)
         if EARS.on and (time.time() > EARS.until or self.lock_screen.on):
             self.ui_teach(False)
         if self.state == "off" and self.voice.ram() and not self.voice.talking:
@@ -8605,7 +8864,7 @@ class Nox:
                 "has_code": bool(self.lock_screen.saved()), "stops": self.stops,
                 "answer": self.answer, "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
                 "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
-                "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3, "mood": self.mood if time.time() < self.mood_until else "",
+                "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3, "ask_lesson": time.time() - self.lesson_asked < 3, "mood": self.mood if time.time() < self.mood_until else "",
                 "minecraft": {"running": bool(log), "baritone": has_baritone(game),
                               "server": current_server(log) if log else None,
                               "template": (game / "saves" / TEMPLATE_WORLD / "level.dat").exists(),
@@ -8644,7 +8903,7 @@ class Nox:
     def ui_memory(self):
         d = MEMORY.load()
         learned = sorted(HABITS.load().values(), key=lambda h: -h.get("ts", 0))
-        return {**d, "prompts": d["prompts"][-MEMORY.KEEP:], "told": ABOUT.told(), "noticed": ABOUT.noticed() + ROUTINES.noticed(), "learned": [
+        return {**d, "prompts": d["prompts"][-MEMORY.KEEP:], "told": ABOUT.told(), "noticed": ABOUT.noticed() + ROUTINES.noticed() + SPEECH.noticed(), "learned": [
             {"you": h["you"], "used": h.get("used", 0), "did": ", ".join(habit_words(a) for a in h["do"])} for h in learned if h["do"]],
             "sites": [{"site": h, "browser": x.get("browser", "")} for h, x in sorted(SITE_BOOK.load().items())]}
 
@@ -8653,10 +8912,13 @@ class Nox:
             HABITS.forget(key)
         if kind == "noticed" and str(key).startswith("routine:"):
             ROUTINES.forget(str(key)[8:])
+        elif kind == "noticed" and str(key).startswith(("sound:", "word:", "spell:")):
+            SPEECH.forget(key)
         elif kind in (None, "noticed"):
             ABOUT.forget(key)
         if kind is None:
             ROUTINES.forget()
+            SPEECH.forget()
         if kind == "sites":
             SITE_BOOK.forget(key)
         elif kind is None:
@@ -8745,6 +9007,23 @@ class Nox:
 
     def ui_convert(self, text):
         return convert(str(text))
+
+    def ui_lesson(self, on=None):
+        """Eight lines you read out loud, so it learns your sounds."""
+        if on:
+            self.voice.stop()
+            EARS.on = False
+            SPEECH.begin()
+            if not self.engine.wanted:
+                self.engine.on()
+            self.engine.order("teach")
+        elif on is not None:
+            SPEECH.on = False
+            self.engine.order("teach off")
+        elif SPEECH.on:
+            self.engine.order("teach")
+        return {"on": SPEECH.on, "count": SPEECH.count, "lines": SPEECH.LINES, "note": SPEECH.note, "ready": self.state in ("on", "armed"),
+                "problem": self.problem, "result": SPEECH.result() if SPEECH.count >= len(SPEECH.LINES) else ""}
 
     def ui_teach(self, on=None):
         """Showing Nox how you say its name."""
@@ -9914,8 +10193,8 @@ def main():
         VAULT.tick()
         drop.tick()
         tab.tick()
-        if max(nox.remote_asked, nox.vault_asked, nox.commands_asked) != asked[0]:
-            asked[0] = max(nox.remote_asked, nox.vault_asked, nox.commands_asked)
+        if max(nox.remote_asked, nox.vault_asked, nox.commands_asked, nox.lesson_asked) != asked[0]:
+            asked[0] = max(nox.remote_asked, nox.vault_asked, nox.commands_asked, nox.lesson_asked)
             window.show()
         numbers.tick([] if locked else HANDS.tags)
         overlay.tick(nox.glow_text() if not locked and load_settings()["glow"] else "")

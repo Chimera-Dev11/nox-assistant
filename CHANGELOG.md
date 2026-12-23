@@ -2,6 +2,16 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.34.0
+
+**New**
+- He learns how you talk. Read eight short lines and he finds which of your sounds he hears as other ones, like TH close to T, and listens for that
+- He also learns while you use him: if he misses a name and you say it again, he remembers how it sounded the first time
+- If you want, say what accent you have, from a list of 21. It's only a head start. You can skip it, and he never guesses where anybody is from
+- Names that aren't spelled how they sound: he hears "Shimura", sees "Chimera" on your page, writes it right and remembers it. Works in whisper mode when "Learn my routines" is on. Or say "it's spelled C H I M E R A" any time
+- He listens harder for the names of the apps you open the most
+- Only sounds and words are kept, never a recording. See them and forget them in Memory
+
 ## 0.33.0
 
 **New**
