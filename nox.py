@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.37.0"
+VERSION = "0.38.0"
 
 
 class NoxError(Exception):
@@ -61,10 +61,10 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep"}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto"}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
-           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
+           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
            "gender": ("", "girl", "boy", "private"),
            "faith": ("", "Catholic", "Christian", "Jewish", "Muslim", "Hindu", "Buddhist", "not religious", "private")}
 FILE_LOCK = threading.RLock()
@@ -305,6 +305,197 @@ def known_hosts():
     if not KNOWN_HOSTS:
         KNOWN_HOSTS.update(Sites.host(u) for u in (*SITES.values(), *("https://" + x[0] for x in WORDS.sites.values()), *WORDS.search.values()))
     return KNOWN_HOSTS
+
+
+# ---- is this link safe? yes, maybe or no
+class Guard:
+    """A tiny model of his own (64 KB) that reads only a link's address and says yes, maybe or no.
+    It never opens the page. It can only add a warning: a yes from it never skips a question Nox would have asked.
+    An iPad with Nox open does the reading. With no iPad, or a slow one, the Mac does."""
+    SIZE, WAIT, HOLD = 65536, .8, 8                         # how long the iPad gets to answer, and how long it waits for a job
+    BRANDS = {"paypal": "", "netflix": "", "microsoft": "microsoftonline live office", "apple": "icloud", "icloud": "apple", "amazon": "amazonaws", "google": "googleapis googleusercontent",
+              "facebook": "", "instagram": "", "whatsapp": "", "roblox": "", "discord": "discordapp", "steam": "steampowered steamcommunity", "steampowered": "", "steamcommunity": "",
+              "coinbase": "", "binance": "", "metamask": "", "wellsfargo": "", "bankofamerica": "", "usps": "", "fedex": "", "spotify": "", "tiktok": "", "snapchat": "", "minecraft": "", "fortnite": "epicgames", "chatgpt": "openai", "youtube": "", "ebay": "", "walmart": "", "venmo": "", "cashapp": "cash"}
+    REAL = set(("paypal.com paypal.me netflix.com microsoft.com microsoftonline.com live.com office.com office365.com outlook.com apple.com icloud.com amazon.com amazon.com.mx amazon.ca amazon.es amazon.co.uk amazon.de amazon.fr "
+                "amazon.it amazon.co.jp amazon.com.br google.com google.com.mx google.es facebook.com fb.com instagram.com whatsapp.com roblox.com discord.com discord.gg discordapp.com steampowered.com steamcommunity.com coinbase.com "
+                "binance.com metamask.io wellsfargo.com bankofamerica.com usps.com fedex.com spotify.com tiktok.com snapchat.com minecraft.net fortnite.com epicgames.com chatgpt.com openai.com youtube.com ebay.com walmart.com venmo.com cash.app").split())
+    WORDY = {"steam", "apple", "discord"}                     # also normal words, so they need a second bad sign
+    ANYONE = re.compile(r"(?:docs|sites|forms|drive)\.google\.com|(?:.+\.)?(?:github\.io|weebly\.com|wixsite\.com|blogspot\.com|pages\.dev|vercel\.app|netlify\.app|web\.app|firebaseapp\.com|herokuapp\.com|webflow\.io|godaddysites\.com|duckdns\.org|workers\.dev|r2\.dev|bit\.ly|tinyurl\.com|t\.co)")
+    SECOND = {"co", "com", "org", "net", "gov", "ac", "edu", "gob"}
+    BAIT = re.compile(r"log-?in|sign-?in|secur|verif|account|support|update|free|gift|nitro|bonus|wallet|confirm|unlock|billing|pay|help|claim|robux")
+
+    def __init__(self):
+        self.weights, self.about, self.jobs, self.seen_at, self.last, self.bell = None, {}, {}, 0, "", threading.Condition()
+
+    def load(self):
+        if self.weights is None:
+            raw = (BASE / "guard.bin").read_bytes()
+            self.about = json.loads(raw[self.SIZE:])
+            self.weights = memoryview(raw[:self.SIZE]).cast("b")
+        return self.weights
+
+    @staticmethod
+    def tidy(url):
+        """The link the way the model reads it: no https, no www, plain letters."""
+        url = str(url).strip()
+        p = urllib.parse.urlsplit(url if "://" in url else "https://" + url)
+        try:
+            host = (p.hostname or "").encode("idna").decode()
+        except UnicodeError:
+            host = re.sub(r"[^a-z0-9.-]", "", p.hostname or "")
+        path = re.sub(r"[^!-~]", "", p.path + ("?" + p.query if p.query else ""))
+        return host.removeprefix("www.") + ("" if path in ("", "/") else path)
+
+    def pieces(self, text):
+        """The link cut into bits, each turned into a number. ui.html has the same thing for the iPad."""
+        def number(s):
+            h = 2166136261
+            for c in s.encode():
+                h = ((h ^ c) * 16777619) & 0xffffffff
+            return (h ^ (h >> 15)) % self.SIZE
+        host, _, path = text.partition("/")
+        path, out = path[:80], set()
+        for tag, s, sizes in (("h", f"^{host}$", (2, 3, 4, 5)), ("p", "/" + path if path else "", (3, 4, 5))):
+            for n in sizes:
+                out.update(number(tag + s[i:i + n]) for i in range(len(s) - n + 1))
+        parts, digits = host.split("."), sum(c in "0123456789" for c in host)
+        signs = [f"dots{min(len(parts), 6)}", f"dash{min(host.count('-'), 5)}", f"digit{min(digits, 8)}", f"len{min(len(host) // 5, 10)}", f"plen{min(len(path) // 12, 7)}", "tld." + parts[-1]]
+        signs += ["ip"] * bool(re.fullmatch(r"[0-9.]+", host)) + ["puny"] * ("xn--" in host)
+        signs += ["w." + w for w in re.split(r"[.\-]", host)[:-1]] + ["q." + w for w in re.split(r"[^a-z0-9]+", path.lower()) if w]
+        out.update(number(w) for w in signs)
+        return out
+
+    def read(self, text):
+        """The little model, here on the Mac."""
+        w, bits = self.load(), self.pieces(text)
+        score = sum(w[b] for b in bits) / len(bits) ** .5 / self.about["sc"] + self.about["b"]
+        return "yes" if score <= self.about["yes"] else "no" if score >= self.about["no"] else "maybe"
+
+    # ---- the iPad's part
+    def device(self):
+        return load_settings()["guard"] == "auto" and time.time() - self.seen_at < self.HOLD + 2
+
+    def waiting(self):
+        return next(({"id": k, "link": j["link"]} for k, j in list(self.jobs.items()) if not j["done"].is_set()), None)
+
+    def wait_for_work(self):
+        """The iPad's page asks this over and over. It's held open until there's a link, so the answer comes right away."""
+        self.seen_at = time.time()
+        with self.bell:
+            self.bell.wait_for(self.waiting, self.HOLD)
+        self.seen_at = time.time()
+        return self.waiting()
+
+    def verdict(self, job, answer):
+        j = self.jobs.get(str(job))
+        if j and answer in ("yes", "maybe", "no") and not j["done"].is_set():
+            j["answer"] = answer
+            j["done"].set()
+
+    def ask(self, text):
+        """The iPad if it's there, otherwise the Mac. Says who answered too."""
+        if self.device():
+            key, job = secrets.token_hex(6), {"link": text, "done": threading.Event(), "answer": None}
+            with self.bell:
+                self.jobs[key] = job
+                self.bell.notify_all()
+            try:
+                if job["done"].wait(self.WAIT):
+                    return job["answer"], "iPad"
+                self.seen_at = 0                              # it's gone: don't wait for it again until it comes back
+            finally:
+                self.jobs.pop(key, None)
+        return self.read(text), "Mac"
+
+    # ---- rules a model can't know
+    def owner(self, host):
+        """'login.paypal.co.uk' -> 'paypal'"""
+        parts = host.split(".")
+        return parts[-3] if len(parts) > 2 and len(parts[-1]) == 2 and parts[-2] in self.SECOND else parts[-2] if len(parts) > 1 else host
+
+    def real(self, host):
+        """One of the big names, at its true address."""
+        parts = host.split(".")
+        return any(".".join(parts[-n:]) in self.REAL for n in (2, 3))
+
+    @staticmethod
+    def one_off(a, b):
+        """'dlscord' and 'discord': one letter changed, missing or doubled."""
+        if len(a) == len(b):
+            return sum(x != y for x, y in zip(a, b)) == 1 or any(a[:i] + a[i + 1] + a[i] + a[i + 2:] == b for i in range(len(a) - 1))
+        if len(a) + 1 == len(b):
+            return any(b[:i] + b[i + 1:] == a for i in range(len(b)))
+        return len(a) == len(b) + 1 and any(a[i] == a[i - 1] and a[:i] + a[i + 1:] == b for i in range(1, len(a)))
+
+    def pretending(self, host):
+        """'paypa1-login.com' -> 'paypal', when it isn't really theirs."""
+        owner = self.owner(host)
+        words = [w for w in re.split(r"[.\-]", host.rsplit(".", 1)[0]) if w]
+        for brand, also in self.BRANDS.items():
+            if owner == brand or owner in also.split():
+                return ""
+        for brand in self.BRANDS:
+            if len(brand) > 5 and self.one_off(owner, brand):
+                return brand
+        plain_words = [w.replace("rn", "m").replace("vv", "w").translate(str.maketrans("013457", "oleast")) for w in words]
+        for brand in self.BRANDS:
+            for raw, w in zip(words, plain_words):
+                if w == brand and raw != brand or brand in w and len(brand) > 4 and (brand not in self.WORDY and (w == brand or self.BAIT.search(host)) or self.BAIT.search(host.replace(brand, ""))):
+                    return brand
+        return ""
+
+    def judge(self, url):
+        """{"answer": yes/maybe/no, "why": words, "by": iPad/Mac}"""
+        text = self.tidy(url)
+        host = text.split("/")[0]
+        if at_home("https://" + host):
+            return {"answer": "yes", "why": "It's on your own Wi-Fi.", "by": "Mac"}
+        if "@" in urllib.parse.urlsplit(str(url) if "://" in str(url) else "https://" + str(url)).netloc:
+            return {"answer": "no", "why": f"It hides where it really goes, which is {host}.", "by": "Mac"}
+        if self.ANYONE.fullmatch(host):
+            answer, by = self.ask(text)
+            return {"answer": "no" if answer == "no" else "maybe", "why": "Anyone can make a page there, so don't type a password.", "by": by}
+        if host in known_hosts() or self.real(host):
+            return {"answer": "yes", "why": "It's a site I know.", "by": "Mac"}
+        if brand := self.pretending(host):
+            return {"answer": "no", "why": f"It looks like {brand.title()}, but it isn't their site.", "by": "Mac"}
+        if re.fullmatch(r"[0-9.]+", host):
+            return {"answer": "no", "why": "It's only numbers, with no name.", "by": "Mac"}
+        answer, by = self.ask(text)
+        return {"answer": answer, "why": {"yes": "The address looks normal.", "maybe": "I can't tell from the address.", "no": "The address looks like the ones scams use."}[answer], "by": by}
+
+    def warn(self, url):
+        """What to add before opening a new site. If anything breaks, it just says maybe."""
+        if load_settings()["guard"] == "off":
+            return None
+        try:
+            return self.judge(url)
+        except Exception:
+            return {"answer": "maybe", "why": "I couldn't check the address.", "by": "Mac"}
+
+
+GUARD = Guard()
+SAFE_ASK = re.compile(r"(?:hey )?(?:is|are|check if) (?:(?P<this>this|that|the|it|my)(?: (?:web ?site|site|page|link|url|web ?page|tab|one))?|(?:the (?:site|website|link) )?(?P<site>\S+\.\S+?|\S+ dot \w+)) (?:is )?(?:(?P<good>safe|legit|real|okay to open|ok to open|trusted)|(?P<bad>(?:a )?(?:scam|virus|fake|dangerous|sketchy|sus|phishing|security risk|risky|a risk)))(?: or not| to (?:open|use|click))?", re.I)
+
+
+def guard_talk(text):
+    '''"is this site safe?", "is robux-free.com a scam?"'''
+    t = clean(text).strip(" .!?")
+    if not (m := SAFE_ASK.fullmatch(t)):
+        return None
+    if m["site"]:
+        url = re.sub(r"\s+dot\s+", ".", m["site"], flags=re.I)
+    else:
+        copied = clipboard().strip() if re.search(r"\b(?:link|url)\b", t, re.I) else ""
+        url = copied if re.fullmatch(r"(?:https?://)?[\w.-]+\.[a-z]{2,}(?:[:/?#]\S*)?", copied, re.I) else page_url("Click the page first, or copy the link")
+    found, host = GUARD.judge(url), GUARD.tidy(url).split("/")[0]
+    GUARD.last = f"{found['answer']} from the {found['by']}"
+    if m["bad"]:
+        start = {"yes": "I don't think so", "maybe": "Maybe", "no": "Yes, I think so"}[found["answer"]]
+    else:
+        start = {"yes": "Yes, it looks safe", "maybe": "Maybe", "no": "No, it looks risky"}[found["answer"]]
+    more = {"yes": " I only read the address, so still be careful with passwords.", "maybe": " Don't type a password or download anything there.", "no": f" I'd stay away from {host}."}[found["answer"]]
+    return f"{start}. {found['why']}{more if 'password' not in found['why'] else ''}"
 
 
 def online():
@@ -3042,18 +3233,18 @@ def newest_video(who):
     return "https://www.youtube.com/watch?v=" + videos[0]["id"]
 
 
-def page_url():
+def page_url(lost="I don't see a video page. Click it and try again"):
     """The address of the page in front, read from the browser window."""
     name, pid = front_app()
     if not pid or pid == os.getpid():
         name, pid = FRONT["name"], FRONT["pid"]
     if not pid:
-        raise NoxError("Click the video's page first")
+        raise NoxError("Click the page first")
     screen = Screen(pid)
     for item, role in screen.walk(most=1500):
         if role == "AXWebArea" and re.match(r"https?://", url := str(screen.get(item, "AXURL") or "")):
             return url
-    raise NoxError("I don't see a video page. Click it and try again")
+    raise NoxError(lost)
 
 
 def save_video(url, folder, place, info):
@@ -7068,14 +7259,21 @@ def open_site(target, url, wanted, apps, always=False):
         run(["open", url])
         return f"Opened {name}" + (f". You don't have {wanted}, so I used your usual browser" if wanted else "")
 
-    if SITE_BOOK.ok(url) or at_home(url) or getattr(JOB, "trusted", False) or getattr(JOB, "depth", 0):
+    if SITE_BOOK.ok(url) or at_home(url):
+        return go()
+    look = GUARD.warn(url)
+    risky = bool(look) and look["answer"] == "no"
+    if (getattr(JOB, "trusted", False) or getattr(JOB, "depth", 0)) and not risky:
         return go()
 
     def first_time():
         word = plain(target)
         SITE_BOOK.update(url, ok=True, name=word.removesuffix(" com") if re.fullmatch(r"\w+(?:\.com)?", target) else "")
         return go()
-    return PENDING.ask(f"Can I open {Sites.host(url)}?", "You'll only be asked once for this site.", first_time,
+    if risky:                                                 # even in danger mode, and even if you tapped it
+        return PENDING.ask(f"{Sites.host(url)} looks risky. Open it anyway?", look["why"] + " I only read the address, so I can be wrong.", first_time, always=True)
+    note = {"yes": "The address looks normal. ", "maybe": "Not sure about this one. "}[look["answer"]] if look else ""
+    return PENDING.ask(f"Can I open {Sites.host(url)}?", note + "You'll only be asked once for this site.", first_time,
                        say=f"Can I open {Sites.host(url)}?")
 
 
@@ -7233,7 +7431,7 @@ def try_twice(action, apps):
 
 def talk(text):
     """Everything Nox can answer without opening or running anything through the parser. None if it isn't one of those."""
-    return (secret_talk(text) or answer_talk(text) or speech_talk(text) or routine_talk(text) or rain_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
+    return (secret_talk(text) or guard_talk(text) or answer_talk(text) or speech_talk(text) or routine_talk(text) or rain_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
             or see_talk(text) or HANDS.talk(text) or video_talk(text) or about_talk(text) or verse_talk(text) or widget_talk(text) or school_talk(text, installed_apps()) or quick_tool(text)
             or just_knows(text) or password_talk(text) or knowledge_talk(text) or meme_talk(text) or news_talk(text) or quick_answer(text)
             or (KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None))
@@ -9123,6 +9321,14 @@ class Nox:
         sound, words = self.voice.clips.get(str(clip), (b"", ""))
         return {"sound": base64.b64encode(sound).decode(), "text": words}
 
+    def ui_verdict(self, job, answer):
+        """The iPad's answer about a link."""
+        GUARD.verdict(job, answer)
+
+    def ui_check(self):
+        """An iPad with the page open, ready to read a link."""
+        return None if self.lock_screen.on else GUARD.wait_for_work()
+
     def ui_state(self, ears=False):
         if ears:
             self.ears_at = time.time()
@@ -9133,7 +9339,7 @@ class Nox:
                 "reminders": self.waiting, "settings": load_settings(), "version": VERSION,
                 "has_code": bool(self.lock_screen.saved()), "stops": self.stops,
                 "answer": self.answer, "captions": [] if self.lock_screen.on else list(self.captions), "hearing": self.hearing if self.state in ("on", "armed") else "",
-                "say": list(self.voice.clips), "room": ROOM.step, "asleep": self.dozing is not None, "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
+                "say": list(self.voice.clips), "guarding": GUARD.device(), "room": ROOM.step, "asleep": self.dozing is not None, "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
                 "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
                 "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3, "ask_lesson": time.time() - self.lesson_asked < 3, "mood": self.mood if time.time() < self.mood_until else "",
                 "minecraft": {"running": bool(log), "baritone": has_baritone(game),
@@ -10194,7 +10400,7 @@ class Remote:
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
-               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck", "next", "make_mode", "skip_mode", "clip"}
+               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck", "next", "make_mode", "skip_mode", "clip", "check", "verdict"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()
@@ -10333,6 +10539,8 @@ class RemotePage(http.server.BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/icon.png":
             return self.reply(200, (BASE / "icon.png").read_bytes(), "image/png")
+        if path == "/guard.bin" and self.paired():
+            return self.reply(200, (BASE / "guard.bin").read_bytes(), "application/octet-stream")
         if path != "/":
             return self.reply(404, "Not found", "text/plain")
         self.reply(200, page("ui.html" if self.paired() else "pair.html"), "text/html; charset=utf-8")      # with the moon and the widgets in it
