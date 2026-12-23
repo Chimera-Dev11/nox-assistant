@@ -6,7 +6,7 @@ Turning Nox off kills the listener and unloads the language model, so the RAM re
 """
 import ast, base64, collections, concurrent.futures, contextlib, datetime, difflib, fcntl, hashlib, hmac, json, os, queue
 import http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
-import sqlite3, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, wave
+import sqlite3, subprocess, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request, wave
 from pathlib import Path
 
 MODEL = "qwen3:4b-instruct"      # ~2.5 GB. Any Ollama model name works here.
@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.7.1"
+VERSION = "0.8.0"
 
 
 class NoxError(Exception):
@@ -60,7 +60,7 @@ DEFAULTS = {"language": "en", "hotkey": "option", "max_ram": 8, "max_storage": 2
             "save_audio": False, "minecraft_instance": "", "servers": "",
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
-            "claude": "ask", "live": True}
+            "claude": "ask", "live": True, "name": "Nox", "person": "", "welcomed": False}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off")}
@@ -82,6 +82,20 @@ def load_settings():
     return {**DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS}}
 
 
+def clean_name(value, key):
+    """A name to call the assistant, or the person. Letters only, so it can be said out loud."""
+    value = re.sub(r"\s+", " ", re.sub(r"[^\w' -]|[\d_]", "", str(value))).strip(" '-")[:20]
+    if key == "person":
+        return value
+    if not value:
+        return "Nox"
+    if len(value) < 2:
+        raise NoxError("Pick a name with at least 2 letters")
+    if value.lower() in ("you", "there", "guys", "siri", "google", "mom", "dad", "bro", "man", "dude", "everyone"):
+        raise NoxError(f"People say “hey {value.lower()}” a lot, so I'd wake up by accident. Pick another one")
+    return value
+
+
 def save_settings(changes):
     new = load_settings()
     for key, value in changes.items():
@@ -95,6 +109,8 @@ def save_settings(changes):
                 continue
         elif isinstance(DEFAULTS[key], bool):
             value = bool(value)
+        elif key in ("name", "person"):
+            value = clean_name(value, key)
         else:
             value = str(value)[:300]
         new[key] = value
@@ -136,9 +152,54 @@ def installed_apps():
     return apps
 
 
+def app_looks():
+    """The names and emoji the person gave their apps: {"Discord": {"name": "Chat", "emoji": "💬"}}."""
+    try:
+        return json.loads((BASE / "apps.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def set_app_look(app, name="", emoji=""):
+    if app not in installed_apps():
+        raise NoxError("That app isn't on this Mac anymore")
+    look = {k: v for k, v in (("name", str(name).strip()[:30]), ("emoji", str(emoji)[:16])) if v}
+    if look.get("name") == app:
+        del look["name"]
+    with FILE_LOCK:
+        looks = app_looks()
+        looks.pop(app, None)
+        write_json(BASE / "apps.json", {**looks, app: look} if look else looks)
+
+
+def app_list():
+    looks = app_looks()
+    return sorted(({"app": a, "name": looks.get(a, {}).get("name") or a, "emoji": looks.get(a, {}).get("emoji", "")}
+                   for a in installed_apps()), key=lambda a: a["name"].lower())
+
+
+def app_icon(path):
+    """An app's own icon as a small picture for the page."""
+    import AppKit as A, objc
+    with objc.autorelease_pool():
+        rep = A.NSBitmapImageRep.alloc().initWithBitmapDataPlanes_pixelsWide_pixelsHigh_bitsPerSample_samplesPerPixel_hasAlpha_isPlanar_colorSpaceName_bytesPerRow_bitsPerPixel_(
+            None, 96, 96, 8, 4, True, False, A.NSDeviceRGBColorSpace, 0, 0)
+        A.NSGraphicsContext.saveGraphicsState()
+        try:
+            A.NSGraphicsContext.setCurrentContext_(A.NSGraphicsContext.graphicsContextWithBitmapImageRep_(rep))
+            A.NSWorkspace.sharedWorkspace().iconForFile_(path).drawInRect_fromRect_operation_fraction_(
+                A.NSMakeRect(0, 0, 96, 96), A.NSZeroRect, 2, 1.0)
+        finally:
+            A.NSGraphicsContext.restoreGraphicsState()
+        return "data:image/png;base64," + base64.b64encode(bytes(rep.representationUsingType_properties_(4, {}))).decode()
+
+
 def find_app(name, apps):
     """Match what was heard to an installed app, or None."""
     want = name.lower().strip(" .!?,")
+    for app, look in app_looks().items():              # a name the person made up wins
+        if app in apps and look.get("name", "").lower() == want:
+            return app
     want = re.sub(r"^(?:the|my)\s+|\s+app$", "", want)
     if not want:
         return None
@@ -226,18 +287,48 @@ def seq(name, phrase, *steps):
 
 def default_sequences():
     return [
-        seq("Study", "study mode", ("close_app", "Discord"), ("open_app", "Notes"),
-            ("open_app", "Calendar"), ("open_site", "https://docs.google.com"),
-            ("open_site", "https://classroom.google.com")),
-        seq("Gaming", "gaming mode", ("open_app", "Discord"), ("open_app", "Minecraft")),
-        seq("Coding", "coding mode", ("open_app", "Visual Studio Code"), ("open_app", "Terminal"),
-            ("open_site", "https://github.com")),
-        seq("3D modeling", "modeling mode", ("open_app", "Autodesk Fusion"), ("open_app", "Blender"),
-            ("open_app", "BambuStudio"), ("nox_off", "")),
         seq("Ore run", "ore run", ("autopilot", "mine 16 coal"), ("autopilot", "mine 16 iron")),
         seq("Search Modrinth", "find a mod for {text}",
             ("open_site", "https://modrinth.com/mods?q={text}")),
     ]
+
+
+# Nox used to come with these. Each one opened a pile of apps from one tap.
+OLD_STARTERS = [
+    seq("Study", "study mode", ("close_app", "Discord"), ("open_app", "Notes"),
+        ("open_app", "Calendar"), ("open_site", "https://docs.google.com"),
+        ("open_site", "https://classroom.google.com")),
+    seq("Gaming", "gaming mode", ("open_app", "Discord"), ("open_app", "Minecraft")),
+    seq("Coding", "coding mode", ("open_app", "Visual Studio Code"), ("open_app", "Terminal"),
+        ("open_site", "https://github.com")),
+    seq("3D modeling", "modeling mode", ("open_app", "Autodesk Fusion"), ("open_app", "Blender"),
+        ("open_app", "BambuStudio"), ("nox_off", ""))]
+
+
+def retire_starters():
+    """Removes the old starters nobody changed, and swaps their home buttons for one app folder."""
+    if not SEQUENCES.exists():
+        return
+    with FILE_LOCK:
+        try:
+            saved = load_sequences()
+        except NoxError:
+            return
+        old = [{k: v for k, v in x.items() if k != "id"} for x in OLD_STARTERS]
+        gone = {x["id"] for x in saved if {k: v for k, v in x.items() if k != "id"} in old}
+        if not gone:
+            return
+        shutil.copy2(SEQUENCES, SEQUENCES.with_suffix(".json.bak"))
+        write_json(SEQUENCES, [x for x in saved if x["id"] not in gone])
+        if DASHBOARD.exists():
+            kept, folder = [], [{"id": f"w{time.time_ns()}", "type": "folder", "size": "m", "config": {}}]
+            for w in load_dashboard():
+                if w["type"] == "button" and w["config"].get("sequence") in gone:
+                    kept += folder
+                    folder = []
+                else:
+                    kept.append(w)
+            store_dashboard(kept)
 
 
 def load_sequences():
@@ -554,8 +645,38 @@ WAKE = re.compile(
 WAKE_START = re.compile(r"^\W*(?:oh[\s,]+)?(?:yeah[\s,]+)?k?nox\b[\s,.!?:;-]*(.*)", re.I | re.S)
 
 
-def after_wake(text):
+HEY = re.compile(r"\b(?:hey|hay|ey|hi|yo|oye|ok|okay)[\s,.!]+", re.I)
+
+
+def letters(text):
+    flat = unicodedata.normalize("NFKD", text.lower())
+    return "".join(c for c in flat if c.isalpha())
+
+
+def sounds_like(heard, name):
+    """'Leila' for 'Layla': the speech model spells names its own way."""
+    a, b = letters(heard), letters(name)
+    if not a or a == b:
+        return bool(a)
+    def bones(x):
+        x = re.sub(r"ck|c|q", "k", x).replace("x", "ks").replace("z", "s")
+        return re.sub(r"[aeiouyh]", "", re.sub(r"(.)\1+", r"\1", x))
+    return (a[0] == b[0] and len(bones(a)) > 1 and bones(a) == bones(b) and abs(len(a) - len(b)) < 3
+            or len(b) > 3 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.8)
+
+
+def after_wake(text, name=None):
     """None if Nox wasn't called, otherwise the words after 'hey Nox' (may be empty)."""
+    name = name or load_settings()["name"]
+    if name.lower() != "nox":
+        count = len(name.split())
+        for hey in HEY.finditer(text):
+            words = list(re.finditer(r"[^\W\d_][\w'’-]*", text[hey.end():]))
+            for n in (count, count + 1):
+                if len(words) >= n and sounds_like(" ".join(w[0] for w in words[:n]), name):
+                    return text[hey.end() + words[n - 1].end():].strip(" ,.!?:;-\n")
+        m = re.match(rf"\W*{re.escape(name)}\s*[,.!?:]+\s*(.*)", text, re.I | re.S)
+        return m[1].strip() if m else None
     m = WAKE.search(text) or WAKE_START.match(text)
     return m.group(1).strip() if m else None
 
@@ -1855,7 +1976,9 @@ CHAT = collections.deque(maxlen=8)       # the last few things said, so follow-u
 def chat(text):
     """Heavy mode's own answers, from the language model on this Mac."""
     now = datetime.datetime.now()
-    system = (f"You are Nox, a friendly voice assistant living on this Mac. It is {now:%A %B %d %Y, %I:%M %p}. "
+    system = (f"You are {load_settings()['name']}, a friendly voice assistant living on this Mac. "
+              + (f"The person's name is {load_settings()['person']}. " if load_settings()["person"] else "") +
+              f"It is {now:%A %B %d %Y, %I:%M %p}. "
               "Your answer is read out loud: one to three short plain sentences, no lists, symbols or emoji. "
               "You have no internet, so if asked for news, scores, prices or anything recent, say you can't look "
               "it up. If you aren't sure, say so. Never claim you opened, changed or did something. If someone "
@@ -2090,7 +2213,7 @@ WIDGETS = {
     "reminders": ("m", "reminders"), "button": ("s", "sequence button"), "modes": ("m", "modes"),
     "mac": ("m", "mac stats"), "minecraft": ("m", "autopilot"), "server": ("s", "minecraft server"),
     "music": ("m", "music"), "note": ("s", "note"), "history": ("s", "hey nox count"),
-    "chess": ("m", "chess"), "puzzle": ("l", "chess puzzle"), "app": ("s", "app"), "website": ("s", "website"),
+    "chess": ("m", "chess"), "puzzle": ("l", "chess puzzle"), "app": ("s", "app"), "folder": ("m", "app folder"), "website": ("s", "website"),
     "file": ("s", "file"), "search": ("m", "search"), "stopwatch": ("s", "stopwatch"),
     "countdown": ("s", "countdown"), "world": ("m", "world clock"), "moonphase": ("s", "moon phase"),
     "progress": ("s", "year progress"), "focus": ("s", "focus timer"), "todo": ("l", "to do list"),
@@ -2102,10 +2225,7 @@ WALLPAPERS = ("night", "sunset", "ocean", "forest", "aurora", "city", "desert", 
 
 
 def default_dashboard():
-    ids = {s["phrase"]: s["id"] for s in load_sequences()}
-    plan = [("clock", "l", {"face": "analog"}), ("modes", "m", {}),
-            ("button", "s", {"sequence": ids.get("study mode", ""), "color": "sky"}),
-            ("button", "s", {"sequence": ids.get("gaming mode", ""), "color": "coral"}),
+    plan = [("clock", "l", {"face": "analog"}), ("folder", "m", {}), ("modes", "m", {}),
             ("timer", "m", {}), ("calendar", "l", {}), ("reminders", "m", {}), ("mac", "m", {}),
             ("minecraft", "m", {}), ("weather", "s", {}), ("server", "s", {}),
             ("chess", "m", {}), ("ember", "s", {}), ("moonphase", "s", {}), ("music", "m", {}),
@@ -2826,7 +2946,7 @@ def listener():
         r = mlx_whisper.transcribe(audio, path_or_hf_repo=str(WHISPER), temperature=0.0,
                                    language=None if settings["language"] == "auto" else settings["language"],
                                    condition_on_previous_text=False,
-                                   initial_prompt="The assistant is named Nox.")
+                                   initial_prompt=f"The assistant is named {load_settings()['name']}.")
         return " ".join(s["text"] for s in r["segments"] if s["no_speech_prob"] < 0.6).strip()
 
     def keep_clip(audio):
@@ -3467,6 +3587,23 @@ class Nox:
         value = str(value).strip()[:300]
         self.start(lambda: do({"type": kind, "target": value}, installed_apps()), "button", value)
 
+    def ui_apps(self):
+        return app_list()
+
+    def ui_app_look(self, app, name="", emoji=""):
+        set_app_look(str(app), name, emoji)
+        return app_list()
+
+    def ui_app_icons(self, names):
+        apps, found = installed_apps(), {}
+        for name in names[:30]:
+            if name in apps:
+                try:
+                    found[name] = app_icon(apps[name])
+                except Exception as e:                  # an app without a good icon shows its first letter
+                    print("icon:", name, repr(e), file=sys.stderr, flush=True)
+        return found
+
     def ui_image(self, name):
         return load_image(name)
 
@@ -3486,7 +3623,7 @@ class Nox:
         return voices()
 
     def ui_test_voice(self):
-        self.voice.speak("Hey, I'm Nox. This is what I sound like.")
+        self.voice.speak(f"Hey, I'm {load_settings()['name']}. This is what I sound like.")
 
     def ui_talk(self):
         if self.lock_screen.on:
@@ -3850,7 +3987,8 @@ class Remote:
     ALLOWED = {"state", "toggle", "talk", "stop", "command", "sequences", "save_sequence", "delete_sequence",
                "run_sequence", "autopilot", "new_world", "add_reminder", "cancel_reminder", "history",
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
-               "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file"}
+               "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
+               "apps", "app_look", "app_icons"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()
@@ -4096,6 +4234,7 @@ def main():
         sys.exit("Nox is already running. Look in the menu bar.")
     NSApplication.sharedApplication().setActivationPolicy_(1)   # menu bar only, no Dock icon
 
+    retire_starters()
     nox, bubble = Nox(), Bubble()
     window, overlay, shield = make_window(nox), Overlay(), make_shield(nox.lock_screen)
     rain, asked = Rain(), [0]

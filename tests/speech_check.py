@@ -16,7 +16,7 @@ if "--cpu" in sys.argv:
 apps = {a: a for a in ("Discord", "Spotify", "Notes", "Minecraft")}
 good = total = 0
 for said, want in [("Hey Nox, open Discord and Spotify.", ["open_app", "open_app"]),
-                   ("Hey Nox, study mode.", ["sequence"]),
+                   ("Hey Nox, ore run.", ["sequence"]),
                    ("Hey Nox, open Minecraft and make a new world.", ["minecraft_new_world"]),
                    ("Hey Nox, remind me in ten minutes to stretch.", ["reminder"]),
                    ("Hey Nox, mine twenty iron.", ["autopilot"]),
@@ -35,6 +35,18 @@ for said, want in [("Hey Nox, open Discord and Spotify.", ["open_app", "open_app
     good += got == want
     print("ok   " if got == want else "MISS ", repr(said), "-> heard", repr(text), "->", got, flush=True)
 print(f"{good} of {total}")
+
+# other names people might pick
+for name in ("Layla", "Nora", "Jarvis", "Bella", "Nyx"):
+    subprocess.run(["say", "-o", "said.aiff", f"Hey {name}, open Discord."], check=True)
+    subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16@16000", "-c", "1", "said.aiff", "said.wav"], check=True)
+    with wave.open("said.wav") as w:
+        sound = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype("f4") / 32768
+    text = " ".join(s["text"] for s in mlx_whisper.transcribe(
+        sound, path_or_hf_repo="mlx-community/whisper-small-mlx", language="en", temperature=0.0,
+        condition_on_previous_text=False, initial_prompt=f"The assistant is named {name}.")["segments"]).strip()
+    woke = nox.after_wake(text, name)
+    print("ok   " if woke and "discord" in woke.lower() else "MISS ", "named", name, "-> heard", repr(text), flush=True)
 
 # real time: feed the sentence in as it would arrive and note when each app would open
 live_apps = {a: a for a in ("Discord", "Spotify", "Notes")}

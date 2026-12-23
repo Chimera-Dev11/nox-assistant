@@ -133,7 +133,7 @@ def test_sequence_cannot_loop_forever(opened):
 
 
 @pytest.mark.parametrize("bad", [
-    {"name": "x", "phrase": "study mode", "steps": [{"type": "wait", "value": "1"}]},
+    {"name": "x", "phrase": "ore run", "steps": [{"type": "wait", "value": "1"}]},
     {"name": "x", "phrase": "{text}", "steps": [{"type": "wait", "value": "1"}]},
     {"name": "x", "phrase": "y", "steps": [{"type": "shell", "value": "rm"}]}])
 def test_bad_sequences_are_refused(bad):
@@ -912,3 +912,60 @@ def test_ram_limit_drops_the_natural_voice_before_nox(talker, monkeypatch):
     app.pump()
     assert talker.ram() == 0
     app.engine.wanted = False
+
+
+# ---------------------------------------------------------------- names, apps and folders
+@pytest.mark.parametrize("name,said,want", [
+    ("Layla", "Hey Layla, open Discord", "open Discord"), ("Layla", "hey Leila open Discord.", "open Discord"),
+    ("Layla", "Hey Laura, how are you", None), ("Layla", "I told Layla about it", None),
+    ("Layla", "Layla, open Notes", "open Notes"), ("Layla", "Layla is my friend", None),
+    ("Layla", "hey Nox, open Discord", None), ("Layla", "Hey Layla.", ""),
+    ("Nyx", "Hey Nicks, play music", "play music"), ("Nyx", "hey, next song please", None),
+    ("Sofía", "hey sofia abre Discord", "abre Discord"), ("Mr Fox", "Hey Mr. Fox, open Notes", "open Notes"),
+    ("Nox", "hey knocks open Notes", "open Notes")])
+def test_any_name_can_wake_it(name, said, want):
+    nox.save_settings({"name": name})
+    got = nox.after_wake(said)
+    assert (got and got.strip(" .")) == want if want else got == want
+
+
+def test_names_are_checked():
+    assert nox.save_settings({"name": " <b>Luz 5 "})["name"] == "bLuz"
+    assert nox.save_settings({"name": "  "})["name"] == "Nox"
+    assert nox.save_settings({"person": "Ana"})["person"] == "Ana"
+    for bad in ("X", "there", "Siri"):
+        with pytest.raises(nox.NoxError):
+            nox.save_settings({"name": bad})
+
+
+def test_apps_can_have_your_own_names(opened):
+    app = nox.Nox()
+    real = next(iter(APPS))
+    listed = app.ui_app_look(real, "Zebra Thing", "🦓")
+    assert {"app": real, "name": "Zebra Thing", "emoji": "🦓"} in listed
+    assert nox.find_app("zebra thing", APPS) == real and nox.find_app(real, APPS) == real
+    app.ui_app_look(real)
+    assert nox.app_looks() == {}
+    with pytest.raises(nox.NoxError):
+        app.ui_app_look("Not Real", "x")
+
+
+def test_old_starters_go_away_but_changed_ones_stay():
+    old = [dict(x) for x in nox.OLD_STARTERS]
+    old[0] = {**old[0], "steps": old[0]["steps"][:1]}                 # the person changed Study
+    mine = nox.seq("Mine", "my thing", ("open_app", "Notes"))
+    nox.write_json(nox.SEQUENCES, [*old, mine])
+    nox.store_dashboard([{"id": "a", "type": "clock", "size": "s", "config": {}},
+                         {"id": "b", "type": "button", "size": "s", "config": {"sequence": old[1]["id"]}},
+                         {"id": "c", "type": "button", "size": "s", "config": {"sequence": old[2]["id"]}},
+                         {"id": "d", "type": "button", "size": "s", "config": {"sequence": mine["id"]}}])
+    nox.retire_starters()
+    assert [x["name"] for x in nox.load_sequences()] == ["Study", "Mine"]
+    assert [w["type"] for w in nox.load_dashboard()] == ["clock", "folder", "button"]
+    nox.retire_starters()
+    assert len(nox.load_dashboard()) == 3
+
+
+def test_nothing_on_a_new_home_screen_opens_a_pile_of_apps():
+    assert not any(w["type"] == "button" for w in nox.default_dashboard())
+    assert all(sum(st["type"] == "open_app" for st in x["steps"]) < 2 for x in nox.default_sequences())

@@ -175,6 +175,9 @@ def poke():
         n.voice.stop()
 
         check("open apps can be saved as a mode", isinstance(nox.open_apps(), list), str(nox.open_apps()))
+        icons = n.ui_app_icons(["Calculator", "Safari", "Notes"])
+        check("real app icons", len(icons) == 3 and all(len(v) > 1500 for v in icons.values()), str({k: len(v) for k, v in icons.items()}))
+        check("lists every app", len(n.ui_apps()) > 20, str(len(n.ui_apps())))
         check("mac stats", nox.mac_stats()["ram"] > 0)
         check("music check doesn't hang", isinstance(nox.now_playing(), dict), str(nox.now_playing()))
         check("file search runs", nox.find_file("zzqqxx") is None)

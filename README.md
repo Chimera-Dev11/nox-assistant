@@ -40,7 +40,9 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 | "Hey Nox, tell Leo on Discord I'll be late" | Writes it, shows you, and sends it when you say "send it" |
 | "Hey Nox, click share in Notes" | Presses buttons in your apps |
 | "Hey Nox, make me an essay about sharks" | Asks your Claude app and catches the file in a Nox Files folder |
-| "Hey Nox, study mode" | Runs a sequence of steps you made |
+| "Hey Nox, ore run" | Runs a sequence of steps. Make your own in Sequences |
+| Tap an app folder | Shows the apps you picked for it. You tap the one you want |
+| Hold a widget, then "Emoji and name" | Makes it yours, with about 1,850 emojis |
 | "Hey Nox, remind me in 10 minutes to stretch" | Reminders, timers and alarms |
 | "Hey Nox, add a chess widget" | Changes your dashboard |
 | "Hey Nox, heavy mode" | Answers questions out loud |

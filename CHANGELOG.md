@@ -2,6 +2,18 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.8.0
+
+**New**
+- Emojis on every widget, with about 1,850 to pick from. Hold a widget, then "Emoji and name"
+- An Apps page with every app on your Mac. Give any app your own name and emoji, then say "open" and that name
+- App folders: tap one app at a time. A folder never opens anything by itself
+- A hello screen the first time: name your assistant, pick its voice, pick your apps
+- Call it anything. "Hey Layla" works as well as "hey Nox"
+
+**Gone**
+- The Gaming, Study, Coding and 3D modeling buttons that opened a bunch of apps at once. If you changed one, it stays. A copy of the old list is in sequences.json.bak
+
 ## 0.7.1
 
 - Bella is Nox's voice now, unless you pick another one in Settings
