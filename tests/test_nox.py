@@ -1,3 +1,4 @@
+import base64
 import datetime
 import http.client
 import json
@@ -3249,3 +3250,67 @@ def test_spelling_it_out_loud(monkeypatch):
     assert "Siobhan" in nox.handle("Shivon is spelled S-I-O-B-H-A-N") and nox.SPEECH.spelled("Hi Shivon") == "Hi Siobhan"
     nox.SPEECH.forget()
     nox.WHISPER_MODE.last = ""
+
+
+# ---------------------------------------------------------------- how he answers, and the phone screen
+def test_the_ipad_gets_the_whole_page(remote):
+    root = Path(nox.__file__).parent
+    for f in ("ui.html", "moon.js", "moon3d.js", "widgets.js", "premade.json", "extra.js"):
+        (nox.BASE / f).write_text((root / f).read_text())
+    cookie = remote.ask("/pair", {"code": remote.remote.new_code()})[2]
+    html = remote.ask("/", cookie=cookie)[1]
+    assert "/*MOON*/" not in html and "/*WIDGETS*/" not in html and "const makeMoon" in html and "KINDSOF=" in html
+
+
+@pytest.mark.parametrize("said, where", [("answer on the screen", "screen"), ("hey nox, stay quiet", "screen"), ("don't talk out loud", "screen"), ("talk to me through my iPad", "remote"), ("speak from my phone", "remote"), ("talk to me out loud", "mac"), ("talk back", "mac")])
+def test_say_how_to_answer(said, where):
+    assert "Okay" in nox.handle(said)
+    s = nox.load_settings()
+    assert s["speak"] == where and s["heavy"] is True
+
+
+def test_when_he_talks():
+    app = nox.Nox()
+    nox.save_settings({"heavy": True, "speak": "mac"})
+    assert app.talks() and not app.voice.device()
+    nox.save_settings({"speak": "screen"})
+    assert not app.talks()
+    nox.save_settings({"speak": "remote"})
+    assert not app.talks()                                   # no iPad listening: stay quiet
+    app.ui_state(True)
+    assert app.talks() and app.voice.device()
+    app.ears_at -= 10                                        # its page was closed
+    assert not app.talks()
+    nox.save_settings({"speak": "nonsense"})
+    assert nox.load_settings()["speak"] == "remote"
+
+
+def test_his_voice_goes_to_the_ipad(tmp_path):
+    import wave as w
+    app = nox.Nox()
+    f = tmp_path / "a.wav"
+    with w.open(str(f), "wb") as x:
+        x.setnchannels(1), x.setsampwidth(2), x.setframerate(8000), x.writeframes(b"\0\0" * 400)
+    nox.save_settings({"heavy": True, "speak": "remote"})
+    app.ui_state(True)
+    app.voice.put(f, app.voice.turn, "hello")
+    (clip,) = app.ui_state(True)["say"]
+    got = app.ui_clip(clip)
+    assert got["text"] == "hello" and base64.b64decode(got["sound"]) == f.read_bytes()
+    app.voice.stop()
+    assert app.ui_state()["say"] == [] and app.ui_clip(clip)["sound"] == ""
+
+
+def test_captions(monkeypatch):
+    app = nox.Nox()
+    app.state = "on"
+    app.hear_live("open dis")
+    assert app.ui_state()["hearing"] == "open dis"
+    app.start(lambda: "Opened Discord", "typed", "open Discord")
+    for _ in range(100):
+        if not app.jobs:
+            break
+        time.sleep(0.02)
+    assert [(c["who"], c["text"]) for c in app.ui_state()["captions"]] == [("you", "open Discord"), ("nox", "Opened Discord")]
+    app.hear_live("my password is hunter2 okay")
+    assert "hunter2" not in app.ui_state()["hearing"]

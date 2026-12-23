@@ -32,6 +32,8 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Learn my routines" | He guesses your next move and offers modes. Off until you say so |
 | "Learn how I talk" | Read eight short lines, and he gets better at hearing you |
 | "It's spelled C H I M E R A" | Remembers how to write a name |
+| "Answer on the screen" | No sound, just words. "Talk to me out loud" brings his voice back |
+| "Talk from my iPad" | His voice comes from there |
 | "Rainfall" | Rain puts the fire out, and he turns off |
 | "Put the moon on my desktop" | A widget you click to turn him on or off |
 | "Daylight" | Full brightness, and Night Shift off |
