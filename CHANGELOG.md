@@ -2,6 +2,15 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.32.0
+
+**Better looking**
+- A calmer, darker look. The fire and the moon are the bright things now, instead of every box
+- Utility is grouped and shows what's really in there, like your next reminder
+- Settings has its list of sections on the side, so nothing runs off the edge
+- New widgets start dark. You can still pick any color by holding one
+- Buttons, tabs and boxes all match, and the page you're on has a little ember next to it
+
 ## 0.31.0
 
 **New**

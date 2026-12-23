@@ -17,7 +17,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=A)
     def page(w,h,scale=1.5,paper="sunset",**k):
         g=b.new_context(viewport={"width":w,"height":h},device_scale_factor=scale,**k).new_page(); g.on("pageerror",lambda e:print("ERR",e)); g.clock.install(time=datetime.datetime(2026,12,22,16,24)); g.goto((D/"index.html").as_uri()); g.wait_for_timeout(1500); g.evaluate("nox('settings',{person:'Alex',welcomed:true})"); g.evaluate('document.querySelector("#hello .foot .quiet").click()'); g.wait_for_timeout(500)
-        g.evaluate("for(const i of['d-note','d-try'])document.getElementById(i).style.display='none'"); g.evaluate("n=>setPaper(n)",paper); g.evaluate("async()=>{setTimer(720,'Pizza');setTimer(4980,'3D print')}"); g.wait_for_timeout(1800); return g
+        g.evaluate("for(const i of['d-note','d-try'])document.getElementById(i).style.display='none'"); g.evaluate("nox('allow','mic');nox('allow','access')"); g.evaluate("n=>setPaper(n)",paper); g.evaluate("async()=>{setTimer(720,'Pizza');setTimer(4980,'3D print')}"); g.wait_for_timeout(1800); return g
     want=sys.argv[1:]
     on=lambda n:not want or n in want
     def pre(*ids): return "["+",".join(f"{{id:'m{i}',...fromPremade(PREMADE.find(p=>p.id==='{k}'))}}" for i,k in enumerate(ids))+"]"
