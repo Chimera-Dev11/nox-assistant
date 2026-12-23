@@ -19,6 +19,7 @@ shutil.copytree(ROOT / "icons", HOME / "icons")
 for f in ("nox.py", "ui.html", "lock.html", "pair.html", "icon.png"):
     shutil.copy(ROOT / f, HOME / f)
 sys.path.insert(0, str(HOME))
+from PyObjCTools import AppHelper  # noqa: E402
 import nox  # noqa: E402
 
 SHOTS = Path(sys.argv[1] if len(sys.argv) > 1 else "shots").resolve()
@@ -123,6 +124,8 @@ for name in ("Overlay", "Rain", "Bubble"):
         cls.__init__ = init
     wrap()
 shield_maker = nox.make_shield
+window_maker = nox.make_window
+nox.make_window = lambda n: app.setdefault("window", window_maker(n))
 nox.make_shield = lambda lock: app.setdefault("shield", shield_maker(lock))
 
 
@@ -132,6 +135,12 @@ def poke():
         n = app["nox"]
         check("window opens and its page talks to Nox", any('"state"' in m for m in n.calls), f"{len(n.calls)} messages")
         check("widgets load", any('"widgets"' in m for m in n.calls))
+        shot("0-hello")
+        page = app["window"].view
+        AppHelper.callAfter(lambda: page.evaluateJavaScript_completionHandler_("document.querySelector('#hello .foot .quiet').click()", None))
+        time.sleep(2.5)
+        check("the hello screen can be skipped", nox.load_settings()["welcomed"])
+        check("icons reach the page", any('"app_icons"' in m for m in n.calls))
         shot("1-window")
 
         n.ui_command("open Calculator")
