@@ -2,6 +2,14 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.27.0
+
+**New**
+- Nox knows memes: ask "who is JSON?", "what does 67 mean", "who is Jimothy" or "what does cap mean". He knows the big ones from 2026, the classics and the slang, and it all stays on the Mac
+- "Tell me a meme", then "another one"
+- Teach him new ones: "there's a new meme called Zorp, where a duck runs for president"
+- 14 new secret commands
+
 ## 0.26.0
 
 **New**

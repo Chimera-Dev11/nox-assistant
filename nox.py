@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.26.0"
+VERSION = "0.27.0"
 
 
 class NoxError(Exception):
@@ -1191,7 +1191,7 @@ def once_more(text):
     t = clean(text)
     if re.fullmatch(r"(?:(?:tell|give|show) me )?(?:another|another one|one more|again|do it again|do that again|one more time|a different one|roll again|flip again|try again)", t, re.I):
         return AGAIN["text"] or None
-    AGAIN["text"] = t if re.fullmatch(r"(?:tell me |say )?(?:a |another )?(?:joke|something funny)|flip a coin|roll .{1,20}|pick a number.*|(?:.* )?verse", plain_talk(t), re.I) else ""
+    AGAIN["text"] = t if re.fullmatch(r"(?:tell me |say )?(?:a |another )?(?:joke|something funny|meme|random meme)|flip a coin|roll .{1,20}|pick a number.*|(?:.* )?verse", plain_talk(t), re.I) else ""
     return None
 
 
@@ -2173,7 +2173,22 @@ SECRETS = [(re.compile(p, re.I), trick, answers) for p, trick, answers in (
     (r"(?:what is|what's) the meaning of life", "work", ["42. Took me forever"]),
     (r"are you (?:alive|real|a robot|human)", "happy", ["I'm a moon who lives in your Mac. It's cozy"]),
     (r"(?:are you|you're|you are) (?:better|smarter) than siri", "happy", ["I'd never say that out loud"]),
-    (r"meow|miau", "happy", ["Meow. I think that's hello"]))]
+    (r"meow|miau", "happy", ["Meow. I think that's hello"]),
+    (r"what the sigma", "pose:confused", ["Erm", "I'm a moon, not a sigma"]),
+    (r"skibidi(?: toilet)?", "dance", ["No. Okay, one dance"]),
+    (r"(?:how much aura do i have|(?:what's|what is) my aura|check my aura|aura check|rate my aura)", "pose:cool", ["Plus 1,000 aura", "Minus 500. You asked a moon", "Plus 67. Don't", "I can't count that high"]),
+    (r"rizz me(?: up)?|do you have rizz|show me your rizz", "pose:winking", ["Are you the ocean? Because I'm pulling you in", "I make the whole ocean move. That's rizz"]),
+    (r"chicken jockey", "party", ["Keep the popcorn in the bucket!"]),
+    (r"la peace|that's la peace", "pose:amazed", ["You mean lapis?"]),
+    (r"huss(?:,? huss)*", "pose:sad", ["Everybody's out tonight and I'm in the sky"]),
+    (r"(?:am i|are we|i'm|im|we're) (?:so )?cooked", "pose:scared", ["Medium rare", "There's still time. Probably"]),
+    (r"(?:let me|let him|let bro|let nox) cook", "pose:cool", ["Kitchen's yours, chef"]),
+    (r"(?:sing |play )?megalovania", "pose:scared", ["Oh no. Not the skeleton"]),
+    (r"fire in the hole", "jump", ["Geometry Dash hurt me too"]),
+    (r"creeper", "scared", ["Where? Behind me?!"]),
+    (r"(?:hi )?i was just born", "pose:amazed", ["Welcome! That's Earth. I'm the moon"]),
+    (r"touch grass", "pose:shy", ["I live in space. There's no grass"]),
+    (r"skill issue", "pose:grumpy", ["Rude. But fair"]))]
 
 
 POSES = {"surprised": ("surprised|shocked", "Whoa!"), "happy": ("happy|glad", "Yay!"), "laughing": ("laughing|laugh", "Hahaha!"), "winking": ("winking|wink(?: at me)?", "Hey you"),
@@ -2208,6 +2223,44 @@ def secret_talk(text):
         if words.fullmatch(t):
             HOOKS["trick"](trick)
             return random.choice(answers)
+    return None
+
+
+MEME_ASK = re.compile(r"(?:do you know |tell me about |explain )?(?:(?:who|what|what the heck|what the)(?:'s|s| is| are|'re| was) |(?:what does|what do(?: people mean by)?|why do(?:es)? (?:people|everyone|everybody) (?:keep )?say(?:ing)?|where is|explain|tell me about|do you know) )"
+                      r"(?:the |a |an |that |this )?(.+?)(\s+(?:meme|trend|joke|slang)s?)?(\s+(?:mean|means|from|about))?", re.I)
+NEW_MEME = re.compile(r"(?:there(?:'s| is) (?:a|this) (?:new )?meme (?:called|named)|(?:the |a )?new meme(?: is)?(?: called)?|teach you a meme|learn (?:this|a) meme)[:,]? (.+)", re.I)
+MEME_LIST = re.compile(r"(?:(?:tell|show|give) me )?(?:a |another |some )?(?:random )?meme(?: of the day)?|(?:what|which) memes (?:are|is) (?:big|popular|trending|new|out)(?: right now| this year| now)?|what memes do you know", re.I)
+
+
+def meme_talk(text):
+    """What a meme or a slang word means, from words.json. What you told Nox about it always comes first."""
+    t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?")
+    if m := NEW_MEME.fullmatch(t):
+        said = m[1].strip()
+        KNOWLEDGE.add(said[0].upper() + said[1:] + ("" if re.search(r"\bmeme\b", said, re.I) else ". It's a meme"))
+        return "Got it. I know that one now"
+    if MEME_LIST.fullmatch(t):
+        HOOKS["trick"]("pose:laughing")
+        if re.match(r"what|which", t, re.I):
+            return "Lately it's Jason with two apples, Huss Huss Huss and “Who is JSON?”. Ask me about any of them"
+        name, says = random.choice([(k.split("|")[0], v) for k, v in WORDS.memes.items() if "2026" in v and k[0] != "~"])
+        return says if plain(says).startswith(plain(name)) or name == "json" else f"{name[0].upper() + name[1:]}. {says}"
+    if not (m := MEME_ASK.fullmatch(t)):
+        return None
+    sure, both = bool(m[2] or m[3]) or bool(re.match(r"why do", t, re.I)), plain(m[1])
+    if not both or re.match(r"(?:my|your|our)\b", both):
+        return None
+    told = [f["text"] for f in KNOWLEDGE.load() if re.search(rf"\b{re.escape(both)}\b", plain(f["text"]))]
+    if mine := [x for x in told if "meme" in x.lower()]:
+        return mine[-1][:300].rstrip(".")
+    if told and not sure:
+        return None
+    for names, says in WORDS.memes.items():
+        for name in names.split("|"):
+            word = name.startswith("~")
+            if plain(name.lstrip("~")) == both and (sure or not word or re.match(r"(?:do you know )?who", t, re.I)):
+                HOOKS["trick"]("pose:cheeky")
+                return says
     return None
 
 
@@ -6261,7 +6314,7 @@ def talk(text):
     """Everything Nox can answer without opening or running anything through the parser. None if it isn't one of those."""
     return (secret_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
             or video_talk(text) or about_talk(text) or verse_talk(text) or widget_talk(text) or school_talk(text, installed_apps()) or quick_tool(text)
-            or just_knows(text) or password_talk(text) or knowledge_talk(text) or quick_answer(text)
+            or just_knows(text) or password_talk(text) or knowledge_talk(text) or meme_talk(text) or quick_answer(text)
             or (KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None))
 
 

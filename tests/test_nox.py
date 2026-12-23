@@ -2106,7 +2106,7 @@ def test_secret_commands_move_the_moon(ran):
     assert nox.handle("6-7") == "Not you too" and app.mood == "dance"
     assert nox.handle("make me a sandwich").startswith("Poof")
     page = (Path(nox.__file__).parent / "tab.html").read_text()
-    assert all(f"{trick}:\"" in page for _, trick, _ in nox.SECRETS) and "confused:\"" in page
+    assert all(trick[5:] in nox.POSES if trick.startswith("pose:") else f"{trick}:\"" in page for _, trick, _ in nox.SECRETS) and "confused:\"" in page
     assert nox.secret_talk("jump to conclusions") is None and nox.secret_talk("hide everything") is None
     nox.store_sequence({"name": "Bed", "phrase": "good night", "steps": [{"type": "open_app", "value": "Safari"}]})
     assert nox.secret_talk("good night") is None
@@ -2551,7 +2551,7 @@ def wikipedia(monkeypatch):
 
 
 @pytest.mark.parametrize("ask, has", [
-    ("who is Jason?", "Greek mythological hero"), ("who is json?", "Greek mythological hero"), ("What is Skibidi Toilet?", "animated web series"),
+    ("What is Skibidi Toilet?", "animated web series"),
     ("why is the sky blue?", "Rayleigh scattering"), ("who is the president of Mexico", "The president of Mexico is Claudia Sheinbaum"),
     ("when did Minecraft come out", "18 November 2011"), ("who invented the telephone", "Alexander Graham Bell"),
     ("how tall is the Amazon Tall Tower Observatory", "325-metre"), ("how old is Alexander Graham Bell", "died on August 2, 1922"),
@@ -2621,3 +2621,25 @@ def test_old_notes_stay_out_of_other_answers(monkeypatch):
     nox.chat("why is the sky blue")
     nox.chat("what did I do yesterday")
     assert "What they did before" not in seen[0] and "What they did before" in seen[1]
+
+
+@pytest.mark.parametrize("ask, has", [("who is json?", "2026"), ("Who's Jason?", "two apples"), ("what does six seven mean", "nothing"), ("what's 67", "LaMelo"), ("why do people say 6-7", "nothing"),
+                                      ("who is Jimothy", "raccoon"), ("what does cap mean", "lie"), ("explain the chicken jockey meme", "Minecraft"), ("who is Punch?", "macaque")])
+def test_memes(wikipedia, ask, has):
+    assert has in nox.handle(ask) and wikipedia == []
+
+
+def test_memes_know_their_place(wikipedia):
+    assert nox.meme_talk("what is Ohio") is None and nox.meme_talk("what is a cap") is None and nox.meme_talk("who is my teacher") is None
+    assert "save information" in nox.handle("what is json")
+    nox.handle("there's a new meme called Zorp, where a duck runs for president")
+    assert "duck" in nox.handle("what is zorp") and "duck" in nox.handle("what's the zorp meme")
+    nox.handle("remember that Jason is my cousin")
+    assert nox.handle("who is Jason") == "Jason is my cousin" and "two apples" in nox.handle("what's the jason meme")
+    first = nox.handle("tell me a meme")
+    assert len({nox.handle("another one") for _ in range(12)} | {first}) > 3
+
+
+def test_meme_names_are_not_repeated():
+    names = [n for k in nox.WORDS.memes for n in k.split("|")]
+    assert len(names) == len(set(names)) and all(len(v) < 260 and not v.endswith(".") for v in nox.WORDS.memes.values())

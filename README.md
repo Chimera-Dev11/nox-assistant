@@ -190,6 +190,8 @@ These are some of them. Say "what can I say?" to see the whole list.
 | :-- | :-- |
 | "What's the capital of Japan?" | Capitals, elements, times around the world and more, right away |
 | "Why is the sky blue?", then "where did you get that?" | Looks it up on Wikipedia, and tells you the page |
+| "What does 67 mean?", "tell me a meme" | Explains memes and slang, old and new |
+| "There's a new meme called..." | Learns it from you |
 | "Google it" | Opens Google when he couldn't find it |
 | "Convert 5 feet to centimeters" | 16 kinds of things, even Minecraft stacks |
 | "Remember that my locker number is 214" | Ask "what's my locker number?" any time |
@@ -212,7 +214,7 @@ Nox talks with [Kokoro](https://github.com/hexgrad/kokoro), a natural voice that
 <summary><b>Secrets</b></summary>
 <br>
 
-There are 18 secret commands. I'm not telling.
+There are over 30 secret commands. I'm not telling.
 
 </details>
 
