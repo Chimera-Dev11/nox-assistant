@@ -180,7 +180,7 @@ section{padding:18px 16px 60px;overflow:visible}#Home{padding:16px 16px 60px}#gr
  <nav role="tablist"></nav>
  <section id="Home"><div id="hbar"></div><div id="grid"></div></section>
  <section id="Sequences" class="split" hidden><div class="list"><button class="btn" id="new">New sequence</button><div id="seqs"></div></div><div class="edit" id="edit"></div></section>
- <section id="Minecraft" hidden></section><section id="Reminders" hidden></section><section id="History" hidden></section><section id="Memory" hidden></section><section id="Settings" hidden></section>
+ <section id="Minecraft" hidden></section><section id="Reminders" hidden></section><section id="History" hidden></section><section id="Memory" hidden></section><section id="Files" hidden></section><section id="Settings" hidden></section>
 </main>
 <script>
 "use strict";
@@ -214,8 +214,8 @@ const FIRE=(()=>{const c=$("fire"),g=c.getContext("2d"),calm=matchMedia("(prefer
  logs(0);
  return{want(v){if(v===goal)return;if(!v&&goal&&!calm)for(let i=0;i<34;i++)spark(R(70,130),R(150,182),R(.8,1.9));goal=v;go()},rain(){if(calm)return;rainUntil=performance.now()+2200;go()},get level(){return level},get running(){return on}}})();
 // tabs
-for(const name of["Home","Sequences","Minecraft","Reminders","Memory","History",...(REMOTE?[]:["Settings"])])document.querySelector("nav").append(el("button",{textContent:name,role:"tab","aria-selected":name===tab,onclick:()=>open(name)}));
-function open(name){tab=name;document.querySelectorAll("section").forEach(s=>s.hidden=s.id!==name);document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.textContent===name));if(name==="History")history();if(name==="Memory")memory();if(name==="Home")home();wallpaper();if(name==="Settings")settings();if(name==="Minecraft"){mcKey="";mc()}if(name==="Reminders"){remKey="";rem()}}
+for(const name of["Home","Sequences","Minecraft","Reminders","Files","Memory","History",...(REMOTE?[]:["Settings"])])document.querySelector("nav").append(el("button",{textContent:name,role:"tab","aria-selected":name===tab,onclick:()=>open(name)}));
+function open(name){tab=name;document.querySelectorAll("section").forEach(s=>s.hidden=s.id!==name);document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.textContent===name));if(name==="History")history();if(name==="Memory")memory();if(name==="Files")files();if(name==="Home")home();wallpaper();if(name==="Settings")settings();if(name==="Minecraft"){mcKey="";mc()}if(name==="Reminders"){remKey="";rem()}}
 // moon side
 $("moon").onclick=()=>nox("toggle");$("talk").onclick=()=>nox("talk");$("stop").onclick=()=>nox("stop");$("privacy").onclick=lockNow;
 $("ask").onsubmit=e=>{e.preventDefault();const t=$("askbox").value.trim();if(t){nox("command",t);$("askbox").value=""}};
@@ -236,6 +236,10 @@ function draw(){document.body.dataset.state=S.state;document.body.classList.togg
 let lastDoing="";
 const reply=yes=>()=>{$("pending").hidden=true;nox("confirm",yes).catch(e=>dialog(el("h2",{textContent:"Too late"}),el("p",{style:"margin:12px 0",textContent:e.message}),el("button",{className:"btn",textContent:"Close",onclick:shut})))};
 document.querySelector("#pending .yes").onclick=reply(true);document.querySelector("#pending .no").onclick=reply(false);
+// files
+async function files(){const f=await nox("files"),size=b=>b<1e6?Math.max(1,Math.round(b/1e3))+" KB":(b/1e6).toFixed(1)+" MB";
+ $("Files").replaceChildren(el("h1",{textContent:"Files"}),el("p",{className:"hint",textContent:"Say “hey Nox, make me an essay about sharks” and Nox asks the Claude app. Files you download from Claude land here, in the Nox Files folder."}),...(REMOTE?[]:[el("div",{className:"row",style:"margin-top:12px"},el("button",{className:"btn",textContent:"Open the folder",onclick:()=>nox("open_folder","files")}))]),
+ el("ul",{className:"checks"},...f.map(x=>el("li",{},el("span",{style:"min-width:0;overflow-wrap:anywhere"},el("b",{textContent:x.name}),el("div",{className:"soft",textContent:new Date(x.ts*1000).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+", "+size(x.size)})),el("button",{className:"btn",textContent:"Open",onclick:()=>nox("open_file",x.name).catch(files)})))),f.length?"":el("p",{className:"soft",style:"padding-top:12px",textContent:"No files yet."}))}
 // memory
 async function memory(){const m=await nox("memory"),day=k=>{const[y,a,b]=k.split("-").map(Number);return new Date(y,a-1,b||1)},today=new Date(),gap=k=>Math.round((new Date(today.getFullYear(),today.getMonth(),today.getDate())-day(k))/864e5);
  const note=(kind,k,title,text)=>el("article",{},el("div",{},el("b",{textContent:title}),el("p",{className:"big",textContent:text})),el("button",{className:"quiet bad",textContent:"Forget",onclick:async()=>{await nox("forget",kind,k);memory()}})),newest=o=>Object.entries(o).sort((a,b)=>a[0]<b[0]?1:-1);
@@ -311,6 +315,8 @@ function settings(){if(!S)return;const s=S.settings,put=(k,v)=>nox("settings",{[
   set("Voice","More natural voices: System Settings, Accessibility, Spoken Content.",voicePick(s,put)),
   set("Glow while working","A moon on your cursor and a glow around the screen whenever Nox is doing something.",el("input",{type:"checkbox",checked:s.glow,"aria-label":"Glow while working",onchange:e=>put("glow",e.target.checked)})),
   set("Privacy code",S.has_code?"A code is set. Privacy mode covers every screen until you type it.":"Pick 4 to 8 digits. Privacy mode covers every screen until you type them.",el("button",{className:"btn",textContent:S.has_code?"Change code":"Set a code",onclick:()=>codeDialog()})),
+  set("Real time","Open apps while you're still talking.",el("input",{type:"checkbox",checked:s.live,"aria-label":"Real time",onchange:e=>put("live",e.target.checked)})),
+  set("Ask Claude for big jobs","Essays, code and long writing go to your Claude app. What you asked leaves this Mac when that happens.",pick("claude",[["ask","Ask me first"],["auto","Do it right away"],["off","Never"]])),
   set("Memory","Remember the last 30 prompts, then keep a note for each day, week and month.",el("input",{type:"checkbox",checked:s.memory,"aria-label":"Memory",onchange:e=>put("memory",e.target.checked)})),
   set("Delete history every night","Clears yesterday's list in History too. Notes in Memory stay.",el("input",{type:"checkbox",checked:s.clear_history,"aria-label":"Delete history every night",onchange:e=>put("clear_history",e.target.checked)})),
   set("RAM limit","Nox turns itself off if it goes over this.",dial("max_ram",4,16)),

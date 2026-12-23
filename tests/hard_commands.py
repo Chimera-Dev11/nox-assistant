@@ -1,0 +1,112 @@
+"""Nox's gym: long, messy commands checked against the real language model.
+
+    ~/Nox/venv/bin/python tests/hard_commands.py [rounds]
+
+Each line is what someone says and what should happen, in order: "kind:word that must be in the target".
+Nothing is really done; this only checks that Nox understood."""
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path[:0] = [str(Path.home() / "Nox"), str(Path(__file__).resolve().parent.parent)]
+import nox  # noqa: E402
+
+APPS = {a: a for a in ("Discord", "Spotify", "Notes", "Blender", "Safari", "Google Chrome", "Calendar", "Claude",
+                       "Visual Studio Code", "Terminal", "Photos", "Messages", "BambuStudio", "Calculator")}
+HARD = [
+    ("open that art program, the blender one, and also my music", "open_app:blender open_app:spotify"),
+    ("I'm bored of this song and I wanna draw in 3D", "music:next open_app:blender"),
+    ("pull up discord, hit the friends tab, look for Diego and let him know I'll be there in five", "message:diego"),
+    ("hey can you message Ana on discord that practice is cancelled then open my calendar", "message:ana open_app:calendar"),
+    ("what did Diego want on Discord", "read_chat:diego"),
+    ("click new message in Discord and type hello there", "click:new message type_text:hello there"),
+    ("go in Notes, click new note, then type buy more filament", "open_app:notes click:new note type_text:buy more filament"),
+    ("I need to focus, so close discord and spotify, open my notes and set a timer for 25 minutes",
+     "close_app:discord close_app:spotify open_app:notes reminder:25"),
+    ("make me a big essay about why sharks matter and put it in the folder", "ask_claude:shark"),
+    ("write me a python game with levels and a boss", "ask_claude:game"),
+    ("open Claude and tell it to make slides about volcanoes for school", "ask_claude:volcano"),
+    ("look up how to fix a stringy 3D print and open Bambu Studio", "web_search:string open_app:bambu"),
+    ("find that file I made about the solar system", "open_file:solar system"),
+    ("get rid of everything distracting, like discord and spotify", "close_app:discord close_app:spotify"),
+    ("remind me when half an hour goes by to take the pizza out", "reminder:half"),
+    ("open the code editor and the terminal and then github", "open_app:visual studio code open_app:terminal open_site:github"),
+    ("tell Diego on Discord happy birthday, then play my music again, then close Discord",
+     "message:diego music: close_app:discord"),
+    ("could you maybe get my calculator going, I gotta do math", "open_app:calculator"),
+    ("throw on some tunes and start a new survival world in Minecraft called Base Two",
+     "open_app:spotify minecraft_new_world:base two"),
+    ("have my guy in minecraft grab like thirty iron and then come home", "autopilot:iron autopilot:home"),
+    # twenty steps
+    ("okay so open Discord, open Spotify, close Safari, open my notes, set a timer for ten minutes, "
+     "get that terminal thing up, look up the weather on Mars, close the calendar, open YouTube, add a chess widget, "
+     "change the wallpaper to space, open Google Chrome, remind me in two hours to feed the dog, "
+     "message Ana on Discord that I'm almost done, open Photos, close Blender, open GitHub, "
+     "pull up my science project file, open the calculator, and then lock my computer",
+     "open_app:discord open_app:spotify close_app:safari open_app:notes reminder:ten open_app:terminal web_search:mars "
+     "close_app:calendar open_site:youtube add_widget:chess wallpaper:space open_app:chrome reminder:two hours "
+     "message:ana open_app:photos close_app:blender open_site:github open_file:science project open_app:calculator privacy:"),
+]
+REMEMBER = [          # what happened before, the command, what should happen
+    ([("open Discord", "Opened Discord"), ("open Spotify", "Opened Spotify")], "close that", "close_app:spotify"),
+    ([("open Discord", "Opened Discord"), ("open Spotify", "Opened Spotify")], "no, the other one, close that instead",
+     "close_app:discord"),
+    ([("open Blender", "Opened Blender"), ("close that", "Closed Blender")], "actually open it again", "open_app:blender"),
+    ([("open my notes", "Opened Notes")], "close it and open Safari", "close_app:notes open_app:safari"),
+]
+
+
+def fits(actions, want):
+    """Right steps in the right order. 'kind:word' pairs may have spaces, so split on known kinds."""
+    kinds = [*nox.KINDS, "music", "wallpaper", "add_widget", "privacy"]
+    pairs, words = [], want.split()
+    for w in words:
+        kind, colon, rest = w.partition(":")
+        if colon and kind in kinds:
+            pairs.append([kind, rest])
+        else:
+            pairs[-1][1] += " " + w
+    if len(actions) != len(pairs):
+        return False
+    return all(a["type"] == k and w.lower() in f'{a["target"]} {a.get("text", "") if k == "reminder" else ""}'.lower()
+               for a, (k, w) in zip(actions, pairs))
+
+
+def main():
+    rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 1
+    nox.Memory.FILE = Path("/tmp/nox-gym-memory.json")
+    server = None
+    if not nox.ollama_up():
+        server = subprocess.Popen([shutil.which("ollama") or "/opt/homebrew/bin/ollama", "serve"],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        while not nox.ollama_up():
+            time.sleep(0.5)
+    good = total = 0
+    for _ in range(rounds):
+        for past, said, want in [([], s, w) for s, w in HARD] + REMEMBER:
+            nox.MEMORY.forget()
+            for you, did in past:
+                nox.MEMORY.add(you, did)
+            start = time.time()
+            try:
+                got = list(nox.steps(said, APPS))
+            except Exception as e:
+                got = [{"type": "crash", "target": repr(e)}]
+            hit = fits(got, want)
+            good, total = good + hit, total + 1
+            print(f"{'ok  ' if hit else 'MISS'} {time.time() - start:5.1f}s  {said[:90]}", flush=True)
+            if not hit:
+                print("      wanted", want)
+                print("      got   ", json.dumps([f'{a["type"]}:{a["target"]}' + (f' [{a["text"]}]' if a.get("text") else "")
+                                                 for a in got]), flush=True)
+    if server:
+        server.terminate()
+    print(f"{good} of {total}")
+    return good / total
+
+
+if __name__ == "__main__":
+    sys.exit(main() < 0.85)

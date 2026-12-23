@@ -32,6 +32,8 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(nox.Remote, "PORT", 0)               # any free port
     monkeypatch.setattr(nox, "BASE", tmp_path)
     monkeypatch.setattr(nox, "IMAGES", tmp_path / "images")
+    monkeypatch.setattr(nox, "FILES", tmp_path / "Nox Files")
+    nox.PENDING.clear()
     monkeypatch.setattr(nox, "HOME", tmp_path)
     monkeypatch.setattr(nox, "VANILLA", tmp_path / "mc")
     monkeypatch.setattr(nox, "PRISM_APP", tmp_path / "none")
@@ -559,12 +561,11 @@ def discord(monkeypatch):
     monkeypatch.setattr(nox, "Discord", Fake)
     monkeypatch.setattr(nox, "bring", lambda *a: 1)
     monkeypatch.setattr(nox, "write_message", lambda who, gist, lines: Fake.drafts.append(gist) or f"about: {gist}")
-    nox.PENDING.now = None
     return Fake
 
 
 def ask(app, monkeypatch, *actions):
-    monkeypatch.setattr(nox, "ask_model", lambda text, apps: list(actions))
+    monkeypatch.setattr(nox, "ask_model", lambda *a: [dict(x) for x in actions])
     app.ui_command("do the thing with my friend")
     return finish(app)
 
@@ -600,7 +601,7 @@ def test_messages_can_be_cancelled_changed_or_forgotten(discord, monkeypatch):
     app.ui_command("yes")
     finish(app)
     ask(app, monkeypatch, TELL)
-    nox.PENDING.now["until"] = 0
+    nox.PENDING.items[0]["until"] = 0
     with pytest.raises(nox.NoxError):
         app.ui_confirm(True)
     assert discord.sent == []
@@ -623,3 +624,116 @@ def test_finding_buttons_by_name(want, name, good):
 def test_risky_buttons_are_noticed():
     assert all(nox.RISKY.search(x) for x in ("Send Message", "Delete server", "Buy now", "Leave Server", "Place order"))
     assert not any(nox.RISKY.search(x) for x in ("Friends", "Mute", "New Tab", "Sender info"))
+
+
+# ---------------------------------------------------------------- real time and long commands
+def heard_live(*words):
+    live, log = nox.Live(APPS), []
+    for w in words:
+        hits = live.feed(w)
+        live.done += hits
+        log.append([h[1] for h in hits])
+    return log
+
+
+def test_real_time_opens_as_soon_as_a_name_is_clear():
+    assert heard_live("open", "open Disc", "open Discord", "open Discord and", "open Discord and Spotify",
+                      "open Discord and Spotify") == [[], [], [], ["Discord"], [], ["Spotify"]]
+    assert heard_live("open Discord", "open Discord")[-1] == ["Discord"]
+    assert heard_live("can you open Notes, and tell Diego I'm late")[0] == ["Notes"]
+
+
+@pytest.mark.parametrize("words", ["don't open Discord", "open Discord in 10 minutes", "when I get home open Discord",
+                                   "close Discord", "open Minecraft", "look up Discord", "open this"])
+def test_real_time_waits_when_it_should(words):
+    assert heard_live(words, words) == [[], []]
+
+
+def test_real_time_is_not_done_twice(opened):
+    assert nox.handle("open Discord and Spotify", [("open_app", "Discord")]) == "Opened Discord, Opened Spotify"
+    assert opened == ["/Applications/Spotify.app"]
+
+
+def test_twenty_steps_in_one_breath(opened, monkeypatch):
+    monkeypatch.setattr(nox, "ask_model", lambda *a: pytest.fail("needed the language model"))
+    said = ("open Discord, open Spotify, open Notes, close Blender, open YouTube, set a timer for 5 minutes, "
+            "remind me in 1 hour to stretch, add a chess widget, change the wallpaper to ocean, open Calendar, "
+            "open Google Chrome, close Spotify, open GitHub, add a snake widget, remind me at 9 pm to charge my iPad, "
+            "open Visual Studio Code, close Notes, open Twitch, open Notes and set a timer for 20 minutes")
+    assert nox.handle(said) == "Did all 20 steps"
+    assert len(opened) == 13 and len(json.loads(nox.REMINDERS.read_text())) == 4
+
+
+def test_a_failed_step_is_retried_and_reported(monkeypatch):
+    tries = []
+
+    def flaky(cmd):
+        tries.append(cmd[-1])
+        if "Discord" in cmd[-1] and len(tries) == 1 or "Blender" in cmd[-1]:
+            raise nox.NoxError("Blender didn't open")
+    monkeypatch.setattr(nox, "run", flaky)
+    monkeypatch.setattr(nox, "pause", lambda s: None)
+    assert nox.handle("open Discord, open Notes, open Spotify, open Blender, open Calendar") \
+        == "Did 4 of 5. Blender didn't open"
+    assert sum("Discord" in t for t in tries) == 2
+
+
+def test_only_the_hard_part_goes_to_the_model():
+    assert nox.pieces("open Discord, get my essay thing up, then close Spotify and mine 20 iron", APPS) == [
+        ("do", [{"type": "open_app", "target": "Discord"}]), ("ask", "get my essay thing up"),
+        ("do", [{"type": "close_app", "target": "Spotify"}]), ("do", [{"type": "autopilot", "target": "mine 20 iron"}])]
+    assert nox.pieces("look up how to install and open Blender", APPS) == [("ask", "look up how to install and open Blender")]
+
+
+# ---------------------------------------------------------------- Claude and files
+@pytest.mark.parametrize("said, typed", [
+    ("open Claude and tell it to write a poem about chess", "Write a poem about chess"),
+    ("ask Claude to explain gravity", "Explain gravity"),
+    ("make me a big essay about sharks and put it in the folder",
+     "Make me a big essay about sharks and put it in the folder. Please make it as a file I can download.")])
+def test_what_claude_is_asked(said, typed):
+    assert nox.claude_words(said, "") == typed
+
+
+def test_big_jobs_ask_before_leaving_the_mac(monkeypatch):
+    typed = []
+
+    class Keys:
+        RETURN = 36
+
+        def __init__(self, *a):
+            pass
+
+        def key(self, *a):
+            pass
+
+        def type(self, text):
+            typed.append(text)
+    monkeypatch.setattr(nox, "Keyboard", Keys)
+    monkeypatch.setattr(nox, "bring", lambda *a: 1)
+    monkeypatch.setattr(nox, "pause", lambda s: None)
+    monkeypatch.setattr(nox, "installed_apps", lambda: {**APPS, "Claude": "/Applications/Claude.app"})
+    monkeypatch.setattr(nox, "ask_model", lambda *a: [{"type": "ask_claude", "target": "an essay about sharks", "text": ""}])
+    assert "Want me to ask Claude?" in nox.handle("make me a big essay about sharks") and typed == []
+    nox.handle("yes")
+    assert len(typed) == 1
+    nox.handle("ask Claude for an essay about whales")          # they said Claude: no need to ask
+    assert len(typed) == 2 and "whales" in typed[1]
+    nox.save_settings({"claude": "off"})
+    with pytest.raises(nox.NoxError):
+        nox.handle("make me a big essay about sharks")
+
+
+def test_claude_downloads_land_in_the_folder(tmp_path):
+    downloads, hopper = tmp_path / "Downloads", nox.Hopper()
+    downloads.mkdir()
+    (downloads / "old.pdf").write_text("mine")
+    assert hopper.catch("Claude") == []                         # nothing was asked yet
+    hopper.start()
+    for name in ("essay.docx", "half.crdownload"):
+        (downloads / name).write_text("x")
+        os.utime(downloads / name, (1, 1))
+    assert hopper.catch("Safari") == []
+    assert [p.name for p in hopper.catch("Claude")] == ["essay.docx"]
+    assert sorted(p.name for p in downloads.iterdir()) == ["half.crdownload", "old.pdf"]
+    assert [f["name"] for f in nox.list_files()] == ["essay.docx"]
