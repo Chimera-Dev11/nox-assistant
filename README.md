@@ -15,7 +15,7 @@
 
 ![The Nox dashboard with a sunset wallpaper](docs/dashboard.png)
 
-Nox is a voice assistant that runs on your own Mac. No account, no subscription, and what you say never leaves the computer.
+Nox is a voice assistant that runs on your own Mac. No account and no subscription. It opens apps while you're still talking, handles 20 steps in one breath, and what you say stays on the computer unless you ask for something online.
 
 > "Hey Nox, open Discord and remind me in 20 minutes to check the print."
 
@@ -36,6 +36,10 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 | Say or do | What happens |
 | --- | --- |
 | "Hey Nox, open Discord and Spotify" | Opens apps, websites, files and folders |
+| "Close that", "open it again", "the other one" | Remembers what you just did |
+| "Hey Nox, tell Leo on Discord I'll be late" | Writes it, shows you, and sends it when you say "send it" |
+| "Hey Nox, click share in Notes" | Presses buttons in your apps |
+| "Hey Nox, make me an essay about sharks" | Asks your Claude app and catches the file in a Nox Files folder |
 | "Hey Nox, study mode" | Runs a sequence of steps you made |
 | "Hey Nox, remind me in 10 minutes to stretch" | Reminders, timers and alarms |
 | "Hey Nox, add a chess widget" | Changes your dashboard |
@@ -65,6 +69,14 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 
 ![A glow around the screen while study mode runs](docs/working.png)
 
+### It asks before it sends anything
+
+![Nox showing a Discord message with Send and Cancel buttons](docs/ask-first.png)
+
+### Its memory shrinks into notes
+
+![The Memory tab with a note for yesterday, last week and last month](docs/memory.png)
+
 ### Emergency stop makes it rain
 
 ![Rain over the screen after pressing stop](docs/rain.png)
@@ -87,6 +99,10 @@ The pictures come from the demo version, so the weather, music and server in the
 
 - Your voice is turned into text on the Mac. Anything that isn't for Nox is thrown away.
 - Nox goes online only for the first download, websites and searches you ask for, and these widgets: weather (sends the city to Open-Meteo), chess (sends your username to Chess.com) and Minecraft server.
+- Nox remembers the last 30 things you asked. Each night they become a short note and get deleted, then notes shrink into one per week and one per month. Read or erase them in the Memory tab.
+- Big jobs go to your Claude app only after you say yes, unless you change that in Settings. What you asked leaves the Mac then.
+- Messages and risky buttons (Send, Delete, Buy) always ask first. Nox won't click or type in password apps, Terminal or System Settings.
+- Discord doesn't allow automated accounts. Nox sends one message at a time, only when you approve it. Don't use it for auto-replies or spam, or Discord could close your account.
 - The language model can only pick from a fixed list of actions. It can't run commands.
 - The remote is off until you connect a device. Each one pairs with a code that lasts five minutes, and you can remove it in Settings. It uses plain HTTP on your home network, so only use it on Wi-Fi you trust.
 - Privacy mode keeps siblings out, but a restart gets past it. Use the Mac's own lock for real security. If you forget the code, restart and delete `~/Nox/lock.json`.
@@ -109,7 +125,7 @@ The pictures come from the demo version, so the weather, music and server in the
 
 Speech recognition is Whisper small through MLX. The language model is Qwen3 4B through Ollama. Together they need about 4 GB of RAM while Nox is on.
 
-Every change is tested on a real Mac by GitHub Actions: the window, glow, rain, lock, speech recognition and installer. A real microphone, Bluetooth headsets and the Minecraft autopilot still need people to try them.
+Every change is tested on a real Mac by GitHub Actions: the window, glow, rain, lock, speech recognition, installer, a pretend Discord, and 55 long commands. A real microphone, the real Discord and Claude apps, and the Minecraft autopilot still need people to try them.
 
 To run the logic tests on any computer:
 

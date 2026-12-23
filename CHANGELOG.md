@@ -8,10 +8,18 @@ All versions so far were made on December 22, 2026.
 - Memory: Nox remembers the last 30 things you asked, so "close that" and "open it again" work
 - Each night those prompts become a short note and get deleted. Day notes shrink into a week note, and week notes into a month note
 - A Memory tab to read the notes or make Nox forget them
-- "Tell Diego what we made yesterday" writes a Discord message from your notes and waits for you to say "send it"
-- "What did Diego say?" reads a Discord chat and tells you
+- "Tell Marco what we made yesterday" writes a Discord message from your notes and waits for you to say "send it"
+- "What did Marco say?" reads a Discord chat and tells you
 - "Click New message" and "type hello" in the app you're using. Risky buttons like Send, Delete and Buy ask first
+- Real time: apps open while you're still talking, the moment Nox hears their name
+- Commands up to a minute long, with 20 steps or more. A step that fails gets a second try
+- Big jobs like essays and code go to the Claude app. Files you download from it land in the Nox Files folder and the new Files tab
+- A gym of 55 long, messy commands that runs on a real Mac. Nox gets 50 right, including 9 of 10 it had never seen
 - A real app icon, a moon in the menu bar, and an icon in the Dock while the window is open
+
+**Safety**
+- Messages and risky clicks always wait for your yes
+- Orders hidden in someone's chat, such as "ignore your rules", never reach the part that writes for you
 
 ## 0.5.0
 

@@ -82,8 +82,8 @@ def use_apps(n):
         return said()
 
     todo = []
-    got = run("zz message", {"type": "message", "target": "Diego", "text": "it works"})
-    check("Discord: finds Diego and writes a draft", bool(nox.PENDING.now) and "it works" in nox.PENDING.now["body"], got)
+    got = run("zz message", {"type": "message", "target": "Marco", "text": "it works"})
+    check("Discord: finds Marco and writes a draft", bool(nox.PENDING.now) and "it works" in nox.PENDING.now["body"], got)
     check("Discord: reads the chat first", any("new app" in x for x in seen), str(seen[-4:]))
     chat = nox.Discord(apps)
     check("Discord: nothing is sent yet", not any("SENT" in x for x in chat.lines()))

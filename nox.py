@@ -1497,8 +1497,8 @@ def repair(actions, said, apps):
     for a in actions:
         kind, target, extra = a["type"], str(a["target"]).strip(), str(a.get("text", "")).strip()
         if kind in ("read_chat", "web_search") and MINE_FILE.search(words) and not APP_TALK.search(said) \
-                and not re.search(r"\b(?:google|online|internet|web)\b", words):
-            kind, target, extra = "open_file", min((x for x in (target, extra) if x), key=len), ""
+                and not re.search(r"\b(?:google|online|internet|web|look up)\b", words):
+            kind, target, extra = "open_file", min((x for x in (target, extra) if x and not re.fullmatch(rf"(?:find |get |open )?{THAT}", x, re.I)), key=len, default=target), ""
         app, other = find_app(target, apps), find_app(extra, apps)
         if kind in ("open_app", "close_app"):
             if not app and other:
