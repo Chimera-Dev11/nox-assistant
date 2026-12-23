@@ -347,8 +347,9 @@ const extras=()=>{const on=!!(S&&S.settings.school);document.querySelectorAll("n
 $("moon").onclick=()=>nox("toggle");$("talk").onclick=()=>nox("talk");$("stop").onclick=()=>nox("stop");$("privacy").onclick=lockNow;
 $("ask").onsubmit=e=>{e.preventDefault();const t=$("askbox").value.trim();if(t){nox("command",t);$("askbox").value=""}};
 async function poll(){try{if(!(REMOTE&&document.hidden)){S=await nox("state");draw()}}catch(e){if(REMOTE){$("word").textContent="Not connected";$("sub").textContent="Check the Mac is awake and on the same Wi-Fi";FIRE.want(0)}}setTimeout(poll,REMOTE?1200:800)}
-let stops=null,asking=false;
-function draw(){document.body.dataset.state=S.state;document.body.classList.toggle("day",S.state==="off"||(S.state==="loading"&&!S.wanted));
+let stops=null,asking=false,heard=0;if(REMOTE)$("askbox").placeholder="Tap here, then the mic on your keyboard, and talk";
+function answered(){const a=S.answer;if(!a||a.at===heard)return;const first=!heard;heard=a.at;if(!first)toast(a.text)}
+function draw(){document.body.dataset.state=S.state;if(REMOTE)answered();document.body.classList.toggle("day",S.state==="off"||(S.state==="loading"&&!S.wanted));
  FIRE.want(!S.wanted||S.state==="off"?0:S.state==="loading"?.3:S.doing?1.35:S.state==="armed"?1.05:.75);
  if(stops!==null&&S.stops!==stops){FIRE.rain();SOUND.hush()}stops=S.stops;
  if(S.ask_remote&&!asking&&!REMOTE&&!$("dlg").open)remoteDialog();asking=S.ask_remote;if(S.ask_commands&&!askingSay&&!REMOTE&&!$("dlg").open)sayList();askingSay=S.ask_commands;if(S.ask_passwords&&!askingPw&&!REMOTE)open("Passwords");askingPw=S.ask_passwords;if(tab==="Passwords"&&vaultOpen&&Date.now()-vaultLook>4000){vaultLook=Date.now();nox("vault").then(v=>{if(!v.open){vaultOpen=false;if($("dlg").open)shut();passwords()}}).catch(()=>{})}

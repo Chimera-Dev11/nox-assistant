@@ -2,6 +2,16 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.28.0
+
+**New**
+- He can read your screen: "check my screen", "read this to me", "explain this simply", "say this in Spanish". Pick some words first and he only reads those. It all stays on the Mac, it works without heavy mode, and he warns you if a page looks like a scam
+- Clicking without hands: "show numbers" puts a number on every button, and you say the number. "Hands free mode" keeps listening after each one
+- Windows: "put Spotify and Notes side by side", "put them all on one screen", "hide it on the dock"
+- Later: "in 2 minutes open Spotify" or "at 5 pm turn on dark mode". "Cancel my plans" clears them
+- "I'm going to my Mac, can you open Discord and Spotify" gets it ready before you're there
+- On an iPad or phone, you see his answers now, and the box tells you how to talk
+
 ## 0.27.0
 
 **New**

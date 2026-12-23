@@ -23,6 +23,7 @@ Nox gets it, even when you don't say it perfectly.
 | "Remind me after school to feed the dog" | Sets it for 4 PM |
 | "Whisper mode" | You talk, he types, in any app |
 | "Make me a widget that counts my push-ups" | It's on your home screen |
+| "Read this to me", "explain this simply" | Reads your screen out loud, and nothing leaves your Mac |
 | "Mine 20 iron" | Plays Minecraft for you |
 | "Who invented the telephone?" | Looks it up and tells you the short answer |
 | "Be cool" | Puts on his sunglasses |
@@ -153,6 +154,24 @@ These are some of them. Say "what can I say?" to see the whole list.
 | "Screenshot this and send it to Claude" | Pastes it in your newest Claude tab. You press send |
 | "Close all my apps" | Asks, then closes them |
 | Press Escape twice | Stops everything |
+
+</details>
+
+<details>
+<summary><b>Your screen, and no hands needed</b></summary>
+<br>
+
+| Say | What happens |
+| :-- | :-- |
+| "Check my screen" | Tells you what it is and what you have to do |
+| "Read this to me", then "keep reading" | Reads it word for word. Pick some words first to hear only those |
+| "Explain this simply", "say this in Spanish" | Same thing, easier or in the other language |
+| "Show numbers", then "5" | Puts a number on every button and clicks the one you say |
+| "Hands free mode" | Keeps listening after every click |
+| "Put Spotify and Notes side by side" | Moves the windows. "Hide it on the dock" puts them away |
+| "In 2 minutes open Spotify" | Does it later, while Nox is on |
+
+He uses a small AI, so for doctor, money or legal papers, check with a person too. He can't read pictures of text, or apps that hide their words.
 
 </details>
 

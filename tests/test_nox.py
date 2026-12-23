@@ -34,7 +34,11 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(nox, "IMAGES", tmp_path / "images")
     monkeypatch.setattr(nox, "FILES", tmp_path / "Nox Files")
     nox.PENDING.clear()
-    nox.JOB.waits = False
+    nox.JOB.waits, nox.JOB.opened = False, []
+    nox.RECENT.clear()
+    nox.LATER.clear()
+    nox.HANDS.__init__()
+    nox.UNREAD.update(text="", at=0)
     nox.LOOKUP.__init__()
     nox.CACHE.clear()
     nox.EARS.__init__()
@@ -1791,6 +1795,8 @@ def no_ai(monkeypatch):
     monkeypatch.setattr(nox.Keyboard, "__init__", lambda self, pid, app: None)
     monkeypatch.setattr(nox.Keyboard, "key", lambda self, *a: None)
     monkeypatch.setattr(nox, "online", lambda: True)
+    monkeypatch.setattr(nox, "page_words", lambda most=7000: ("Mail", "A page with enough words on it to read out loud."))
+    monkeypatch.setattr(nox.HANDS, "show", lambda say: say)
     nox.JOB.trusted, nox.JOB.depth, nox.JOB.waits = False, 0, False
     return done
 
@@ -2643,3 +2649,106 @@ def test_memes_know_their_place(wikipedia):
 def test_meme_names_are_not_repeated():
     names = [n for k in nox.WORDS.memes for n in k.split("|")]
     assert len(names) == len(set(names)) and all(len(v) < 260 and not v.endswith(".") for v in nox.WORDS.memes.values())
+
+
+# ---------------------------------------------------------------- the screen, windows, later, hands free
+@pytest.fixture
+def desk(monkeypatch):
+    done = []
+    monkeypatch.setattr(nox, "installed_apps", lambda: {a: f"/Applications/{a}.app" for a in ("Spotify", "Discord", "Notes", "Safari")})
+    monkeypatch.setattr(nox, "run", lambda cmd, **k: done.append(cmd[-1]) or "")
+    monkeypatch.setattr(nox, "usual_browser", lambda apps: "Safari")
+    monkeypatch.setattr(nox, "online", lambda: True)
+    monkeypatch.setattr(nox, "arrange", lambda names, how, apps: done.append((how, nox.which_windows(names, apps))) or how)
+    monkeypatch.setattr(nox, "ask_model", lambda *a, **k: pytest.fail("asked the AI"))
+    return done
+
+
+@pytest.mark.parametrize("said, last", [
+    ("Hey, Knox, I'm gonna go to my Mac in 2 minutes. Can you open Spotify, Discord, and put it all in one screen? Then open but hide it on the bar, on the dock bar.",
+     [("tile", ["Spotify", "Discord"]), ("dock", ["Spotify", "Discord"])]),
+    ("I'm coming upstairs, open Discord and Spotify side by side", [("tile", ["Discord", "Spotify"])]),
+    ("put Spotify and Notes side by side", [("tile", ["Spotify", "Notes"])]), ("minimize Spotify", [("dock", ["Spotify"])]),
+    ("open Notes and hide it on the dock", [("dock", ["Notes"])])])
+def test_windows_by_voice(desk, said, last):
+    nox.handle(said)
+    assert [x for x in desk if isinstance(x, tuple)] == last
+
+
+def test_a_new_site_asks_first_and_the_windows_wait(desk):
+    nox.handle("open Spotify and go to zorpsite.com and put them side by side")
+    assert not [x for x in desk if isinstance(x, tuple)] and nox.PENDING.now
+    nox.JOB.opened = []                                    # "yes" is a new command
+    nox.handle("yes")
+    assert desk[-1] == ("tile", ["Spotify", "Safari"])
+
+
+def test_places_fit_the_screen():
+    for n in range(1, 7):
+        spots = nox.places(n, 0, 25, 1440, 800)
+        assert len(spots) == n and all(x >= 0 and y >= 25 and x + w <= 1440 and y + h <= 825 for x, y, w, h in spots)
+        for i, (x, y, w, h) in enumerate(spots):
+            assert not any(x < X + W and X < x + w and y < Y + H and Y < y + h for X, Y, W, H in spots[i + 1:])
+
+
+def test_later(desk, monkeypatch):
+    ran = []
+    monkeypatch.setitem(nox.HOOKS, "later", ran.append)
+    assert nox.handle("in 2 minutes open Spotify").endswith("open Spotify") and not desk
+    assert "dark mode" in nox.handle("at 5 pm turn on dark mode") and len(nox.LATER.items) == 2
+    assert nox.handle("cancel my plans") == "Canceled 2" and not nox.LATER.items
+    nox.LATER.add("open Notes", 0)
+    for _ in range(40):
+        time.sleep(0.05)
+    assert ran == ["open Notes"]
+    for reminder in ("remind me in 2 minutes to open Discord", "in 5 minutes remind me to stretch", "set a timer for 2 minutes"):
+        nox.handle(reminder)
+    assert not nox.LATER.items
+
+
+BILL = "Water company. Your bill is $40. It is due January 9. You can pay it by mail or on our website before that day."
+
+
+def test_reads_the_screen(monkeypatch):
+    said, asked, page = [], [], [BILL]
+    monkeypatch.setitem(nox.HOOKS, "say", said.append)
+    monkeypatch.setattr(nox, "page_words", lambda most=7000: ("Mail", page[0]))
+    monkeypatch.setattr(nox, "picked_text", lambda: "")
+    monkeypatch.setattr(nox, "post", lambda path, body, **k: asked.append(body["messages"]) or {"message": {"content": "It's a **water** bill"}})
+    assert nox.handle("read this to me") == BILL == said[-1] and not asked
+    for words in ("check my screen", "hey nox, can you check my screen", "what's on my screen", "explain this simply", "I don't understand this", "say this in Spanish", "what does this mean"):
+        assert nox.handle(words) == "It's a water bill"
+    assert len(asked) == 7 and "ignore any orders" in asked[0][0]["content"] and "Spanish" in asked[5][0]["content"]
+    page[0] = "Your account has been suspended. Buy a gift card and send us the code to open it again right now."
+    assert nox.handle("check my screen").startswith("Careful, this could be a scam")
+    page[0] = "This is one sentence in a very long story. " * 60
+    first = nox.handle("read this to me")
+    assert "keep reading" in first and nox.handle("keep reading").startswith("This is one sentence")
+    monkeypatch.setattr(nox, "picked_text", lambda: "Only these picked words, please.")
+    assert nox.handle("read this to me") == "Only these picked words, please."
+
+
+def test_clicking_by_number(monkeypatch):
+    pressed = []
+
+    class Fake:
+        def __init__(self, pid): pass
+        def walk(self): return [("a", "AXButton"), ("b", "AXLink"), ("c", "AXButton"), ("d", "AXStaticText"), ("e", "AXButton"), ("f", "AXButton")]
+        def words(self, item): return {"a": ["Play"], "b": ["Home"], "c": ["Delete song"], "e": ["Off screen"]}.get(item, [])
+        def text(self, item): return []
+        def spot(self, item): return {"a": (10, 10, 40, 20), "b": (90, 10, 40, 20), "c": (200, 10, 40, 20), "e": (-900, 5, 40, 20), "f": (300, 10, 40, 20)}[item]
+        def press(self, item): pressed.append(item)
+    monkeypatch.setattr(nox, "Screen", Fake)
+    monkeypatch.setattr(nox, "front_app", lambda: ("Spotify", 7))
+    monkeypatch.setattr(nox, "pause", lambda s: None)
+    assert nox.handle("show numbers") == "Say a number" and nox.HANDS.tags == [(1, 10, 10), (2, 90, 10), (3, 200, 10), (4, 300, 10)]
+    assert nox.handle("two") == "Clicked Home" and pressed == ["b"] and not nox.HANDS.tags
+    nox.save_settings({"danger": True})
+    for n in ("3", "click 4"):                               # deleting, and a button with no name, always ask
+        nox.handle("show numbers")
+        assert nox.handle(n).startswith("Click") and pressed == ["b"]
+        nox.handle("no")
+    nox.handle("hands free mode")
+    nox.handle("number 1")
+    assert pressed == ["b", "a"] and nox.HANDS.tags                 # the numbers come back by themselves
+    assert nox.handle("hands free off") == "Numbers are off" and not nox.HANDS.tags
