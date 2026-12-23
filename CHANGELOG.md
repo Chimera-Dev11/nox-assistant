@@ -2,6 +2,14 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.33.0
+
+**New**
+- Your next move: a row of ideas on Home, learned from what you ask, when you ask it, and what you usually do right after
+- Modes he offers to make: after a few times in TikTok or FL Studio, he offers a "TikTok mode" that opens it with your usual volume and brightness, and the apps you use with it. Or say "make a TikTok mode" any time
+- "Learn my routines" is off until you turn it on. It notes the app, hour, volume and brightness, only on this Mac. You can see it and forget it in Memory, and turning it off deletes it
+- Names that don't fit roll to the end and back, like a song title: units in the converter, songs, timers and news
+
 ## 0.32.0
 
 **Better looking**

@@ -3044,3 +3044,107 @@ def test_moon_on_the_desktop():
     moon = nox.DeskMoon(nox.Nox())
     moon.tick()                                              # off: nothing is made
     assert moon.panel is None
+
+
+# ---------------------------------------------------------------- your next move
+def noon(day, hour, minute=0):
+    return datetime.datetime(2026, 12, day, hour, minute).timestamp()
+
+
+def test_next_move_knows_the_hour_and_what_comes_after():
+    r = nox.Routines()
+    for day in (14, 15, 16, 17):
+        nox.add_history("voice", "hey nox, open discord", "Opened Discord", ts=noon(day, 16))
+        nox.add_history("voice", "open spotify", "Opened Spotify", ts=noon(day, 16, 4))
+        nox.add_history("voice", "what's the weather", "68", ts=noon(day, 7))
+        nox.add_history("voice", "tell Leo I'm late", "Sent", ts=noon(day, 16, 5))
+        nox.add_history("button", "clicked thing", "x", ts=noon(day, 16, 5))
+    say = lambda at: [x["say"] for x in r.next(at)["ideas"]]        # noqa: E731
+    assert say(noon(18, 7))[0] == "What's the weather" and say(noon(18, 16))[0] in ("Open discord", "Open spotify")
+    nox.add_history("voice", "open discord", "Opened Discord", ts=noon(18, 16))
+    first = r.next(noon(18, 16, 1))["ideas"][0]
+    assert first == {"say": "Open spotify", "why": "You often do this next"}
+    assert not any("Leo" in x or "clicked" in x or x == "Open discord" for x in say(noon(18, 16, 1)))      # no messages to people, and not the same thing again
+    nox.save_settings({"memory": False})
+    assert "Open spotify" not in say(noon(18, 16, 1)) and len(say(noon(18, 16, 1))) == 3
+
+
+def test_next_move_on_the_first_day():
+    d = nox.Routines().next(noon(18, 9))
+    assert len(d["ideas"]) == 3 and d["mode"] is None and d["learn"] is False
+    for part in nox.Routines.STARTERS.values():
+        assert part
+
+
+def stay(r, app, start, minutes=5, levels=(35, 60)):
+    for s in range(0, minutes * 60, 5):
+        r.see(app, start + s, lambda: levels)
+
+
+def test_learning_is_off_until_you_turn_it_on():
+    r = nox.Routines()
+    asked = []
+    for s in range(0, 600, 5):
+        r.see("FL Studio", noon(18, 9) + s, lambda: asked.append(1) or (1, 1))
+    assert not asked and not (nox.BASE / "routines.json").exists()
+
+
+def test_routines_become_a_mode(ran, monkeypatch):
+    nox.save_settings({"learn": True})
+    r = nox.ROUTINES
+    r.forget()
+    for day, loud in ((14, 34), (15, 90), (16, 36)):
+        stay(r, "FL Studio", noon(day, 17), levels=(loud, None))
+        stay(r, "Spotify", noon(day, 17, 8), levels=(loud, None))
+        stay(r, "1Password", noon(day, 18))                 # never this one
+        stay(r, "Safari", noon(day, 18, 10))                # or a website nobody asked Nox for
+    stay(r, "Discord", noon(16, 19), minutes=1)              # too short to count
+    names = {s[0] for s in r.load()["stays"]}
+    assert names == {"FL Studio", "Spotify"}
+    m = r.modes()[0]
+    assert m["name"] == "FL Studio" and m["volume"] == 35 and m["brightness"] is None and m["with"] == ["Spotify"]
+    assert r.next(noon(17, 17))["mode"]["name"] == "FL Studio"
+    assert "volume 35" in r.make("FL Studio")
+    steps = [(s["type"], s["value"]) for s in nox.match_sequence("fl studio mode")[0]["steps"]]
+    assert steps == [("command", "open FL Studio"), ("mac", "volume 35"), ("command", "open Spotify")]
+    assert all(m["name"] != "FL Studio" for m in r.modes())  # made already
+    with pytest.raises(nox.NoxError, match="already"):
+        r.make("FL Studio")
+    r.no("Spotify")
+    assert not r.modes()
+    assert any(x["key"] == "routine:Spotify" for x in r.noticed())
+    app = nox.Nox()
+    app.ui_forget("noticed", "routine:Spotify")
+    assert {s[0] for s in r.load()["stays"]} == {"FL Studio"}
+    app.ui_settings({"learn": False})
+    assert not (nox.BASE / "routines.json").exists()
+
+
+def test_a_site_counts_when_you_asked_for_it():
+    nox.save_settings({"learn": True})
+    r = nox.Routines()
+    r.forget()
+    for day in (14, 15, 16):
+        r.opened("Opened TikTok", noon(day, 20))
+        stay(r, "Google Chrome", noon(day, 20), levels=(33, 58))
+    m = r.modes()[0]
+    assert (m["name"], m["volume"], m["brightness"]) == ("TikTok", 35, 60)
+    assert (nox.BASE / "routines.json").stat().st_mode & 0o777 == 0o600
+    r.forget()
+
+
+@pytest.mark.parametrize("said, name", [("make a tiktok mode", "TikTok"), ("hey nox, can you make me a TikTok mode please", "TikTok"), ("save this as a youtube mode", "YouTube")])
+def test_make_a_mode_by_voice(monkeypatch, said, name):
+    monkeypatch.setattr(nox, "levels_now", lambda: (40, 70))
+    monkeypatch.setattr(nox, "installed_apps", lambda: {})
+    assert nox.handle(said).startswith(f"{name} mode is ready: opens {name}, volume 40, brightness 70")
+    assert nox.match_sequence(f"{name} mode")
+
+
+def test_modes_that_already_mean_something(monkeypatch):
+    monkeypatch.setattr(nox, "installed_apps", lambda: {})
+    for said in ("turn on dark mode", "whisper mode", "make a study mode widget"):
+        assert nox.routine_talk(said) is None
+    with pytest.raises(nox.NoxError, match="don't see"):
+        nox.routine_talk("make a blorptastic mode")
+    assert "deleted" in nox.handle("stop learning my routines")
