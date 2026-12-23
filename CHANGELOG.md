@@ -2,6 +2,13 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.25.2
+
+**Changed**
+- The quick buttons on Home have smaller drawings, more space and short names. They never go off the side anymore: they start a new row
+- The moods under the moon don't get cut in half. Tap More to see the rest
+- The converter and the verse fit better on an iPad
+
 ## 0.25.1
 
 **Fixed**
