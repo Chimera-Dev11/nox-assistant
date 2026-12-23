@@ -9007,7 +9007,7 @@ class Nox:
             ROOM.reset()                                      # turned off by hand: stay off
             return
         level, free = memory_now()
-        do = ROOM.look(now or time.time(), level, free, self.engine.wanted, self.busy(), brains_here() if not ROOM.step else set(), load_settings()["brain"])
+        do = ROOM.look(time.time() if now is None else now, level, free, self.engine.wanted, self.busy(), brains_here() if not ROOM.step else set(), load_settings()["brain"])
         if do == "shrink":
             self.engine.unload()
             self.voice.close()
