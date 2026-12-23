@@ -581,7 +581,7 @@ def parse_world(clause):
 
 
 VERB = (r"(?:open|launch|start|close|quit|make|create|set|remind|save|switch|find|search|play|put|"
-        r"turn|cancel|show|add|change|lock|skip|tell|click|type|read|message|text|write|ask|look|get|pull|bring|hit|mine|chop|collect|gather|go|farm|follow|explore|run|stop|pause)")
+        r"turn|cancel|show|add|change|lock|skip|tell|click|type|read|message|text|write|ask|look|get|pull|bring|hit|next|press|tap|mine|chop|collect|gather|go|farm|follow|explore|run|stop|pause)")
 SPLIT = re.compile(rf"\s*(?:,|\band\b|\bthen\b)[\s,]*(?:(?:and|then|also)\s+)*(?=(?:please\s+)?{VERB}\b)", re.I)
 MODE = re.compile(r"^(?:(?:start|open(?: up)?|launch|turn on|go (?:in)?to|switch to|enter|activate|set up|load|"
                   r"make|create|show(?: me)?)\s+)?(?:(?:my|the|a|an)\s+)?([\w ]{2,25}?)\s+(?:mode|workspace|work space)$", re.I)
@@ -635,6 +635,15 @@ def parse_one(cmd, apps):
         # "make a homework workspace": open it if it exists, otherwise save what's open now
         new = re.match(r"(?:make|create|set up)\b", cmd, re.I) and not find_mode(m[1])
         return [{"type": "save_mode" if new else "start_mode", "target": m[1]}]
+    if m := re.fullmatch(r"(?:in|on) (.+?),? (?:click|press|tap)(?: on)? (.+)", cmd, re.I):
+        if named := find_app(m[1], apps):
+            return [{"type": "click", "target": clean(m[2]), "text": named}]
+    if m := re.fullmatch(r"(?:click|press|tap)(?: on)? (.+)", cmd, re.I):
+        where = re.fullmatch(r"(.+?) (?:in|on) (.+)", m[1])
+        named = find_app(where[2], apps) if where else None
+        return [{"type": "click", "target": where[1] if named else m[1], "text": named or ""}]
+    if m := re.fullmatch(r"type (?:in |out )?(.+)", cmd, re.I):
+        return [{"type": "type_text", "target": m[1], "text": ""}]
     if autopilot_command(cmd):
         return [{"type": "autopilot", "target": cmd}]
     m = re.match(r"(open up|open|launch|start|close|quit)\s+(.+)", cmd, re.I)
@@ -1466,6 +1475,10 @@ MEANS = {"spotify": r"music|songs?|tunes?|playlist", "music": r"music|songs?|tun
          "terminal": r"terminal|command line", "calendar": r"calendar|schedule", "notes": r"notes?"}
 
 
+MINE_FILE = re.compile(r"\b(?:i lost|where did i (?:put|save)|where (?:is|s) my|(?:find|get|open) (?:my|that)|"
+                       r"my \w+ (?:file|slides?|doc|document|essay|worksheet|homework|project|pdf))\b")
+
+
 def spoken_span(said, *parts):
     """The stretch of the sentence that covers all these parts, or None."""
     low, spots = said.lower(), []
@@ -1483,6 +1496,9 @@ def repair(actions, said, apps):
     heard = set(words.split())
     for a in actions:
         kind, target, extra = a["type"], str(a["target"]).strip(), str(a.get("text", "")).strip()
+        if kind in ("read_chat", "web_search") and MINE_FILE.search(words) and not APP_TALK.search(said) \
+                and not re.search(r"\b(?:google|online|internet|web)\b", words):
+            kind, target, extra = "open_file", min((x for x in (target, extra) if x), key=len), ""
         app, other = find_app(target, apps), find_app(extra, apps)
         if kind in ("open_app", "close_app"):
             if not app and other:

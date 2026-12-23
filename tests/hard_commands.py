@@ -54,7 +54,7 @@ HARD = [
 FRESH = [
     ("fire up Safari and quit whatever is playing music, I mean Spotify", "open_app:safari close_app:spotify"),
     ("message Leo on Discord that the server is back up", "message:leo"),
-    ("I wanna print something, get Bambu going, and time me fifteen minutes", "open_app:bambu reminder:fifteen"),
+    ("I wanna print something, get Bambu going, and time me fifteen minutes", "open_app:bambu reminder:15"),
     ("write a report on black holes for me", "ask_claude:black hole"),
     ("where did I put that math worksheet, open it", "open_file:math"),
     ("close Photos, then see what Ana said on Discord", "close_app:photos read_chat:ana"),
@@ -75,6 +75,19 @@ FRESH2 = [
     ("I lost my history slides, find them", "open_file:history"),
     ("tell Leo on Discord what time practice starts tomorrow, it's at six", "message:leo"),
     ("ask Claude to explain how black holes work", "ask_claude:black holes"),
+]
+# Third unseen batch
+FRESH3 = [
+    ("bring up my browser and tap the share button in Notes", "open_app:safari click:share"),
+    ("I'm done with Blender, get rid of it, and open Bambu Studio", "close_app:blender open_app:bambu"),
+    ("where's my science fair poster", "open_file:science fair poster"),
+    ("dm Max on Discord to bring his charger", "message:max"),
+    ("write a letter to my principal about longer lunch", "ask_claude:lunch"),
+    ("what's Sofia saying on Discord", "read_chat:sofia"),
+    ("open YouTube, pause the music and remind me at 8 to do homework", "open_site:youtube music: reminder:8"),
+    ("look up when the next Minecraft update comes out", "web_search:minecraft update"),
+    ("get me the terminal and also type hello world", "open_app:terminal type_text:hello world"),
+    ("close Safari Discord and Notes", "close_app:safari close_app:discord close_app:notes"),
 ]
 REMEMBER = [          # what happened before, the command, what should happen
     ([("open Discord", "Opened Discord"), ("open Spotify", "Opened Spotify")], "close that", "close_app:spotify"),
@@ -114,7 +127,7 @@ def main():
     good = total = 0
     fresh = [0, 0]
     for _ in range(rounds):
-        for past, said, want in [([], s, w) for s, w in HARD + FRESH + FRESH2] + REMEMBER:
+        for past, said, want in [([], s, w) for s, w in HARD + FRESH + FRESH2 + FRESH3] + REMEMBER:
             nox.MEMORY.forget()
             for you, did in past:
                 nox.MEMORY.add(you, did)
@@ -125,7 +138,7 @@ def main():
                 got = [{"type": "crash", "target": repr(e)}]
             hit = fits(got, want)
             good, total = good + hit, total + 1
-            if (said, want) in FRESH2:
+            if (said, want) in FRESH3:
                 fresh = [fresh[0] + hit, fresh[1] + 1]
             print(f"{'ok  ' if hit else 'MISS'} {time.time() - start:5.1f}s  {said[:90]}", flush=True)
             if not hit:

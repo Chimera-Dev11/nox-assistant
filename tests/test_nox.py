@@ -802,3 +802,11 @@ def test_no_notes_means_no_made_up_story(monkeypatch):
     monkeypatch.setattr(nox, "post", lambda *a, **k: pytest.fail("asked the model"))
     assert nox.write_message("Leo", "what happened at the party", []) == ""
     assert nox.write_message("Leo", "what we made yesterday", []) == ""
+
+
+def test_clicking_and_typing_without_the_model():
+    assert parsed("click new message in Discord and type hello there") == [("click", "new message"), ("type_text", "hello there")]
+    assert nox.quick_parse("in Notes click on share", APPS) == [{"type": "click", "target": "share", "text": "Notes"}]
+    lost = nox.repair([{"type": "web_search", "target": "history slides, find", "text": "history slides"}],
+                      "I lost my history slides, find them", APPS)
+    assert [(a["type"], a["target"]) for a in lost] == [("open_file", "history slides")]
