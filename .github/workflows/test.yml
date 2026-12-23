@@ -16,6 +16,7 @@ jobs:
       - run: pip install pytest nbtlib numpy psutil
       - run: pytest -q
   real-mac:
+    if: github.event_name == 'workflow_dispatch'     # Mac time is expensive on a private repo: start it by hand
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -29,6 +30,7 @@ jobs:
         if: always()
         with: {name: mac-screenshots, path: shots}
   speech:
+    if: github.event_name == 'workflow_dispatch'     # Mac time is expensive on a private repo: start it by hand
     runs-on: macos-15
     timeout-minutes: 25
     steps:
