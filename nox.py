@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 
 
 class NoxError(Exception):
@@ -715,8 +715,26 @@ FILE_B = re.compile(r"^(?:open(?: up)?|find|show(?: me)?)\s+(?:my\s+|the\s+)?(.+
                     r"(file|document|doc|pdf|folder|presentation|spreadsheet)$", re.I)
 
 
+BROWSERS = {"Google Chrome", "Safari", "Firefox", "Arc", "Brave Browser", "Microsoft Edge", "Opera", "Opera GX",
+            "Vivaldi", "DuckDuckGo", "Zen", "Chromium"}
+IN_BROWSER = re.compile(r"^(.+?)\s+(?:on|in|using|with)\s+(?:my |the )?(google chrome|chrome|safari|firefox|arc|brave(?: browser)?|"
+                        r"(?:microsoft )?edge|opera(?: gx)?|vivaldi|duckduckgo|zen|chromium)(?: browser| app)?$", re.I)
+BROWSER_NAMES = {"chrome": "Google Chrome", "brave": "Brave Browser", "edge": "Microsoft Edge", "opera gx": "Opera GX",
+                 "duckduckgo": "DuckDuckGo"}
+
+
+def browser_name(word):
+    word = word.lower()
+    return BROWSER_NAMES.get(word) or word.title()
+
+
 def parse_one(cmd, apps):
     """One command -> list of actions, or None if it needs the language model."""
+    if m := re.fullmatch(r"(open(?: up)?|launch|start|go to|pull up|bring up|get on|put on)\s+(.+)", cmd, re.I):
+        where = IN_BROWSER.match(m[2])
+        name = clean(where[1] if where else m[2])
+        if site_url(name) and (where or not re.match(r"open|launch|start", m[1], re.I)):
+            return [{"type": "open_site", "target": name, "text": browser_name(where[2]) if where else ""}]
     if re.fullmatch(r"(?:turn on |start |go (?:in)?to |enter )?privacy(?: mode)?|lock (?:my |the |this )?"
                     r"(?:computer|mac|screen)|lock it", cmd, re.I):
         return [{"type": "privacy", "target": ""}]
@@ -1000,6 +1018,87 @@ class Memory:
 
 
 MEMORY = Memory()
+
+
+class Habits:
+    """What the language model worked out before, so the same words are instant next time.
+    Only plain, repeatable things are kept, and only after they worked. Saved in learned.json."""
+    KEEP = 500
+    KINDS = {"open_app", "close_app", "open_site", "open_file", "web_search", "music", "autopilot", "start_mode",
+             "minecraft_new_world", "click"}
+    # words that mean something else each time
+    SHIFTY = re.compile(r"\b(?:it|its|that|this|these|those|them|they|he|she|him|her|again|other|another|same|last|"
+                        r"previous|back|here|there|today|tonight|tomorrow|yesterday|now|one|instead|else|everything)\b", re.I)
+    FILLER = re.compile(r"\b(?:the|my|a|an|up|um+|uh+|like|hey|please|some|just|real quick)\b", re.I)
+
+    def __init__(self):
+        self.last = None                  # (words, when): what a "no, that's wrong" is about
+
+    @staticmethod
+    def file():
+        return BASE / "learned.json"
+
+    def key(self, words):
+        words = plain(clean(words).replace("'", ""))
+        return re.sub(r"\s+", " ", self.FILLER.sub(" ", words)).strip()
+
+    def load(self):
+        try:
+            return json.loads(self.file().read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def save(self, all_):
+        newest = sorted(all_.items(), key=lambda x: x[1].get("ts", 0))[-self.KEEP:]
+        write_json(self.file(), dict(newest))
+        self.file().chmod(0o600)
+
+    def get(self, words, apps):
+        """The actions for words it has seen before, or None."""
+        if not load_settings()["memory"]:
+            return None
+        found = self.load().get(self.key(words))
+        if not found or any(a["type"] in ("open_app", "close_app") and a["target"].lower() != "minecraft"
+                            and not find_app(a["target"], apps) and not site_url(a["target"]) for a in found["do"]):
+            return None                       # an app it needs is gone: think again
+        return [dict(a) for a in found["do"]]
+
+    def add(self, words, actions):
+        key = self.key(words)
+        actions = [{k: v for k, v in a.items() if k in ("type", "target", "text", "mode")} for a in actions]
+        if not load_settings()["memory"] or not key or not actions or len(key) > 200 or self.SHIFTY.search(key) \
+                or not all(a["type"] in self.KINDS for a in actions):
+            return False
+        with FILE_LOCK:
+            old = self.load()
+            old[key] = {"you": clean(words)[:200], "do": actions, "used": old.get(key, {}).get("used", 0), "ts": time.time()}
+            self.save(old)
+        return True
+
+    def use(self, words):
+        with FILE_LOCK:
+            old = self.load()
+            if found := old.get(self.key(words)):
+                found.update(used=found.get("used", 0) + 1, ts=time.time())
+                self.save(old)
+
+    def forget(self, words=None):
+        with FILE_LOCK:
+            old = self.load()
+            gone = old.pop(self.key(words), None) if words is not None else old
+            if gone:
+                self.save(old if words is not None else {})
+            return bool(gone)
+
+    def recent(self):
+        """The last words that needed thinking, if that was just now."""
+        return self.last[0] if self.last and time.time() - self.last[1] < 180 else None
+
+
+HABITS = Habits()
+WRONG = re.compile(r"(?:no[\s,]+)*(?:nox[\s,]+)?(?:(?:that|this|it)(?:'s| is| was)? |you got (?:that|it) )?(?:wrong|not (?:right|it|what i "
+                   r"(?:meant|said|asked(?: for)?|wanted))|(?:that )?isn'?t what i (?:meant|said|asked(?: for)?|wanted))", re.I)
+MEANT = re.compile(r"(?:no[\s,]+)?(?:nox[\s,]+)?i (?:meant|mean|said|wanted)(?: to say| you to)?[\s,:]+(.+)", re.I)
 
 
 def sum_up(kind, lines):
@@ -1421,7 +1520,7 @@ class Live:
                     continue
                 if finished or j < len(names) - 1:
                     now.append(hit)
-                elif not any(x.startswith(plain(name) + " ") for x in self.longer):
+                elif hit[0] == "open_app" and not any(x.startswith(plain(name) + " ") for x in self.longer):
                     tail = hit                       # maybe still talking: wait to hear it twice
         if tail and tail == self.last:
             now.append(tail)
@@ -1542,6 +1641,8 @@ def pieces(text, apps):
         swallowed = out and out[-1][0] == "ask" and FREE.search(out[-1][1]) \
             and "," not in joint and "then" not in joint.lower()      # "look up how to install and open Blender"
         found = None if swallowed else parse_one(cmd, apps)
+        if found is None and not swallowed and (known := HABITS.get(cmd, apps)):
+            found = [{**a, "source": ("known", cmd)} for a in known]
         if found is None and that_one(cmd, [a for k, v in out if k == "do" for a in v], apps):
             out.append(("ask", cmd))                                # its own step, so code can answer it
             joint = "then"
@@ -1700,9 +1801,17 @@ def steps(text, apps):
             JOB.part = part
             if same := that_one(part, already, apps):
                 part = [same]
+            elif known := HABITS.get(part, apps):
+                part = [{**a, "source": ("known", part)} for a in known]
             else:
                 HOOKS["step"]("Thinking")
-                part = repair(ask_model(part, apps, already), part, apps)
+                said, part = part, repair(ask_model(part, apps, already), part, apps)
+                where = IN_BROWSER.search(clean(said))
+                for a in part:
+                    if a["type"] == "open_site" and where and len(part) == 1:
+                        a["text"] = browser_name(where[2])
+                if not already:               # "...and then that" depends on what came before
+                    part = [{**a, "source": ("new", said)} for a in part]
         for action in part:
             JOB.part = action.pop("asked", getattr(JOB, "part", ""))
             check_stop()
@@ -2728,6 +2837,15 @@ def describe(kind, target):
             "save_mode": "Saving your apps", "music": "Music", "type_text": "Typing"}.get(kind, "Working on it")
 
 
+def habit_words(a):
+    """A learned step in plain words, for the Memory tab."""
+    verb = {"open_app": "Open", "close_app": "Close", "open_site": "Open", "open_file": "Open file", "web_search": "Search",
+            "click": "Click", "autopilot": "Minecraft:", "start_mode": "Start", "music": "Music:",
+            "minecraft_new_world": "New world"}.get(a["type"], a["type"])
+    target = {"toggle": "play or pause", "next": "next song", "back": "last song"}.get(a["target"], a["target"])
+    return f"{verb} {target}".strip() + (f" in {a['text']}" if a.get("text") and a["type"] in ("open_site", "click") else "")
+
+
 def do(action, apps):
     """The only things Nox can do. The model picks from these; it can't run commands."""
     kind, target = action.get("type"), str(action.get("target", "")).strip()
@@ -2828,8 +2946,13 @@ def do(action, apps):
         url = site_url(target)
         if not url:
             raise NoxError(f"Don't know the site {target[:30]}")
+        wanted = str(action.get("text", ""))
+        browser = wanted if wanted in BROWSERS else getattr(JOB, "app", "")     # "open Chrome and go to YouTube"
+        if browser in BROWSERS and browser in apps:
+            run(["open", "-a", apps[browser], url])
+            return f"Opened {target}" + (f" in {wanted}" if wanted == browser else "")
         run(["open", url])
-        return f"Opened {target}"
+        return f"Opened {target}" + (f". You don't have {wanted}, so I used your usual browser" if wanted in BROWSERS else "")
     if kind == "web_search" and target:
         run(["open", "https://www.google.com/search?q=" + urllib.parse.quote_plus(target)])
         return f"Searched {target[:30]}"
@@ -2870,18 +2993,43 @@ def handle(text, early=()):
             raise NoxError("Turn on heavy mode and I'll answer questions")
         HOOKS["step"]("Thinking")
         return chat(text)
-    done, missed, total = [], [], 0
+    if WRONG.fullmatch(clean(text)) and HABITS.recent():
+        said, HABITS.last = HABITS.recent(), None
+        HABITS.forget(said)
+        return f"My bad. Forgot what I learned for “{said[:60]}”. Say “I meant” and what you wanted"
+    teach = None
+    if m := MEANT.fullmatch(text.strip(" .!?")):
+        teach, text, JOB.said, HABITS.last = HABITS.recent(), m[1], m[1], None
+        if teach:
+            HABITS.forget(teach)
+    done, missed, total, thought, did = [], [], 0, {}, []
     for action in steps(text, apps):
         total += 1
         action.setdefault("wait", True)                       # "mine 20 iron and then go home"
-        if (action["type"], str(action["target"]).lower()) in {(k, t.lower()) for k, t in early}:
+        did.append(dict(action))
+        source = action.pop("source", None)
+        if (action["type"], str(action["target"]).lower()) in {(k, t.lower()) for k, t in early} \
+                and action.get("text", "") not in BROWSERS:
             JOB.app = action["target"] if action["type"] == "open_app" else JOB.app
             done.append(f"Opened {action['target']}")
+            thought.setdefault(source, []).append(action)
             continue
+        thought.setdefault(source, []).append(action)
         try:
             done.append(try_twice(action, apps))
         except (NoxError, subprocess.TimeoutExpired) as e:
+            thought[source].append(None)                      # it didn't work, so don't learn it
             missed.append(str(e) if isinstance(e, NoxError) else "That took too long")
+    for source, actions in thought.items():
+        if source:
+            HABITS.last = (source[1], time.time())
+            if source[0] == "known":
+                HABITS.use(source[1])
+            elif None not in actions:
+                HABITS.add(source[1], actions)
+    if teach and did and not missed:                          # "no, I meant..." teaches the first words too
+        if HABITS.add(teach, did):
+            done.append(f"Got it. Next time “{teach[:60]}” does this")
     if not total and (heavy or asks and PAST.search(text)):
         return chat(text)
     if not total:
@@ -3563,10 +3711,15 @@ class Nox:
 
     def ui_memory(self):
         d = MEMORY.load()
-        return {**d, "prompts": d["prompts"][-MEMORY.KEEP:]}
+        learned = sorted(HABITS.load().values(), key=lambda h: -h.get("ts", 0))
+        return {**d, "prompts": d["prompts"][-MEMORY.KEEP:], "learned": [
+            {"you": h["you"], "used": h.get("used", 0), "did": ", ".join(habit_words(a) for a in h["do"])} for h in learned]}
 
     def ui_forget(self, kind=None, key=None):
-        MEMORY.forget(kind, key)
+        if kind in (None, "learned"):
+            HABITS.forget(key)
+        if kind != "learned":
+            MEMORY.forget(kind, key)
 
     def ui_dashboard(self):
         return load_dashboard()

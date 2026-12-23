@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.9.0
+
+**New**
+- Nox learns. The first time you say something new, the AI works it out. If it worked, Nox saves it, and the same words are instant next time with no AI
+- "That's wrong" makes it forget. "No, I meant open YouTube on Chrome" fixes it and teaches it the right thing
+- A "What I learned" list in Memory, where you can forget anything
+- "Open YouTube on Chrome", "in Safari" and other browsers work with no AI, and open in the browser you said
+
+**Fixed**
+- Nox used to ignore "on Chrome" and use your usual browser
+
 ## 0.8.0
 
 **New**

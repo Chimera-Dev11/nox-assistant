@@ -969,3 +969,94 @@ def test_old_starters_go_away_but_changed_ones_stay():
 def test_nothing_on_a_new_home_screen_opens_a_pile_of_apps():
     assert not any(w["type"] == "button" for w in nox.default_dashboard())
     assert all(sum(st["type"] == "open_app" for st in x["steps"]) < 2 for x in nox.default_sequences())
+
+
+# ---------------------------------------------------------------- learning
+def think(monkeypatch, *actions):
+    """A pretend language model that counts how often it's asked."""
+    asked = []
+    monkeypatch.setattr(nox, "ask_model", lambda text, *a: asked.append(text) or [dict(x) for x in actions])
+    monkeypatch.setattr(nox, "repair", lambda actions, said, apps: actions)
+    return asked
+
+
+def test_the_second_time_needs_no_ai(opened, monkeypatch):
+    asked = think(monkeypatch, {"type": "open_app", "target": "Blender", "text": "", "mode": "creative"})
+    assert nox.handle("I feel like drawing in 3D") == "Opened Blender"
+    assert nox.handle("i feel like drawing in 3d.") == "Opened Blender"
+    assert len(asked) == 1 and nox.Habits().load()["i feel drawing in 3d"]["used"] == 1
+
+
+def test_learned_words_work_inside_longer_commands(opened, monkeypatch):
+    asked = think(monkeypatch, {"type": "open_app", "target": "Spotify", "text": "", "mode": ""})
+    nox.handle("put on tunes for the gym")
+    assert nox.handle("open Discord and then put on tunes for the gym") == "Opened Discord, Opened Spotify"
+    assert len(asked) == 1
+
+
+def test_it_only_learns_what_worked_and_is_repeatable(opened, monkeypatch):
+    think(monkeypatch, {"type": "open_app", "target": "Not Real", "text": "", "mode": ""})
+    monkeypatch.setattr(nox, "pause", lambda s: None)
+    with pytest.raises(nox.NoxError):
+        nox.handle("get the fake thing going")
+    for kind, said in (("message", "let marco know dinner is ready"), ("reminder", "wake me at eight"),
+                       ("type_text", "put hello in the box")):
+        assert not nox.HABITS.add(said, [{"type": kind, "target": "x", "text": ""}])
+    assert not nox.HABITS.add("get that going again", [{"type": "open_app", "target": "Discord", "text": ""}])
+    assert nox.HABITS.load() == {}
+
+
+def test_a_missing_app_means_think_again(monkeypatch):
+    nox.HABITS.add("lets draw", [{"type": "open_app", "target": "Blender"}])
+    assert nox.HABITS.get("lets draw", APPS) and nox.HABITS.get("lets draw", {"Discord": "x"}) is None
+
+
+def test_memory_off_means_no_learning():
+    nox.save_settings({"memory": False})
+    assert not nox.HABITS.add("lets draw", [{"type": "open_app", "target": "Blender"}])
+    assert nox.HABITS.load() == {}
+
+
+def test_saying_it_was_wrong(opened, monkeypatch):
+    asked = think(monkeypatch, {"type": "open_app", "target": "Notes", "text": "", "mode": ""})
+    nox.handle("lets make some art")
+    assert "Forgot" in nox.handle("No, that's wrong.")
+    assert nox.HABITS.load() == {}
+    nox.handle("lets make some art")
+    got = nox.handle("no, I meant open Blender")
+    assert got.startswith("Opened Blender") and "Next time" in got
+    assert nox.handle("lets make some art") == "Opened Blender" and len(asked) == 2
+
+
+def test_forgetting_learned_things_from_the_window():
+    app = nox.Nox()
+    nox.HABITS.add("lets draw", [{"type": "open_app", "target": "Blender"}])
+    nox.HABITS.add("game time", [{"type": "open_app", "target": "Discord"}])
+    assert {h["did"] for h in app.ui_memory()["learned"]} == {"Open Blender", "Open Discord"}
+    app.ui_forget("learned", "lets draw")
+    assert [h["you"] for h in app.ui_memory()["learned"]] == ["game time"]
+    app.ui_forget()
+    assert app.ui_memory()["learned"] == []
+
+
+@pytest.mark.parametrize("said,site,browser", [
+    ("open YouTube on Chrome", "YouTube", "Google Chrome"), ("go to github in safari", "github", "Safari"),
+    ("pull up roblox.com on my chrome", "roblox.com", "Google Chrome"), ("go to youtube", "youtube", "")])
+def test_sites_in_a_browser(said, site, browser):
+    assert nox.quick_parse(said, APPS) == [{"type": "open_site", "target": site, "text": browser}]
+
+
+def test_the_right_browser_opens(monkeypatch):
+    ran = []
+    monkeypatch.setattr(nox, "run", ran.append)
+    assert nox.handle("can you open Discord and then open YouTube on Chrome") == "Opened Discord, Opened YouTube in Google Chrome"
+    assert ran[-1] == ["open", "-a", APPS["Google Chrome"], "https://www.youtube.com"]
+    assert "don't have Firefox" in nox.handle("open YouTube on Firefox") and ran[-1] == ["open", "https://www.youtube.com"]
+    nox.handle("open Chrome and go to YouTube")
+    assert ran[-1][:2] == ["open", "-a"]
+    assert nox.quick_parse("go home", APPS)[0]["type"] == "autopilot"
+
+
+def test_real_time_waits_to_hear_which_browser():
+    live = nox.Live(APPS)
+    assert live.feed("open YouTube") == [] and live.feed("open YouTube on") == [] and live.feed("open YouTube on Chrome") == []
