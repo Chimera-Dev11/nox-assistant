@@ -1,0 +1,38 @@
+"""Has the Mac's own voice say commands, then checks the speech model hears them. Used by GitHub Actions."""
+import subprocess
+import sys
+import wave
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import mlx.core as mx  # noqa: E402
+import mlx_whisper  # noqa: E402
+import nox  # noqa: E402
+
+if "--cpu" in sys.argv:
+    mx.set_default_device(mx.cpu)
+apps = {a: a for a in ("Discord", "Spotify", "Notes", "Minecraft")}
+good = total = 0
+for said, want in [("Hey Nox, open Discord and Spotify.", ["open_app", "open_app"]),
+                   ("Hey Nox, study mode.", ["sequence"]),
+                   ("Hey Nox, open Minecraft and make a new world.", ["minecraft_new_world"]),
+                   ("Hey Nox, remind me in ten minutes to stretch.", ["reminder"]),
+                   ("Hey Nox, mine twenty iron.", ["autopilot"]),
+                   ("Hey Nox, lock my computer.", ["privacy"]),
+                   ("I went to the store yesterday.", None)]:
+    subprocess.run(["say", "-o", "said.aiff", said], check=True)
+    subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16@16000", "-c", "1", "said.aiff", "said.wav"], check=True)
+    with wave.open("said.wav") as w:
+        sound = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype("f4") / 32768
+    text = " ".join(s["text"] for s in mlx_whisper.transcribe(
+        sound, path_or_hf_repo="mlx-community/whisper-small-mlx", language="en", temperature=0.0,
+        condition_on_previous_text=False, initial_prompt="The assistant is named Nox.")["segments"]).strip()
+    command = nox.after_wake(text)
+    got = None if command is None else [a["type"] for a in nox.quick_parse(command, apps) or []]
+    total += 1
+    good += got == want
+    print("ok   " if got == want else "MISS ", repr(said), "-> heard", repr(text), "->", got, flush=True)
+print(f"{good} of {total}")
+sys.exit(good < total - 1)

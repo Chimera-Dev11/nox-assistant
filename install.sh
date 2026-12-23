@@ -1,0 +1,66 @@
+#!/bin/bash
+# Installs Nox into ~/Nox and ~/Applications/Nox.app
+set -euo pipefail
+SRC="$(cd "$(dirname "$0")" && pwd)"
+[ "$(uname -sm)" = "Darwin arm64" ] || { echo "Nox needs an Apple silicon Mac."; exit 1; }
+BREW=$(command -v brew || echo /opt/homebrew/bin/brew)
+[ -x "$BREW" ] || { echo "Install Homebrew first from https://brew.sh, then run this again."; exit 1; }
+eval "$("$BREW" shellenv)"
+
+echo "== Installing Python and Ollama"
+brew list python@3.12 >/dev/null 2>&1 || brew install python@3.12
+command -v ollama >/dev/null || brew install ollama
+
+mkdir -p "$HOME/Nox" "$HOME/Applications"
+# Macs ignore capitals in folder names, so a clone at ~/nox IS ~/Nox: nothing to copy then
+[ "$SRC" -ef "$HOME/Nox" ] || cp "$SRC/nox.py" "$SRC/ui.html" "$SRC/lock.html" "$SRC/pair.html" "$SRC/icon.png" "$HOME/Nox/"
+cd "$HOME/Nox"
+
+echo "== Installing Python packages"
+[ -x venv/bin/python ] || "$(brew --prefix python@3.12)/bin/python3.12" -m venv venv
+venv/bin/pip install -q --upgrade pip
+venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit psutil segno "nbtlib==2.0.4"
+
+echo "== Downloading the speech model"
+venv/bin/python -c 'from huggingface_hub import snapshot_download as d; d("mlx-community/whisper-small-mlx", local_dir="whisper")'
+
+echo "== Downloading the language model (2.5 GB)"
+STARTED=""
+if ! curl -s http://127.0.0.1:11434/api/version >/dev/null; then
+  ollama serve >/dev/null 2>&1 & STARTED=$!
+  trap '[ -z "$STARTED" ] || kill "$STARTED" 2>/dev/null || true' EXIT
+  for _ in $(seq 40); do curl -s http://127.0.0.1:11434/api/version >/dev/null && break; sleep 0.5; done
+fi
+ollama pull qwen3:4b-instruct
+if [ -n "$STARTED" ]; then kill "$STARTED" 2>/dev/null || true; wait "$STARTED" 2>/dev/null || true; STARTED=""; fi
+
+pkill -f "$HOME/Nox/nox.py" 2>/dev/null || true   # close an older Nox before updating
+sleep 1
+echo "== Making Nox.app"
+APP="$HOME/Applications/Nox.app"
+mkdir -p "$APP/Contents/MacOS"
+cat > "$APP/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Nox</string>
+<key>CFBundleIdentifier</key><string>local.nox.voice</string>
+<key>CFBundleExecutable</key><string>nox</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSUIElement</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>Nox listens for "hey Nox". Audio stays on this Mac.</string>
+<key>NSAppleEventsUsageDescription</key><string>Nox closes apps when you ask it to.</string>
+</dict></plist>
+PLIST
+cat > "$APP/Contents/MacOS/nox" <<'RUN'
+#!/bin/bash
+exec "$HOME/Nox/venv/bin/python" "$HOME/Nox/nox.py"
+RUN
+chmod +x "$APP/Contents/MacOS/nox"
+codesign --force -s - "$APP" 2>/dev/null || true
+
+open "$APP"
+echo
+echo "Done. Look for Nox in the menu bar, and allow the microphone when asked."
+echo "If the mic never works, quit Nox and run:  ~/Nox/venv/bin/python ~/Nox/nox.py"

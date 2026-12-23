@@ -1,0 +1,39 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  logic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pytest nbtlib numpy psutil
+      - run: pytest -q
+  real-mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install rumps pyobjc-framework-Quartz pyobjc-framework-WebKit psutil segno nbtlib numpy pytest pillow
+      - run: pytest -q
+      - run: python tests/mac_smoke.py shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: mac-screenshots, path: shots}
+  speech:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install "mlx-whisper==0.4.3" nbtlib numpy
+      - run: python tests/speech_check.py || python tests/speech_check.py --cpu

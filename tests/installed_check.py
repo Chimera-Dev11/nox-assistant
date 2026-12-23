@@ -1,0 +1,41 @@
+"""After install.sh has run on a Mac: is it all there, and does the language model pick the right things?
+Used by GitHub Actions. Run it with ~/Nox/venv/bin/python."""
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path.home() / "Nox"))
+import nox  # noqa: E402
+
+for f in ("nox.py", "ui.html", "lock.html", "pair.html", "icon.png", "whisper/config.json"):
+    assert (nox.BASE / f).exists(), f
+import AppKit, Quartz, WebKit, mlx_whisper, nbtlib, psutil, rumps, segno, sounddevice  # noqa: E401,E402,F401
+print("ok    files and packages")
+
+server = None
+if not nox.ollama_up():
+    server = subprocess.Popen([shutil.which("ollama"), "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    while not nox.ollama_up():
+        time.sleep(0.5)
+good = 0
+tests = [("I feel like drawing in three D, get blender going", "open_app"),
+         ("look up how to beat the ender dragon", "web_search"),
+         ("gimme that essay thing I wrote about volcanoes", "open_file:volcano"),
+         ("wake me up in half an hour", "reminder"),
+         ("get rid of discord please", "close_app")]
+apps = {a: a for a in ("Blender", "Discord", "Notes", "Spotify", "Safari")}
+for said, want in tests:
+    start = time.time()
+    got = nox.ask_model(said, apps)
+    kind, _, word = want.partition(":")
+    hit = bool(got) and got[0]["type"] == kind and word in got[0]["target"].lower()
+    good += hit
+    print("ok   " if hit else "MISS ", said, "->", got, f"{time.time() - start:.1f}s", flush=True)
+print("chat:", nox.chat("Why is the sky blue?"))
+print("model RAM:", round(nox.ollama_ram() / 1e9, 2), "GB")
+if server:
+    server.terminate()
+print(good, "of", len(tests))
+sys.exit(good < 3)

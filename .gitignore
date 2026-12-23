@@ -1,0 +1,18 @@
+__pycache__/
+.pytest_cache/
+venv/
+.DS_Store
+# Nox's own data, in case the app folder is ever used as the repo
+whisper/
+clips/
+images/
+*.log
+.lock
+lock.json
+remotes.json
+settings.json
+sequences.json*
+modes.json*
+dashboard.json
+reminders.json
+history.db*

@@ -1,0 +1,11 @@
+# Copyright
+
+Copyright © 2026 Chimera-Dev11. All rights reserved.
+
+You're welcome to read this code, learn from it, and run Nox on your own computer for yourself.
+
+Please ask first before you copy it into another project, share changed versions, or sell it.
+
+Nox uses other people's free software, which keeps its own licenses: Ollama, Qwen3, Whisper, MLX, PyObjC, rumps, sounddevice, psutil, segno and nbtlib. Weather comes from [Open-Meteo](https://open-meteo.com).
+
+Nox isn't made by or connected with Apple, Mojang, Microsoft, Chess.com, Spotify or Baritone. Their names belong to them.

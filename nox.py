@@ -1,0 +1,2993 @@
+"""Nox: a silent local voice assistant for the Mac, with its own control window.
+
+This process: menu bar, window, and everything Nox does.
+Listener process: microphone + speech model. Ollama: language model.
+Turning Nox off kills the listener and unloads the language model, so the RAM really comes back.
+"""
+import ast, base64, collections, concurrent.futures, contextlib, datetime, difflib, fcntl, hashlib, hmac, json, os, queue
+import http.server, ipaddress, random, re, secrets, shutil, socket
+import sqlite3, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, wave
+from pathlib import Path
+
+MODEL = "qwen3:4b-instruct"      # ~2.5 GB. Any Ollama model name works here.
+TEMPLATE_WORLD = "NoxTemplate"   # the world Nox copies to make new ones
+
+HOME = Path.home()
+BASE = Path(__file__).resolve().parent
+WHISPER = BASE / "whisper"
+SEQUENCES = BASE / "sequences.json"
+SETTINGS = BASE / "settings.json"
+HISTORY = BASE / "history.db"
+CLIPS = BASE / "clips"
+REMINDERS = BASE / "reminders.json"
+OLLAMA = "http://127.0.0.1:11434"
+RATE, BLOCK = 16000, 480         # 30 ms of audio per block
+PRISM_APP = Path("/Applications/Prism Launcher.app")
+PRISM_DATA = HOME / "Library/Application Support/PrismLauncher"
+VANILLA = HOME / "Library/Application Support/minecraft"
+
+SITES = {
+    "youtube": "https://www.youtube.com", "gmail": "https://mail.google.com",
+    "google": "https://www.google.com", "github": "https://github.com",
+    "twitch": "https://www.twitch.tv", "reddit": "https://www.reddit.com",
+    "netflix": "https://www.netflix.com", "chatgpt": "https://chatgpt.com",
+    "claude": "https://claude.ai", "modrinth": "https://modrinth.com",
+    "makerworld": "https://makerworld.com", "chess": "https://www.chess.com", "google drive": "https://drive.google.com",
+}
+ALIASES = {
+    "chrome": "Google Chrome", "vs code": "Visual Studio Code", "vscode": "Visual Studio Code",
+    "code": "Visual Studio Code", "settings": "System Settings", "bambu": "BambuStudio",
+    "bambu studio": "BambuStudio", "fusion": "Autodesk Fusion", "fusion 360": "Autodesk Fusion",
+    "prism": "Prism Launcher",
+}
+
+
+VERSION = "0.5.0"
+
+
+class NoxError(Exception):
+    """Something the user should see."""
+
+
+class Stopped(Exception):
+    """Double Escape, or the Stop button."""
+
+
+# ================================================================ settings
+DEFAULTS = {"language": "en", "hotkey": "option", "max_ram": 8, "max_storage": 20,
+            "save_audio": False, "minecraft_instance": "", "servers": "",
+            "heavy": False, "voice": "", "glow": True, "remote": False,
+            "wallpaper": "night", "motion": True}
+LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32)}
+CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command")}
+FILE_LOCK = threading.RLock()
+
+
+def write_json(path, value):
+    """Never leaves a half-written file behind."""
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(value, indent=2, ensure_ascii=False))
+    tmp.replace(path)
+
+
+def load_settings():
+    try:
+        saved = json.loads(SETTINGS.read_text())
+    except (OSError, ValueError):
+        saved = {}
+    return {**DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS}}
+
+
+def save_settings(changes):
+    new = load_settings()
+    for key, value in changes.items():
+        if key not in DEFAULTS:
+            continue
+        if key in LIMITS:
+            low, high = LIMITS[key]
+            value = min(high, max(low, int(value)))
+        elif key in CHOICES:
+            if value not in CHOICES[key]:
+                continue
+        elif isinstance(DEFAULTS[key], bool):
+            value = bool(value)
+        else:
+            value = str(value)[:300]
+        new[key] = value
+    write_json(SETTINGS, new)
+    return new
+
+
+# ================================================================ jobs
+JOB = threading.local()          # .cancel: an Event that Stop sets; .depth: sequences in sequences
+HOOKS = {"stop": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
+         "remote": lambda: None,
+         "step": lambda text: None, "speak": lambda text: None}
+
+
+def check_stop():
+    if getattr(JOB, "cancel", None) and JOB.cancel.is_set():
+        raise Stopped
+
+
+def pause(seconds):
+    if getattr(JOB, "cancel", None):
+        JOB.cancel.wait(seconds)
+        check_stop()
+    else:
+        time.sleep(seconds)
+
+
+# ================================================================ apps
+def installed_apps():
+    apps = {}
+    for root in ("/System/Applications", "/System/Applications/Utilities", "/Applications",
+                 str(HOME / "Applications")):
+        for pattern in ("*.app", "*/*.app"):
+            for p in Path(root).glob(pattern):
+                if ".app/" not in str(p):
+                    apps[p.stem] = str(p)
+    if Path("/System/Library/CoreServices/Finder.app").exists():
+        apps["Finder"] = "/System/Library/CoreServices/Finder.app"
+    return apps
+
+
+def find_app(name, apps):
+    """Match what was heard to an installed app, or None."""
+    want = name.lower().strip(" .!?,")
+    want = re.sub(r"^(?:the|my)\s+|\s+app$", "", want)
+    if not want:
+        return None
+    want = ALIASES.get(want, want).lower()
+    lower = {a.lower(): a for a in apps}
+    if want in lower:
+        return lower[want]
+    squash = {a.replace(" ", ""): full for a, full in lower.items()}
+    if want.replace(" ", "") in squash:
+        return squash[want.replace(" ", "")]
+    if len(want) >= 4:
+        whole = [a for a in lower if re.search(rf"\b{re.escape(want)}\b", a)]
+        if whole:
+            return lower[min(whole, key=len)]
+        close = difflib.get_close_matches(want, lower, n=1, cutoff=0.8)
+        if close:
+            return lower[close[0]]
+    return None
+
+
+def site_url(target):
+    t = target.strip(" .!?,")
+    if t.lower() in SITES:
+        return SITES[t.lower()]
+    if not re.match(r"https?://", t, re.I):
+        t = "https://" + t
+    host = r"(?:[a-z0-9-]+\.)+[a-z]{2,}|localhost|\d{1,3}(?:\.\d{1,3}){3}"
+    return t if re.fullmatch(rf"https?://(?:{host})(?::\d+)?(?:[/?#]\S*)?", t, re.I) else None
+
+
+# ================================================================ files
+FOLDERS = {f: HOME / f.title() for f in
+           ("downloads", "documents", "desktop", "pictures", "movies", "music")}
+# Opening one of these would run it, so Nox only shows it in Finder.
+RUNNABLE = {".sh", ".command", ".tool", ".app", ".pkg", ".mpkg", ".dmg", ".terminal", ".py", ".jar",
+            ".workflow", ".action", ".scpt", ".scptd", ".applescript", ".shortcut", ".webloc",
+            ".inetloc", ".fileloc", ".mobileconfig", ".prefpane"}
+
+
+def find_file(name, want_folder=False):
+    """Best Spotlight match for a spoken file name in the home folder, or None."""
+    words = re.findall(r"\w+", name.lower())
+    if not words:
+        return None
+    query = " && ".join(f'kMDItemFSName == "*{w}*"cd' for w in words)
+    out = subprocess.run(["mdfind", "-onlyin", str(HOME), query],
+                         capture_output=True, text=True, timeout=10).stdout
+    best, best_score = None, None
+    for line in out.splitlines()[:3000]:
+        p = Path(line)
+        rel = "/" + line[len(str(HOME)):].lstrip("/")
+        if "/Library/" in rel or "/." in rel or "/node_modules/" in rel or ".app/" in rel \
+                or rel.startswith("/Nox/"):
+            continue
+        try:
+            is_dir, modified = p.is_dir(), p.stat().st_mtime
+        except OSError:
+            continue
+        if want_folder and not is_dir:
+            continue
+        stem = " ".join(re.findall(r"[^\W_]+", p.stem.lower()))
+        score = (round(difflib.SequenceMatcher(None, " ".join(words), stem).ratio(), 1), modified)
+        if best is None or score > best_score:
+            best, best_score = p, score
+    return best
+
+
+def open_path(p):
+    if p.suffix.lower() in RUNNABLE or (p.is_file() and not p.suffix and os.access(p, os.X_OK)):
+        run(["open", "-R", str(p)])
+        return f"Showing {p.name}"
+    run(["open", str(p)])
+    return f"Opened {p.name}"
+
+
+# ================================================================ sequences
+STEP_KINDS = {"open_app", "close_app", "open_site", "open_file", "web_search", "reminder", "autopilot",
+              "minecraft_new_world", "wait", "command", "nox_off", "speak", "privacy", "music"}
+
+
+def seq(name, phrase, *steps):
+    return {"id": f"{random.getrandbits(48):012x}", "name": name, "phrase": phrase,
+            "steps": [{"type": t, "value": v} for t, v in steps]}
+
+
+def default_sequences():
+    return [
+        seq("Study", "study mode", ("close_app", "Discord"), ("open_app", "Notes"),
+            ("open_app", "Calendar"), ("open_site", "https://docs.google.com"),
+            ("open_site", "https://classroom.google.com")),
+        seq("Gaming", "gaming mode", ("open_app", "Discord"), ("open_app", "Minecraft")),
+        seq("Coding", "coding mode", ("open_app", "Visual Studio Code"), ("open_app", "Terminal"),
+            ("open_site", "https://github.com")),
+        seq("3D modeling", "modeling mode", ("open_app", "Autodesk Fusion"), ("open_app", "Blender"),
+            ("open_app", "BambuStudio"), ("nox_off", "")),
+        seq("Ore run", "ore run", ("autopilot", "mine 16 coal"), ("autopilot", "mine 16 iron")),
+        seq("Search Modrinth", "find a mod for {text}",
+            ("open_site", "https://modrinth.com/mods?q={text}")),
+    ]
+
+
+def load_sequences():
+    with FILE_LOCK:
+        if SEQUENCES.exists():
+            try:
+                return json.loads(SEQUENCES.read_text())
+            except ValueError:
+                raise NoxError("sequences.json has a typo in it")
+        found = default_sequences()
+        old = BASE / "modes.json"           # modes saved by the previous version
+        if old.exists():
+            with contextlib.suppress(ValueError, AttributeError, TypeError):
+                for name, m in json.loads(old.read_text()).items():
+                    found = [s for s in found if s["phrase"] != f"{name.lower()} mode"]
+                    steps = [("close_app", a) for a in m.get("close", [])]
+                    steps += [("open_file" if a[:1] in "/~" else
+                               "open_site" if a.startswith("http") else "open_app", a)
+                              for a in m.get("open", [])]
+                    steps += [("nox_off", "")] if m.get("nox_off") else []
+                    found.append(seq(name.capitalize(), f"{name.lower()} mode", *steps))
+        write_json(SEQUENCES, found)
+        return found
+
+
+def plain(text):
+    return " ".join(re.findall(r"\w+", text.lower()))
+
+
+def store_sequence(data):
+    """Check a sequence from the window, save it, return it."""
+    name = str(data.get("name", "")).strip()[:40]
+    phrase = re.sub(r"\s+", " ", str(data.get("phrase", ""))).strip(" .!?,")[:80]
+    steps = [{"type": st["type"], "value": str(st.get("value", "")).strip()[:500]}
+             for st in data.get("steps", []) if st.get("type") in STEP_KINDS][:40]
+    if not name:
+        raise NoxError("Give the sequence a name")
+    if not plain(phrase.replace("{text}", "")):
+        raise NoxError("Add the words that start it")
+    if not steps:
+        raise NoxError("Add at least one step")
+    with FILE_LOCK:
+        everything = load_sequences()
+        sid = data.get("id")
+        if any(plain(s["phrase"]) == plain(phrase) and s["id"] != sid for s in everything):
+            raise NoxError(f'Another sequence already starts with "{phrase}"')
+        new = {"id": sid or f"{random.getrandbits(48):012x}", "name": name, "phrase": phrase, "steps": steps}
+        for i, s in enumerate(everything):
+            if s["id"] == sid:
+                everything[i] = new
+                break
+        else:
+            everything.append(new)
+        write_json(SEQUENCES, everything)
+    return new
+
+
+def delete_sequence(sid):
+    with FILE_LOCK:
+        write_json(SEQUENCES, [s for s in load_sequences() if s["id"] != sid])
+
+
+def match_sequence(text):
+    """(sequence, words for {text}) if the command is one of the start phrases."""
+    said = plain(text)
+    everything = load_sequences()
+    exact = {}
+    for s in everything:
+        if "{text}" in s["phrase"]:
+            parts = [r"\s+".join(map(re.escape, plain(p).split())) for p in s["phrase"].split("{text}", 1)]
+            m = re.fullmatch(rf"{parts[0]}\s*(.+?)\s*{parts[1]}", text.strip(" .!?,"), re.I)
+            if m:
+                return s, clean(m[1])
+        else:
+            exact[plain(s["phrase"])] = s
+    bare = re.sub(r"^(?:run|start|do|open)\s+(?:my\s+|the\s+)?|\s+sequence$", "", said)
+    for want in (said, bare):
+        hit = [want] if want in exact else difflib.get_close_matches(want, exact, n=1, cutoff=0.88)
+        if hit:
+            return exact[hit[0]], ""
+    return None
+
+
+def find_mode(name):
+    """'study' -> the sequence that starts with 'study mode'."""
+    name = {"3d": "modeling", "3d modeling": "modeling", "game": "gaming", "code": "coding",
+            "studying": "study"}.get(plain(name), plain(name))
+    keys = {}
+    for s in load_sequences():
+        keys[plain(s["name"])] = s
+        keys[re.sub(r" mode$", "", plain(s["phrase"]))] = s
+    hit = difflib.get_close_matches(name, keys, n=1, cutoff=0.75)
+    return keys[hit[0]] if hit else None
+
+
+def run_sequence(s, words=""):
+    JOB.depth = getattr(JOB, "depth", 0) + 1
+    try:
+        if JOB.depth > 4:
+            raise NoxError("That sequence keeps starting itself")
+        apps, skipped = installed_apps(), []
+        for st in s["steps"]:
+            check_stop()
+            value = st["value"]
+            if "{text}" in value:
+                value = value.replace("{text}", urllib.parse.quote_plus(words)
+                                      if st["type"] == "open_site" else words)
+            try:
+                do({"type": st["type"], "target": value, "wait": True}, apps)
+            except (NoxError, OSError, subprocess.TimeoutExpired) as e:
+                skipped.append(value[:24] or str(e)[:40])
+        if len(skipped) == len(s["steps"]):
+            raise NoxError(f"{s['name']}: nothing worked")
+        return s["name"] + (f" (skipped {', '.join(skipped)})" if skipped else "")
+    finally:
+        JOB.depth -= 1
+
+
+def open_apps():
+    """Names of apps with a Dock icon right now. A fresh process always sees the current list."""
+    code = ("from AppKit import NSWorkspace as W\n"
+            "for a in W.sharedWorkspace().runningApplications():\n"
+            "    if a.activationPolicy() == 0 and a.bundleURL(): print(a.bundleURL().path())")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=10)
+    return [Path(p).stem for p in out.stdout.splitlines() if Path(p).stem not in ("Finder", "Nox", "Python")]
+
+
+def save_mode(name):
+    names = open_apps()
+    if not names:
+        raise NoxError("No apps are open to save")
+    old = find_mode(name)
+    if SEQUENCES.exists():
+        shutil.copy2(SEQUENCES, SEQUENCES.with_suffix(".json.bak"))
+    keep = [st for st in (old or {}).get("steps", []) if st["type"] != "open_app"]
+    store_sequence({"id": old["id"] if old else None, "name": old["name"] if old else name.capitalize(),
+                    "phrase": old["phrase"] if old else f"{name.lower()} mode",
+                    "steps": [{"type": "open_app", "value": n} for n in names] + keep})
+    return f"Saved {name} mode: {len(names)} apps"
+
+
+# ================================================================ history
+@contextlib.contextmanager
+def history_db():
+    db = sqlite3.connect(HISTORY, timeout=10)
+    try:
+        db.execute("create table if not exists history(id integer primary key, ts real, how text, "
+                   "heard text, did text, ok integer, clip text)")
+        yield db
+        db.commit()
+    finally:
+        db.close()
+
+
+def add_history(how, heard, did, ok=True, clip=None, ts=None):
+    with history_db() as db:
+        return db.execute("insert into history(ts,how,heard,did,ok,clip) values(?,?,?,?,?,?)",
+                          (ts or time.time(), how, heard, did, int(ok), clip)).lastrowid
+
+
+def finish_history(row, did, ok):
+    with history_db() as db:
+        db.execute("update history set did=?, ok=? where id=?", (did, int(ok), row))
+
+
+def read_history(search="", limit=300):
+    like = "%" + re.sub(r"([%_\\])", r"\\\1", search) + "%"
+    with history_db() as db:
+        rows = db.execute("select id,ts,how,heard,did,ok,clip from history where heard like ? escape '\\' "
+                          "or did like ? escape '\\' order by ts desc limit ?", (like, like, limit)).fetchall()
+        total = db.execute("select count(*) from history").fetchone()[0]
+    keys = ("id", "ts", "how", "heard", "did", "ok", "clip")
+    return {"rows": [{**dict(zip(keys, row)), "clip": bool(row[6])} for row in rows], "total": total}
+
+
+def remove_history(row=None):
+    """One entry, or all of them, with their recordings."""
+    with history_db() as db:
+        where, args = ("where id=?", (row,)) if row is not None else ("", ())
+        for (clip,) in db.execute(f"select clip from history {where}", args).fetchall():
+            if clip:
+                (CLIPS / Path(clip).name).unlink(missing_ok=True)
+        db.execute(f"delete from history {where}", args)
+
+
+def folder_size(path):
+    total = 0
+    for root, _, files in os.walk(path):
+        for f in files:
+            with contextlib.suppress(OSError):
+                total += os.lstat(os.path.join(root, f)).st_size
+    return total
+
+
+def tidy_storage(limit, model_bytes):
+    """Total bytes Nox uses. Over the limit, the oldest recordings go first, then old history."""
+    used = folder_size(BASE) + model_bytes
+    if used <= limit:
+        return used
+    with history_db() as db:
+        for row, clip in db.execute("select id,clip from history where clip is not null order by ts").fetchall():
+            p = CLIPS / Path(clip).name
+            with contextlib.suppress(OSError):
+                used -= p.stat().st_size
+                p.unlink()
+            db.execute("update history set clip=null where id=?", (row,))
+            if used <= limit:
+                return used
+        db.execute("delete from history where id not in (select id from history order by ts desc limit 5000)")
+    return used
+
+
+# ================================================================ reminders
+NUMBERS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen "
+    "sixteen seventeen eighteen nineteen".split())}
+TENS = {w: 10 * i for i, w in enumerate("twenty thirty forty fifty".split(), 2)}
+
+
+def digits(text):
+    """'twenty five minutes' -> '25 minutes', 'half an hour' -> '30 minutes'."""
+    t = re.sub(r"\bhalf an hour\b|\bhalf hour\b", "30 minutes", text, flags=re.I)
+    t = re.sub(r"\b(an?|one|\d+|two|three|four|five) hours? and a half\b", r"\1 hour 30 minutes", t, flags=re.I)
+    tens, ones = "|".join(TENS), "|".join(NUMBERS)
+    t = re.sub(rf"\b({tens})(?:[ -]({ones}))?\b",
+               lambda m: str(TENS[m[1].lower()] + NUMBERS.get((m[2] or "zero").lower(), 0)), t, flags=re.I)
+    t = re.sub(rf"\b({ones})\b(?=[\s-]*(?:sec|min|hour|hr|o'?clock|a\.?m|p\.?m|$))",
+               lambda m: str(NUMBERS[m[1].lower()]), t, flags=re.I)
+    t = re.sub(rf"\b(at )({ones})\b", lambda m: m[1] + str(NUMBERS[m[2].lower()]), t, flags=re.I)
+    t = re.sub(r"\b(?:at )?noon\b", "at 12:00 pm", t, flags=re.I)
+    t = re.sub(r"\b(?:at )?midnight\b", "at 12:00 am", t, flags=re.I)
+    t = re.sub(r"\bfor (?=\d{1,2}(?:[:.]\d\d|\s*[ap]\.?m\b))", "at ", t, flags=re.I)   # "alarm for 7 am"
+    return re.sub(r"\ban?(?= (?:second|minute|hour))", "1", t, flags=re.I)
+
+
+UNIT = {"s": 1, "m": 60, "h": 3600}
+AMOUNT = r"(\d+(?:\.\d+)?)[\s-]*(seconds?|secs?|minutes?|mins?|hours?|hrs?)\b"
+SPAN = re.compile(rf"\b(?:(?:in|for|of)\s+)?{AMOUNT}(?:\s*(?:,|and)?\s*{AMOUNT})?(?:\s+from now)?", re.I)
+CLOCK = re.compile(r"\b(tomorrow\s+)?at\s+(\d{1,2})(?:[:.](\d{2}))?\s*(?:o'?clock)?\s*(a\.?m\b\.?|p\.?m\b\.?)?"
+                   r"(\s+tomorrow)?", re.I)
+REMIND = re.compile(r"^(?:remind me|(?:make|set|create|add|start|put)\s+(?:me\s+)?(?:an?\s+|the\s+)?"
+                    r"(?:[\w.-]+\s+){0,3}?(?:reminder|timer|alarm)|timer|reminder|alarm)\b", re.I)
+
+
+def parse_reminder(text, now=None):
+    """(due time as epoch seconds, label). Raises NoxError without a time."""
+    now = now or datetime.datetime.now()
+    t = digits(text)
+    span, clock = SPAN.search(t), CLOCK.search(t)
+    if span:
+        due = now + datetime.timedelta(seconds=sum(
+            float(span[i]) * UNIT[span[i + 1][0].lower()] for i in (1, 3) if span[i]))
+        cut = span
+    elif clock:
+        hour, minute, tomorrow = int(clock[2]), int(clock[3] or 0), bool(clock[1] or clock[5])
+        half = (clock[4] or "").lower()[:1]
+        if hour > 23 or minute > 59 or (half and not 1 <= hour <= 12):
+            raise NoxError("Didn't catch that time")
+        if half:
+            hour = hour % 12 + (12 if half == "p" else 0)
+        elif tomorrow and 1 <= hour < 7:
+            hour += 12
+        due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if tomorrow:
+            due += datetime.timedelta(days=1)
+        while due <= now:              # "at 5" means the next 5 o'clock
+            due += datetime.timedelta(hours=24 if half or hour > 12 or hour == 0 else 12)
+        if not half and due.hour < 6 and 1 <= int(clock[2]) <= 12:
+            due += datetime.timedelta(hours=12)     # nobody means 2 in the morning
+        cut = clock
+    else:
+        raise NoxError('Say when, like "in 10 minutes"')
+    kind = "Timer" if re.search(r"\btimer\b", t, re.I) else "Alarm" if re.search(r"\balarm\b", t, re.I) else "Reminder"
+    label = REMIND.sub("", re.sub(r"\s+", " ", t[:cut.start()] + " " + t[cut.end():]).strip())
+    label = re.sub(r"^(?:\s|,|for me\b|to\b|that\b|about\b|for\b|called\b)+", "", label, flags=re.I)
+    label = clean(label)
+    return due.timestamp(), (label[:1].upper() + label[1:])[:60] or kind
+
+
+@contextlib.contextmanager
+def reminders():
+    """Shared by the menu bar and the listener, so lock the file while changing it."""
+    with open(REMINDERS, "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        before = f.read()
+        try:
+            items = json.loads(before or "[]")
+        except ValueError:
+            items = []
+        yield items
+        after = json.dumps(items)
+        if after != before:
+            f.seek(0)
+            f.truncate()
+            f.write(after)
+
+
+def add_reminder(text):
+    due, label = parse_reminder(text)
+    with reminders() as items:
+        items.append({"due": due, "label": label})
+    return f"{label} at {nice_time(due)}"
+
+
+def nice_time(ts):
+    return time.strftime("%I:%M %p", time.localtime(ts)).lstrip("0")
+
+
+# ================================================================ understanding
+WAKE = re.compile(
+    r"\b(?:hey|hay|ey|hi|yo|oye|ok|okay)[\s,.!]+"
+    r"(?:nox|knox|nocks|knocks|noks|nocs|nux|knock|nock|noxs|knots)\b[\s,.!?:;-]*(.*)", re.I | re.S)
+WAKE_START = re.compile(r"^\W*(?:oh[\s,]+)?(?:yeah[\s,]+)?k?nox\b[\s,.!?:;-]*(.*)", re.I | re.S)
+
+
+def after_wake(text):
+    """None if Nox wasn't called, otherwise the words after 'hey Nox' (may be empty)."""
+    m = WAKE.search(text) or WAKE_START.match(text)
+    return m.group(1).strip() if m else None
+
+
+POLITE = re.compile(
+    r"^(?:(?:please|can you|could you|will you|would you|i want you to|i wanna|i want to|"
+    r"go ahead and|just|then|also|and)\s+)+", re.I)
+NEW_WORLD = re.compile(r"\b(?:make|create|start|generate|open)\b.*\bnew\b.*\bworld\b", re.I)
+
+
+def clean(text):
+    text = re.sub(r"\s+", " ", text).strip(" .!?,")
+    text = POLITE.sub("", text)
+    return re.sub(r"\s+(?:for me|please|thanks|thank you)$", "", text, flags=re.I).strip(" .!?,")
+
+
+def parse_world(clause):
+    mode = "creative" if re.search(r"\bcreative\b", clause, re.I) else "survival"
+    m = re.search(r"\b(?:called|named)\s+(.+)$", clause, re.I)
+    name = m.group(1) if m else ""
+    name = re.sub(r"\s+(?:in|on|with)\s+(?:creative|survival)(?:\s+mode)?$", "", name, flags=re.I)
+    return {"type": "minecraft_new_world", "target": clean(name), "mode": mode}
+
+
+VERB = (r"(?:open|launch|start|close|quit|make|create|set|remind|save|switch|find|search|play|put|"
+        r"turn|cancel|show|add|change|lock|skip|mine|chop|collect|gather|go|farm|follow|explore|run|stop|pause)")
+SPLIT = re.compile(rf"\s*(?:,|\band\b|\bthen\b)[\s,]*(?:(?:and|then|also)\s+)*(?=(?:please\s+)?{VERB}\b)", re.I)
+MODE = re.compile(r"^(?:(?:start|open(?: up)?|launch|turn on|go (?:in)?to|switch to|enter|activate|set up|load|"
+                  r"make|create|show(?: me)?)\s+)?(?:(?:my|the|a|an)\s+)?([\w ]{2,25}?)\s+(?:mode|workspace|work space)$", re.I)
+SAVE = re.compile(r"^save\s+(?:(?:this|these|it|everything|my|the|a|apps|windows|as|new)\s+)*"
+                  r"([\w ]{2,25}?)\s+(?:mode|workspace|work space)$", re.I)
+NAMED = re.compile(r"^(?:make|create|save)\b.*\b(?:workspace|work space|mode)\s+(?:called|named|for)\s+([\w ]{2,25})$", re.I)
+FILE_A = re.compile(r"^(?:open(?: up)?|find|show(?: me)?)\s+(?:my\s+|the\s+|a\s+)?(file|document|folder|pdf)\s+"
+                    r"(?:called\s+|named\s+)?(.+)$", re.I)
+FILE_B = re.compile(r"^(?:open(?: up)?|find|show(?: me)?)\s+(?:my\s+|the\s+)?(.+?)\s+"
+                    r"(file|document|doc|pdf|folder|presentation|spreadsheet)$", re.I)
+
+
+def parse_one(cmd, apps):
+    """One command -> list of actions, or None if it needs the language model."""
+    if re.fullmatch(r"(?:turn on |start |go (?:in)?to |enter )?privacy(?: mode)?|lock (?:my |the |this )?"
+                    r"(?:computer|mac|screen)|lock it", cmd, re.I):
+        return [{"type": "privacy", "target": ""}]
+    if m := re.fullmatch(r"(?:(turn on|turn off|start|stop|enter|exit|leave) )?(?:the )?heavy(?: mode)?(?: (on|off))?",
+                         cmd, re.I):
+        off = (m[2] or "").lower() == "off" or (m[1] or "").lower() in ("turn off", "stop", "exit", "leave")
+        return [{"type": "heavy", "target": "off" if off else "on"}]
+    if m := re.fullmatch(r"(pause|play|resume|skip|next|previous|go back a)(?: the| this)? (?:music|song|track)",
+                         cmd, re.I):
+        return [{"type": "music", "target": {"skip": "next", "next": "next", "previous": "back",
+                                             "go back a": "back"}.get(m[1].lower(), "toggle")}]
+    if re.fullmatch(r"(?:open |start |show )?(?:the |my )?remote(?: control)?|"
+                    r"(?:connect|pair|add) (?:my |a |an |the )?(?:ipad|phone|iphone|tablet)", cmd, re.I):
+        return [{"type": "remote", "target": ""}]
+    if m := re.fullmatch(r"(?:add|put|give me) (?:me )?(?:a |an |the )?(.+?) widget", cmd, re.I):
+        return [{"type": "add_widget", "target": m[1]}]
+    if m := re.fullmatch(r"(?:change|set|make|switch) (?:the |my )?(?:wallpaper|background) (?:to |into )?(?:the |a )?(\w+)", cmd, re.I):
+        return [{"type": "wallpaper", "target": m[1].lower()}]
+    if hit := match_sequence(cmd):
+        return [{"type": "sequence", "target": hit[0]["id"], "words": hit[1]}]
+    if re.fullmatch(r"(?:stop|cancel)(?:\s+(?:everything|it|that|all))?", cmd, re.I):
+        return [{"type": "stop", "target": ""}]
+    if NEW_WORLD.search(cmd):
+        return [parse_world(cmd)]
+    if re.match(r"(?:cancel|delete|stop|clear)\b.*\b(?:reminders?|timers?|alarms?)$", cmd, re.I):
+        return [{"type": "cancel_reminders", "target": ""}]
+    if REMIND.match(cmd):
+        return [{"type": "reminder", "target": cmd}]
+    if m := SAVE.match(cmd):
+        return [{"type": "save_mode", "target": m[1]}]
+    if m := NAMED.match(cmd):
+        return [{"type": "save_mode", "target": m[1]}]
+    if m := MODE.match(cmd):
+        if set(m[1].lower().split()) <= set("make create set up open start a the my new me".split()):
+            return [{"type": "start_mode", "target": ""}]
+        # "make a homework workspace": open it if it exists, otherwise save what's open now
+        new = re.match(r"(?:make|create|set up)\b", cmd, re.I) and not find_mode(m[1])
+        return [{"type": "save_mode" if new else "start_mode", "target": m[1]}]
+    if autopilot_command(cmd):
+        return [{"type": "autopilot", "target": cmd}]
+    m = re.match(r"(open up|open|launch|start|close|quit)\s+(.+)", cmd, re.I)
+    if m:
+        verb = "close_app" if m[1].lower() in ("close", "quit") else "open_app"
+        actions = []
+        for target in [m[2]] + re.split(r"\s*(?:,|\band\b)[\s,]*", m[2]):
+            target = clean(target)
+            if not target:
+                continue
+            bare = re.sub(r"^(?:my|the)\s+|\s+folder$", "", target.lower())
+            if verb == "open_app" and target.lower() == "minecraft":
+                actions.append({"type": verb, "target": "Minecraft"})
+            elif find_app(target, apps):
+                actions.append({"type": verb, "target": find_app(target, apps)})
+            elif verb == "open_app" and site_url(target):
+                actions.append({"type": "open_site", "target": target})
+            elif verb == "open_app" and bare in FOLDERS:
+                actions.append({"type": "open_file", "target": bare})
+            elif target == clean(m[2]) and not actions:
+                continue                       # not one name; try it as a list
+            else:
+                actions = None
+                break
+            if target == clean(m[2]):
+                break                          # the whole thing was one name
+        if actions:
+            return actions
+    if m := FILE_A.match(cmd):
+        return [{"type": "open_file", "target": m[2], "mode": m[1].lower()}]
+    if m := FILE_B.match(cmd):
+        return [{"type": "open_file", "target": m[1], "mode": m[2].lower()}]
+    return None
+
+
+def quick_parse(text, apps):
+    """Plain commands, no language model needed. None = let the model figure it out."""
+    if hit := match_sequence(clean(text)):
+        return [{"type": "sequence", "target": hit[0]["id"], "words": hit[1]}]
+    actions = []
+    for cmd in SPLIT.split(clean(text)):
+        cmd = clean(cmd)
+        if not cmd:
+            continue
+        found = parse_one(cmd, apps)
+        if found is None:
+            return None
+        actions += found
+    if any(a["type"] == "minecraft_new_world" for a in actions):
+        actions = [a for a in actions if a["target"] != "Minecraft"]
+    return actions or None
+
+
+KINDS = ["open_app", "close_app", "open_site", "web_search", "minecraft_new_world",
+         "open_file", "start_mode", "reminder", "autopilot"]
+SCHEMA = {
+    "type": "object", "required": ["actions"],
+    "properties": {"actions": {"type": "array", "maxItems": 6, "items": {
+        "type": "object", "required": ["type", "target", "mode"],
+        "properties": {"type": {"type": "string", "enum": KINDS}, "target": {"type": "string"},
+                       "mode": {"type": "string", "enum": ["", "survival", "creative"]}}}}},
+}
+PROMPT = """You turn one spoken command into actions for a Mac. The text comes from speech \
+recognition, so app names may be misspelled. Never chat; only return actions, in order.
+open_app / close_app: target is an app name copied exactly from the installed list, or "Minecraft".
+open_site: target is a domain such as youtube.com.
+web_search: target is the search words. Use it only if they ask to search or look something up.
+minecraft_new_world: opens Minecraft in a brand new world, so never add open_app Minecraft too. \
+target is the world's name or "", mode is survival unless they say creative.
+open_file: opens a file or folder of theirs; target is the words in its name. "open that essay \
+about sharks" has target "shark essay". Never use an app name here.
+start_mode: opens a saved workspace; target is one of the mode names below.
+reminder: reminders, timers and alarms. target is the time in digits then what for, \
+such as "in 10 minutes to check the pizza" or "at 5:30 pm to call mom".
+autopilot: makes the Minecraft character do something. target is one of: "mine 20 iron", \
+"go to 100 64 200", "go home", "set home", "farm", "explore", "follow NAME", "surface", "pause", "resume".
+If nothing fits, return an empty list.
+Installed apps: """
+
+
+def post(path, body, timeout=60):
+    req = urllib.request.Request(OLLAMA + path, json.dumps(body).encode(),
+                                 {"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.load(r)
+
+
+def ask_model(text, apps):
+    reply = post("/api/chat", {
+        "model": MODEL, "stream": False, "keep_alive": -1, "format": SCHEMA,
+        "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 300},
+        "messages": [{"role": "system", "content": PROMPT + ", ".join(sorted(apps))
+                      + "\nModes: " + ", ".join(x["name"] for x in load_sequences())},
+                     {"role": "user", "content": text}]})
+    return json.loads(reply["message"]["content"])["actions"]
+
+
+# ================================================================ heavy mode: talking and answers
+WEATHER = {0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Fog",
+           51: "Drizzle", 53: "Drizzle", 55: "Drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain",
+           71: "Light snow", 73: "Snow", 75: "Heavy snow", 80: "Showers", 81: "Showers", 82: "Heavy showers",
+           95: "Thunderstorm", 96: "Thunderstorm", 99: "Thunderstorm"}
+CACHE, CACHE_LOCK = {}, threading.Lock()
+
+
+def cached(key, seconds, work):
+    """Reuse a slow answer for a while. Errors are kept too, so a dead server isn't hammered."""
+    with CACHE_LOCK:
+        hit = CACHE.get(key)
+        if hit and time.time() - hit[0] < seconds:
+            return hit[1]
+    try:
+        value = work()
+    except (OSError, ValueError, KeyError, IndexError, NoxError) as e:
+        value = {"error": str(e) if isinstance(e, NoxError) else "Can't reach it right now"}
+    with CACHE_LOCK:
+        CACHE[key] = (time.time(), value)
+    return value
+
+
+def get_json(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Nox"}), timeout=6) as r:
+        return json.load(r)
+
+
+def weather(city):
+    """From Open-Meteo, which only gets the city name. Its free service is for non-commercial use."""
+    def work():
+        found = get_json("https://geocoding-api.open-meteo.com/v1/search?count=1&name="
+                         + urllib.parse.quote(city)).get("results")
+        if not found:
+            raise NoxError(f"No city called {city[:30]}")
+        us = found[0].get("country_code") == "US"
+        d = get_json("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code&daily="
+                     "temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto"
+                     f"&latitude={found[0]['latitude']}&longitude={found[0]['longitude']}"
+                     + ("&temperature_unit=fahrenheit" if us else ""))
+        return {"city": found[0]["name"], "now": round(d["current"]["temperature_2m"]),
+                "sky": WEATHER.get(d["current"]["weather_code"], "Mixed"),
+                "high": round(d["daily"]["temperature_2m_max"][0]),
+                "low": round(d["daily"]["temperature_2m_min"][0])}
+    return cached(("weather", city.lower()), 900, work)
+
+
+def varint(n):
+    out = b""
+    while True:
+        n, low = n >> 7, n & 127
+        out += bytes([low | (128 if n else 0)])
+        if not n:
+            return out
+
+
+def minecraft_server(address):
+    """Ask a Minecraft server for its player count, the same way the server list does."""
+    def work():
+        m = re.fullmatch(r"([\w.-]+)(?::(\d{1,5}))?", address.strip())
+        if not m:
+            raise NoxError("That address doesn't look right")
+        host, port = m[1], int(m[2] or 25565)
+        with socket.create_connection((host, port), timeout=4) as s, s.makefile("rb") as f:
+            def number():
+                n = 0
+                for i in range(5):
+                    b = f.read(1)
+                    if not b:
+                        raise OSError("closed")
+                    n |= (b[0] & 127) << 7 * i
+                    if not b[0] & 128:
+                        return n
+                raise ValueError("bad number")
+            name = host.encode()
+            hello = b"\x00" + varint(767) + varint(len(name)) + name + port.to_bytes(2, "big") + b"\x01"
+            s.sendall(varint(len(hello)) + hello + b"\x01\x00")
+            number(), number()
+            size = number()
+            if size > 2_000_000:
+                raise ValueError("too big")
+            d = json.loads(f.read(size))
+        return {"online": d["players"]["online"], "max": d["players"]["max"],
+                "names": [str(p.get("name", ""))[:20] for p in d["players"].get("sample") or []][:8]}
+    return cached(("server", address), 20, work)
+
+
+PLAYER = '''on run argv
+set out to ""
+repeat with p in {"Spotify", "Music"}
+if application (p as text) is running then
+if (p as text) is "Spotify" then
+tell application "Spotify" to set out to (player state as text) & linefeed & name of current track & linefeed & artist of current track
+else
+tell application "Music" to set out to (player state as text) & linefeed & name of current track & linefeed & artist of current track
+end if
+return (p as text) & linefeed & out
+end if
+end repeat
+return ""
+end run'''
+
+
+def now_playing():
+    def work():
+        out = subprocess.run(["osascript", "-e", PLAYER], capture_output=True, text=True, timeout=8)
+        lines = out.stdout.strip().split("\n")
+        if len(lines) < 4:
+            return {"app": lines[0]}
+        return {"app": lines[0], "playing": lines[1] == "playing", "track": lines[2], "artist": lines[3]}
+    return cached("music", 2.5, work)
+
+
+def music(order):
+    app = now_playing().get("app")
+    if app not in ("Spotify", "Music"):
+        raise NoxError("Open Spotify or Music first")
+    run(["osascript", "-e", f'tell application "{app}" to ' +
+         {"toggle": "playpause", "next": "next track", "back": "previous track"}[order]])
+    CACHE.pop("music", None)
+    return {"toggle": "Play or pause", "next": "Next song", "back": "Last song"}[order]
+
+
+def widget_setting(kind, key):
+    """The city or server from the dashboard, so voice questions can use it."""
+    return next((w["config"].get(key) for w in load_dashboard()
+                 if w["type"] == kind and w["config"].get(key)), "")
+
+
+QUESTION = re.compile(r"^(?:what|who|whose|why|how|when|where|which|is|are|am|do|does|did|can|could|should|"
+                      r"would|will|was|were|tell me|explain|say|hello|hi|thanks|thank you|talk to me)\b|\?$", re.I)
+
+
+SUMS = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b,
+        ast.Div: lambda a, b: a / b}
+
+
+def calculate(text):
+    """'what is 12 times 8' -> 96. None if it isn't plain arithmetic."""
+    t = re.sub(r"^(?:what is|how much is|calculate)\s+", "", text)
+    t = re.sub(r"(?<=\d),(?=\d{3}\b)", "", t)
+    t = re.sub(rf"\b({'|'.join(TENS)})(?:[ -]({'|'.join(NUMBERS)}))?\b",
+               lambda m: str(TENS[m[1]] + NUMBERS.get(m[2] or "zero", 0)), t)
+    t = re.sub(rf"\b({'|'.join(NUMBERS)})\b", lambda m: str(NUMBERS[m[1]]), t)
+    t = re.sub(r"(\d+(?:\.\d+)?)\s*(?:%|percent) of ", r"\1/100*", t)
+    for word, sign in (("times", "*"), ("multiplied by", "*"), ("divided by", "/"), ("over", "/"),
+                       ("plus", "+"), ("minus", "-"), ("x", "*")):
+        t = re.sub(rf"(?<=[\d\s)]){word}(?=[\d\s(-])", sign, t)
+    if len(t) > 80 or not re.fullmatch(r"[\d\s.+*/()-]+", t) or not re.search(r"\d\s*[+*/-]", t) or "//" in t:
+        return None
+
+    def work(node):
+        if isinstance(node, ast.BinOp) and type(node.op) in SUMS:
+            return SUMS[type(node.op)](work(node.left), work(node.right))
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return -work(node.operand)
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+            return node.value
+        raise SyntaxError
+    try:
+        value = work(ast.parse(t.strip(), mode="eval").body)
+    except (SyntaxError, OverflowError):
+        return None
+    except ZeroDivisionError:
+        return "You can't divide by zero"
+    return f"{round(value, 4):,}".removesuffix(".0") if isinstance(value, float) else f"{value:,}"
+
+
+NOTE = re.compile(r"^(?:(?:make|take|add|write)\s+(?:me\s+)?(?:a\s+)?note|note|write down)"
+                  r"(?:\s+(?:that|to|saying|down))?\s*[:,]?\s+(.+)$", re.I)
+
+
+def take_note(text):
+    """Adds a line to the note widget, making one if there isn't any."""
+    with FILE_LOCK:
+        items = load_dashboard()
+        note = next((w for w in items if w["type"] == "note"), None)
+        if note is None:
+            note = {"id": f"w{time.time_ns()}", "type": "note", "size": "s", "config": {}}
+            items.append(note)
+        old = note["config"].get("text", "").rstrip()
+        note["config"]["text"] = (old + "\n" if old else "") + text[:1].upper() + text[1:]
+        store_dashboard(items)
+    return "Added to your note"
+
+
+def next_reminder():
+    with reminders() as items:
+        coming = sorted((i for i in items if i["due"] > time.time()), key=lambda i: i["due"])
+    return coming[0] if coming else None
+
+
+def briefing():
+    now = datetime.datetime.now()
+    hello = "Good morning" if 5 <= now.hour < 12 else "Good afternoon" if 12 <= now.hour < 18 else "Good evening"
+    parts = [f"{hello}. It's {nice_time(time.time())} on {now:%A, %B} {now.day}"]
+    if city := widget_setting("weather", "city"):
+        w = weather(city)
+        if "error" not in w:
+            parts.append(f"It's {w['now']} degrees and {w['sky'].lower()} in {w['city']}")
+    if item := next_reminder():
+        parts.append(f"Next up: {item['label']} at {nice_time(item['due'])}")
+    if address := widget_setting("server", "address"):
+        s = minecraft_server(address)
+        parts.append("Your Minecraft server looks down" if "error" in s
+                     else f"Your Minecraft server has {s['online']} online")
+    return ". ".join(parts)
+
+
+def quick_answer(text):
+    """Answers that come from the Mac, not the language model. None if it isn't one of those."""
+    t = clean(text).lower().replace("what's", "what is").replace("whats", "what is")
+    now = datetime.datetime.now()
+    if re.fullmatch(r"(?:what is the time|what time is it|tell me the time|what is the time now|the time)"
+                    r"(?: right now| now)?", t):
+        return f"It's {nice_time(time.time())}"
+    if re.fullmatch(r"(?:what (?:day|date) is (?:it|today)|what is (?:the date|today|today's date|the date today))"
+                    r"(?: today)?", t):
+        return f"It's {now:%A, %B} {now.day}"
+    if re.fullmatch(r"(?:good morning|brief me|give me (?:a|my) (?:briefing|update)|catch me up|what did i miss)", t):
+        return briefing()
+    if re.fullmatch(r"(?:what is|when is) my next (?:reminder|alarm|timer)|do i have (?:any )?reminders", t):
+        item = next_reminder()
+        return f"{item['label']} at {nice_time(item['due'])}" if item else "Nothing coming up"
+    if re.fullmatch(r"(?:flip|toss) a coin|heads or tails", t):
+        return random.choice(("Heads", "Tails"))
+    if re.fullmatch(r"roll (?:a |the )?(?:dice|die)", t):
+        return str(random.randint(1, 6))
+    if re.fullmatch(r"(?:read|what is (?:on|in)) (?:me )?my notes?", t):
+        return widget_setting("note", "text") or "Your note is empty"
+    if re.fullmatch(r"how much (?:space|storage|disk space) (?:do i have|is|do i have left|is left|is free)(?: left)?", t):
+        return f"{shutil.disk_usage(HOME).free / 1e9:.0f} gigabytes free"
+    if re.fullmatch(r"what can you do|help", t):
+        return ("I can open apps, sites and files, run your sequences, set reminders, take notes, play Minecraft, "
+                "control music, do math, and lock the Mac. In heavy mode I answer questions too")
+    if (sum_ := calculate(t)) is not None:
+        return sum_
+    if re.search(r"\b(?:weather|temperature)\b", t) and QUESTION.match(t):
+        city = (re.search(r"\bin ([a-z .'-]+)$", t) or [0, ""])[1] or widget_setting("weather", "city")
+        if not city:
+            return "Add a weather widget with your city first"
+        w = weather(city)
+        return w.get("error") or f"{w['now']} degrees and {w['sky'].lower()} in {w['city']}. High of {w['high']}"
+    if re.search(r"\b(?:server)\b", t) and re.search(r"\b(?:up|online|on|down|playing)\b", t):
+        address = widget_setting("server", "address")
+        if not address:
+            return "Add a server widget with its address first"
+        s = minecraft_server(address)
+        if "error" in s:
+            return "Your server looks down"
+        names = f": {', '.join(s['names'])}" if s["names"] else ""
+        return f"Your server is up with {s['online']} online{names}"
+    return None
+
+
+CHAT = collections.deque(maxlen=8)       # the last few things said, so follow-up questions work
+
+
+def chat(text):
+    """Heavy mode's own answers, from the language model on this Mac."""
+    now = datetime.datetime.now()
+    system = (f"You are Nox, a friendly voice assistant living on this Mac. It is {now:%A %B %d %Y, %I:%M %p}. "
+              "Your answer is read out loud: one to three short plain sentences, no lists, symbols or emoji. "
+              "You have no internet, so if asked for news, scores, prices or anything recent, say you can't look "
+              "it up. If you aren't sure, say so. Never claim you opened, changed or did something. If someone "
+              "sounds hurt, unsafe or really down, be kind and tell them to talk to someone they trust or call "
+              "emergency services right now.")
+    reply = post("/api/chat", {"model": MODEL, "stream": False, "keep_alive": -1,
+                               "options": {"temperature": 0.6, "num_ctx": 4096, "num_predict": 180},
+                               "messages": [{"role": "system", "content": system}, *CHAT,
+                                            {"role": "user", "content": text}]})["message"]["content"]
+    check_stop()
+    reply = re.sub(r"\s+", " ", re.sub(r"[*_#`]+", "", reply)).strip()
+    CHAT.extend([{"role": "user", "content": text}, {"role": "assistant", "content": reply}])
+    return reply or "I don't have an answer for that"
+
+
+class Voice:
+    """The Mac's built-in speech. The microphone is muted while Nox talks, so it can't hear itself."""
+    def __init__(self, order):
+        self.order, self.proc, self.lock, self.turn = order, None, threading.Lock(), 0
+
+    def speak(self, text, listen_after=False):
+        self.stop()
+        self.turn += 1
+        threading.Thread(target=self._speak, args=(text, self.turn, listen_after), daemon=True).start()
+
+    def speak_and_wait(self, text):
+        self.stop()
+        self._speak(text, self.turn, False)
+        check_stop()
+
+    def _speak(self, text, turn, listen_after):
+        with self.lock:
+            if turn != self.turn:
+                return
+            self.order("mute")
+            try:
+                voice = load_settings()["voice"]
+                self.proc = subprocess.Popen(["say", *(["-v", voice] if voice else []), "-f", "-"],
+                                             stdin=subprocess.PIPE, text=True)
+                self.proc.communicate(text)
+            except OSError:
+                pass
+            finally:
+                self.order("unmute")
+            if listen_after and turn == self.turn:
+                self.order("listen")
+
+    def stop(self):
+        self.turn += 1
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+
+
+def voices():
+    out = subprocess.run(["say", "-v", "?"], capture_output=True, text=True, timeout=10).stdout
+    return [{"name": m[1].strip(), "language": m[2]} for line in out.splitlines()
+            if (m := re.match(r"(.+?)\s+((?:en|es)_\w+)\s+#", line))]
+
+
+# ================================================================ dashboard
+DASHBOARD = BASE / "dashboard.json"
+IMAGES = BASE / "images"
+# type: (size when added, what people might call it)
+WIDGETS = {
+    "clock": ("s", "clock"), "calendar": ("l", "calendar"), "weather": ("s", "weather"), "timer": ("m", "timer"),
+    "reminders": ("m", "reminders"), "button": ("s", "sequence button"), "modes": ("m", "modes"),
+    "mac": ("m", "mac stats"), "minecraft": ("m", "autopilot"), "server": ("s", "minecraft server"),
+    "music": ("m", "music"), "note": ("s", "note"), "history": ("s", "hey nox count"),
+    "chess": ("m", "chess"), "puzzle": ("l", "chess puzzle"), "app": ("s", "app"), "website": ("s", "website"),
+    "file": ("s", "file"), "search": ("m", "search"), "stopwatch": ("s", "stopwatch"),
+    "countdown": ("s", "countdown"), "world": ("m", "world clock"), "moonphase": ("s", "moon phase"),
+    "progress": ("s", "year progress"), "focus": ("s", "focus timer"), "todo": ("l", "to do list"),
+    "counter": ("s", "counter"), "photo": ("l", "photo"), "draw": ("l", "drawing pad"), "piano": ("m", "piano"),
+    "sounds": ("m", "sounds"), "breathe": ("s", "breathe"), "dice": ("s", "dice"), "oracle": ("s", "yes or no"),
+    "snake": ("l", "snake"), "tictactoe": ("l", "tic tac toe"), "reaction": ("s", "reaction test"),
+    "ember": ("s", "ember"), "calculator": ("l", "calculator")}
+WALLPAPERS = ("night", "sunset", "ocean", "forest", "aurora", "city", "desert", "snow", "chess", "space", "plain")
+
+
+def default_dashboard():
+    ids = {s["phrase"]: s["id"] for s in load_sequences()}
+    plan = [("clock", "l", {"face": "analog"}), ("modes", "m", {}),
+            ("button", "s", {"sequence": ids.get("study mode", ""), "color": "sky"}),
+            ("button", "s", {"sequence": ids.get("gaming mode", ""), "color": "coral"}),
+            ("timer", "m", {}), ("calendar", "l", {}), ("reminders", "m", {}), ("mac", "m", {}),
+            ("minecraft", "m", {}), ("weather", "s", {}), ("server", "s", {}),
+            ("chess", "m", {}), ("ember", "s", {}), ("moonphase", "s", {}), ("music", "m", {}),
+            ("note", "s", {}), ("history", "s", {})]
+    return [{"id": f"w{i}", "type": t, "size": z, "config": c} for i, (t, z, c) in enumerate(plan)]
+
+
+def load_dashboard():
+    try:
+        return json.loads(DASHBOARD.read_text())
+    except (OSError, ValueError):
+        return default_dashboard()
+
+
+def store_dashboard(items):
+    clean_items = [{"id": str(w["id"])[:40], "type": w["type"],
+                    "size": w["size"] if w["size"] in ("s", "m", "l") else "s",
+                    "config": {str(k)[:20]: str(v)[:4000] for k, v in w.get("config", {}).items()}}
+                   for w in items if w.get("type") in WIDGETS][:60]
+    with FILE_LOCK:
+        write_json(DASHBOARD, clean_items)
+        tidy_images(clean_items)
+    return clean_items
+
+
+def add_widget(name):
+    """'chess' or 'to do list' -> that widget at the end of the dashboard."""
+    names = {n: t for t, (_, n) in WIDGETS.items()} | {t: t for t in WIDGETS}
+    names |= {"chess.com": "chess", "todo list": "todo", "tasks": "todo", "pomodoro": "focus", "pet": "ember"}
+    hit = difflib.get_close_matches(name.lower().strip(), names, n=1, cutoff=0.75)
+    if not hit:
+        raise NoxError(f"There's no {name[:20]} widget")
+    kind = names[hit[0]]
+    with FILE_LOCK:
+        store_dashboard([*load_dashboard(), {"id": f"w{time.time_ns()}", "type": kind, "size": WIDGETS[kind][0],
+                                             "config": {}}])
+    return f"Added the {WIDGETS[kind][1]} widget"
+
+
+# ---- pictures for the photo widget, drawings and wallpaper
+def image_file(name):
+    if not re.fullmatch(r"[0-9a-f]{16}", str(name)):
+        raise NoxError("That picture is gone")
+    return IMAGES / f"{name}.jpg"
+
+
+def save_image(data, name=None):
+    """A JPEG from the page (a data: address). Passing its name again replaces it."""
+    m = re.fullmatch(r"data:image/jpeg;base64,([A-Za-z0-9+/=]+)", str(data))
+    raw = base64.b64decode(m[1]) if m and len(data) < 1_400_000 else b""
+    if not raw.startswith(b"\xff\xd8\xff"):
+        raise NoxError("That picture didn't work. Try another one")
+    name = name or secrets.token_hex(8)
+    path = image_file(name)
+    IMAGES.mkdir(exist_ok=True)
+    path.write_bytes(raw)
+    return name
+
+
+def load_image(name):
+    try:
+        return "data:image/jpeg;base64," + base64.b64encode(image_file(name).read_bytes()).decode()
+    except OSError:
+        raise NoxError("That picture is gone")
+
+
+def tidy_images(items):
+    """Pictures nothing uses are deleted after a day."""
+    used = {w["config"].get("photo") for w in items} | {load_settings()["wallpaper"].removeprefix("img:")}
+    for p in IMAGES.glob("*.jpg"):
+        with contextlib.suppress(OSError):
+            if p.stem not in used and time.time() - p.stat().st_mtime > 86400:
+                p.unlink()
+
+
+# ---- chess.com's public pages: no sign-in, and only the username is sent
+def chess_stats(user):
+    def work():
+        if not re.fullmatch(r"[\w-]{2,30}", user):
+            raise NoxError("That username doesn't look right")
+        try:
+            d = get_json(f"https://api.chess.com/pub/player/{user.lower()}/stats")
+        except urllib.error.HTTPError as e:
+            raise NoxError("No player with that name" if e.code == 404 else "Chess.com isn't answering")
+        found = {k: d.get(f"chess_{k}", {}).get("last", {}).get("rating") for k in ("rapid", "blitz", "bullet", "daily")}
+        found["puzzles"] = d.get("tactics", {}).get("highest", {}).get("rating")
+        return {"ratings": {k: v for k, v in found.items() if isinstance(v, int)}}
+    return cached(("chess", user.lower()), 900, work)
+
+
+def chess_puzzle():
+    def work():
+        d = get_json("https://api.chess.com/pub/puzzle")
+        url = d["url"] if str(d["url"]).startswith("https://www.chess.com/") else "https://www.chess.com/daily-chess-puzzle"
+        return {"title": str(d["title"])[:60], "fen": str(d["fen"])[:100], "url": url}
+    return cached("puzzle", 1800, work)
+
+
+def mac_stats():
+    import psutil
+    disk = shutil.disk_usage(HOME)
+    return {"cpu": psutil.cpu_percent(), "ram": psutil.virtual_memory().percent,
+            "disk": 100 * disk.used / disk.total, "free": disk.free / 1e9}
+
+
+def widget_data(w):
+    kind, config = w["type"], w["config"]
+    if kind == "weather" and config.get("city"):
+        return weather(config["city"])
+    if kind == "server" and config.get("address"):
+        return minecraft_server(config["address"])
+    if kind == "chess" and config.get("user"):
+        return chess_stats(config["user"])
+    if kind == "puzzle":
+        return chess_puzzle()
+    if kind == "music":
+        return now_playing()
+    if kind == "mac":
+        return cached("mac", 2, mac_stats)
+    if kind == "history":
+        midnight = datetime.datetime.now().replace(hour=0, minute=0, second=0).timestamp()
+        with history_db() as db:
+            today = db.execute("select count(*) from history where ts>=? and how='voice'", (midnight,)).fetchone()[0]
+            last = db.execute("select heard from history order by ts desc limit 1").fetchone()
+        return {"today": today, "last": last[0] if last else ""}
+    return None
+
+
+# ================================================================ privacy mode
+class PrivacyLock:
+    """The code and what happens when digits are pressed. Drawing it is MacShield's job."""
+    FILE = BASE / "lock.json"
+
+    def __init__(self):
+        self.on, self.typed, self.wrong, self.wait_until, self.shake = False, "", 0, 0, 0
+
+    def saved(self):
+        try:
+            return json.loads(self.FILE.read_text())
+        except (OSError, ValueError):
+            return None
+
+    @staticmethod
+    def scramble(code, salt):
+        return hashlib.scrypt(code.encode(), salt=bytes.fromhex(salt), n=2**14, r=8, p=1).hex()
+
+    def matches(self, code):
+        s = self.saved()
+        return bool(s) and hmac.compare_digest(self.scramble(code, s["salt"]), s["hash"])
+
+    def set_code(self, new, old):
+        if self.saved() and not self.matches(old):
+            raise NoxError("That's not your current code")
+        if not re.fullmatch(r"[0-9]{4,8}", new):
+            raise NoxError("Use 4 to 8 digits")
+        salt = os.urandom(16).hex()
+        write_json(self.FILE, {"salt": salt, "hash": self.scramble(new, salt), "length": len(new)})
+        self.FILE.chmod(0o600)
+
+    def lock(self):
+        if not self.saved():
+            raise NoxError("Set a privacy code in Settings first")
+        self.on, self.typed, self.wrong, self.wait_until = True, "", 0, 0
+
+    def press(self, key, now=None):
+        """A digit, or 'back'. Unlocks as soon as the right code is in."""
+        now = now or time.time()
+        if not self.on or now < self.wait_until:
+            return
+        if key == "back":
+            self.typed = self.typed[:-1]
+        elif re.fullmatch("[0-9]", key):
+            s = self.saved()
+            if s is None:                     # the code file is gone: never trap the owner
+                self.on = False
+                return
+            self.typed += key
+            if len(self.typed) >= s["length"]:
+                right, self.typed = self.matches(self.typed), ""
+                if right:
+                    self.on = False
+                else:
+                    self.wrong += 1
+                    self.shake += 1
+                    if self.wrong % 5 == 0:
+                        self.wait_until = now + 30 * (self.wrong // 5)
+
+    def view(self):
+        return {"typed": len(self.typed), "length": (self.saved() or {"length": 4})["length"],
+                "shake": self.shake, "wait": max(0, round(self.wait_until - time.time()))}
+
+
+# ================================================================ minecraft
+def prism_instances():
+    """[(folder name, game folder, last played)], newest first."""
+    found = []
+    for cfg in (PRISM_DATA / "instances").glob("*/instance.cfg"):
+        game = next((cfg.parent / d for d in ("minecraft", ".minecraft")
+                     if (cfg.parent / d).is_dir()), None)
+        if game:
+            m = re.search(r"^lastLaunchTime=(\d+)", cfg.read_text(errors="ignore"), re.M)
+            found.append((cfg.parent.name, game, int(m[1]) if m else 0))
+    chosen = load_settings()["minecraft_instance"]
+    if any(f[0] == chosen for f in found):
+        found = [f for f in found if f[0] == chosen]
+    return sorted(found, key=lambda f: -f[2])
+
+
+def reseed(tag, seed):
+    """Set every world seed inside an NBT compound; returns how many were changed."""
+    from nbtlib import Long
+    n = 0
+    for key, value in list(tag.items()):
+        if key in ("seed", "RandomSeed") and isinstance(value, Long):
+            tag[key] = Long(seed)
+            n += 1
+        elif isinstance(value, dict):
+            n += reseed(value, seed)
+    return n
+
+
+def create_world(saves, name="", mode="survival"):
+    """Copy only the template's settings with a fresh seed; Minecraft generates the terrain."""
+    import nbtlib
+    src = saves / TEMPLATE_WORLD
+    if not (src / "level.dat").exists():
+        raise NoxError(f'Make a Minecraft world named "{TEMPLATE_WORLD}" once first')
+    name = re.sub(r'[^\w \-]', "", name).strip()[:40] or time.strftime("Nox %b %d %H-%M")
+    folder, i = name, 2
+    while (saves / folder).exists():
+        folder, i = f"{name} {i}", i + 1
+    dst = saves / folder
+    dst.mkdir()
+    try:
+        # world_gen_settings / game_rules moved out of level.dat in Minecraft 26.1
+        for rel in ("level.dat", "data/minecraft/world_gen_settings.dat",
+                    "data/minecraft/game_rules.dat"):
+            if (src / rel).exists():
+                (dst / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src / rel, dst / rel)
+        for rel in ("datapacks", "resourcepacks"):
+            if (src / rel).is_dir():
+                shutil.copytree(src / rel, dst / rel)
+
+        seed, seeds = random.randint(-2**63, 2**63 - 1), 0
+        level = nbtlib.load(dst / "level.dat")
+        data = level["Data"]
+        for key in ("Player", "singleplayer_uuid", "DragonFight", "CustomBossEvents"):
+            data.pop(key, None)
+        data["LevelName"] = nbtlib.String(folder)
+        data["initialized"] = nbtlib.Byte(0)      # makes the game pick a new spawn point
+        data["GameType"] = nbtlib.Int(1 if mode == "creative" else 0)
+        if mode == "creative":
+            data["allowCommands"] = nbtlib.Byte(1)
+        for key in ("Time", "DayTime"):
+            if key in data:
+                data[key] = nbtlib.Long(0)
+        seeds += reseed(data, seed)
+        level.save()
+        gen = dst / "data/minecraft/world_gen_settings.dat"
+        if gen.exists():
+            f = nbtlib.load(gen)
+            seeds += reseed(f, seed)
+            f.save()
+        if not seeds:
+            raise NoxError("Couldn't find the seed in the template world")
+    except Exception:
+        shutil.rmtree(dst, ignore_errors=True)
+        raise
+    return folder
+
+
+def launch_prism(instance, world=None):
+    cmd = [str(PRISM_APP / "Contents/MacOS/prismlauncher"), "--launch", instance]
+    if world:
+        cmd += ["--world", world]
+    subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def minecraft(new_world=False, name="", mode="survival"):
+    instances = prism_instances() if PRISM_APP.exists() else []
+    if instances:
+        if not new_world:
+            launch_prism(instances[0][0])
+            return "Opened Minecraft"
+        for inst, game, _ in instances:
+            if (game / "saves" / TEMPLATE_WORLD / "level.dat").exists():
+                world = create_world(game / "saves", name, mode)
+                launch_prism(inst, world)
+                return f"New world: {world}"
+        raise NoxError(f'Make a Minecraft world named "{TEMPLATE_WORLD}" once first')
+    # The official launcher can't be told to press Play or join a world.
+    msg = "Opened Minecraft Launcher"
+    if new_world:
+        msg = f"World ready in Singleplayer: {create_world(VANILLA / 'saves', name, mode)}"
+    run(["open", "-a", "Minecraft"])
+    return msg
+
+
+# ================================================================ minecraft autopilot
+# Drives the Baritone client mod by typing its # commands into the game's chat.
+WOODS = "oak birch spruce jungle acacia dark_oak mangrove cherry pale_oak".split()
+def ore(n):
+    return f"{n}_ore deepslate_{n}_ore"
+BLOCKS = {"diamond": ore("diamond"), "iron": ore("iron"), "gold": ore("gold"), "coal": ore("coal"),
+          "copper": ore("copper"), "redstone": ore("redstone"), "lapis": ore("lapis"),
+          "emerald": ore("emerald"), "wood": " ".join(w + "_log" for w in WOODS),
+          "stone": "stone", "sand": "sand", "gravel": "gravel", "dirt": "dirt grass_block", "clay": "clay",
+          "obsidian": "obsidian", "netherite": "ancient_debris", "quartz": "nether_quartz_ore"}
+BLOCKS.update({"log": BLOCKS["wood"], "tree": BLOCKS["wood"], "cobblestone": "stone",
+               "ancient debris": "ancient_debris", "lapis lazuli": BLOCKS["lapis"]})
+MINE = re.compile(r"^(?:go\s+)?(?:mine|get|collect|gather|chop(?: down)?|find|dig)\s+(?:me\s+)?"
+                  r"(?:(\d+)\s+)?(?:some\s+|a\s+|an\s+)?(?:of\s+)?([a-z ]+?)(?:\s+blocks?|\s+ores?)?$")
+FIXED = {"go home": "#home", "set home": "#sethome", "set my home here": "#sethome", "farm": "#farm",
+         "start farming": "#farm", "explore": "#explore", "start exploring": "#explore",
+         "surface": "#surface", "go to the surface": "#surface", "go up to the surface": "#surface",
+         "tunnel": "#tunnel", "dig a tunnel": "#tunnel", "follow me": "#follow players",
+         "pause": "#pause", "resume": "#resume", "keep going": "#resume",
+         "stop mining": "#stop", "stop autopilot": "#stop", "stop the autopilot": "#stop"}
+
+
+def autopilot_command(text):
+    """'mine 20 iron' -> '#mine 20 iron_ore deepslate_iron_ore'. None if it isn't one."""
+    raw = text.strip()
+    if raw.startswith("#"):              # typed straight in, for people who know Baritone
+        return raw if re.fullmatch(r"#[\w ~.:/-]{2,200}", raw) else None
+    t = re.sub(r"\b(?:minus|negative)\s+", "-", clean(raw).lower())
+    t = re.sub(r"\s+(?:in|on) minecraft$", "", t)
+    t = re.sub(r"\ba stack of\b", "64", t)
+    t = re.sub(rf"\b({'|'.join(TENS)})(?:[ -]({'|'.join(NUMBERS)}))?\b",
+               lambda m: str(TENS[m[1]] + NUMBERS.get(m[2] or "zero", 0)), t)
+    t = re.sub(rf"\b({'|'.join(NUMBERS)})\b", lambda m: str(NUMBERS[m[1]]), t)
+    if t in FIXED:
+        return FIXED[t]
+    if m := MINE.match(t):
+        name = m[2].strip()
+        blocks = BLOCKS.get(name) or BLOCKS.get(name.rstrip("s"))
+        return f"#mine {m[1] + ' ' if m[1] else ''}{blocks}" if blocks else None
+    if m := re.match(r"(?:go|walk|travel|run|goto)\s*(?:to\s+)?((?:(?:coordinates|coords|x|y|z)\W*|-?\d+\W*)+)$", t):
+        n = re.findall(r"-?\d+", m[1])
+        return "#goto " + " ".join(n) if 2 <= len(n) <= 3 else None
+    if m := re.match(r"follow (?:player )?(\w{3,16})$", clean(raw), re.I):
+        return "#follow player " + m[1]
+    return None
+
+
+def game_folder():
+    instances = prism_instances() if PRISM_APP.exists() else []
+    return instances[0][1] if instances else VANILLA
+
+
+def has_baritone(game):
+    return any("baritone" in p.name.lower() for p in (game / "mods").glob("*.jar"))
+
+
+def current_server(log):
+    """Address of the server being played on, or None in singleplayer."""
+    last = None
+    for line in log.splitlines():
+        if m := re.search(r"Connecting to ([^,\s]+), \d+", line):
+            last = m[1].lower().rstrip(".")
+        elif "Starting integrated minecraft server" in line:
+            last = None
+    return last
+
+
+def read_log(game, start=0):
+    try:
+        with open(game / "logs/latest.log", "rb") as f:
+            f.seek(start)
+            return f.read().decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+BARITONE_SAYS = re.compile(r"\[CHAT\].*?\[B(?:aritone)?\]\s*(.*)")
+
+
+def minecraft_pid():
+    out = subprocess.run(["pgrep", "-f", r"org\.prismlauncher\.EntryPoint|net\.minecraft\.client\.main\.Main|"
+                          r"KnotClient"], capture_output=True, text=True).stdout.split()
+    return int(out[0]) if out else None
+
+
+class Keyboard:
+    """Types into Minecraft, and only while Minecraft is the front window."""
+    T, RETURN, ESCAPE = 17, 36, 53
+
+    def __init__(self, pid):
+        import AppKit, Quartz
+        self.pid, self.A, self.Q = pid, AppKit, Quartz
+        if not Quartz.CGPreflightPostEventAccess():
+            Quartz.CGRequestPostEventAccess()
+            raise NoxError("Allow Nox under Privacy & Security > Accessibility")
+        app = AppKit.NSRunningApplication.runningApplicationWithProcessIdentifier_(pid)
+        if app and not self.in_front():
+            app.activateWithOptions_(2)
+            pause(0.6)
+
+    def in_front(self):
+        front = self.A.NSWorkspace.sharedWorkspace().frontmostApplication()
+        return bool(front) and front.processIdentifier() == self.pid
+
+    def key(self, code, text=None):
+        check_stop()
+        if not self.in_front():
+            raise NoxError("Click into Minecraft first")
+        for down in (True, False):
+            e = self.Q.CGEventCreateKeyboardEvent(None, code, down)
+            self.Q.CGEventSetFlags(e, 0)
+            if text:
+                self.Q.CGEventKeyboardSetUnicodeString(e, len(text), text)
+            self.Q.CGEventPost(0, e)
+        time.sleep(0.012)
+
+    def chat(self, line):
+        self.key(self.T)
+        pause(0.15)
+        for ch in line:
+            self.key(0, ch)
+        self.key(self.RETURN)
+
+
+AUTOPILOT = {"active": False, "game": None, "from": 0}
+
+
+def autopilot_running():
+    """False once Baritone says it finished or gave up."""
+    if AUTOPILOT["active"]:
+        said = "\n".join(BARITONE_SAYS.findall(read_log(AUTOPILOT["game"], AUTOPILOT["from"]))).lower()
+        if re.search(r"valid items|ok canceled|canceling mine|cancelling", said) or not minecraft_pid():
+            AUTOPILOT["active"] = False
+    return AUTOPILOT["active"]
+
+
+def autopilot(text, wait=False):
+    command = autopilot_command(text)
+    if not command:
+        raise NoxError(f"Autopilot can't do {text[:30]}")
+    game, pid = game_folder(), minecraft_pid()
+    if not pid:
+        raise NoxError("Minecraft isn't running")
+    if not has_baritone(game):           # without the mod, "#mine" would be public chat
+        raise NoxError("Put the Baritone mod in your mods folder first")
+    server = current_server(read_log(game))
+    allowed = {a.split(":")[0] for a in re.split(r"[,\s]+", load_settings()["servers"].lower()) if a}
+    if server and server not in allowed and command != "#stop":
+        raise NoxError(f"Autopilot is locked on {server}")
+    keys = Keyboard(pid)
+    for attempt in range(3):
+        size = 0
+        with contextlib.suppress(OSError):
+            size = (game / "logs/latest.log").stat().st_size
+        if command not in ("#stop", "#sethome"):
+            AUTOPILOT.update(active=True, game=game)
+            AUTOPILOT["from"] = size
+        keys.chat(command)
+        for _ in range(12):
+            pause(0.1)
+            if BARITONE_SAYS.search(read_log(game, size)):
+                if wait and re.match(r"#mine \d", command):
+                    wait_for_mining(game, size)
+                return "Autopilot: " + (text if not text.startswith("#") else command)
+        if attempt < 2:
+            keys.key(keys.ESCAPE)        # a menu was open; close it and try again
+            pause(0.5)
+    AUTOPILOT["active"] = False
+    raise NoxError("Minecraft didn't answer. Join a world and try again")
+
+
+def wait_for_mining(game, start):
+    while True:
+        pause(1)
+        said = "\n".join(BARITONE_SAYS.findall(read_log(game, start))).lower()
+        if "valid items" in said or "ok canceled" in said:
+            return
+        if "canceling mine" in said or "cancelling" in said:
+            raise NoxError("couldn't find any")
+        if not minecraft_pid():
+            raise NoxError("Minecraft closed")
+
+
+# ================================================================ doing
+def run(cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+    if r.returncode:
+        raise NoxError((r.stderr.strip() or "That didn't open")[:80])
+
+
+def describe(kind, target):
+    words = {"open_app": "Opening", "close_app": "Closing", "open_site": "Opening", "open_file": "Finding",
+             "web_search": "Searching", "autopilot": "Minecraft:", "wait": "Waiting"}
+    if kind in words:
+        return f"{words[kind]} {target}"[:60]
+    return {"minecraft_new_world": "Making a new world", "reminder": "Setting a reminder",
+            "save_mode": "Saving your apps", "music": "Music"}.get(kind, "Working on it")
+
+
+def do(action, apps):
+    """The only things Nox can do. The model picks from these; it can't run commands."""
+    kind, target = action.get("type"), str(action.get("target", "")).strip()
+    HOOKS["step"](describe(kind, target))
+    if kind == "privacy":
+        HOOKS["privacy"]()
+        return "Locked"
+    if kind == "add_widget":
+        return add_widget(target)
+    if kind == "wallpaper":
+        if target not in WALLPAPERS:
+            raise NoxError("Wallpapers: " + ", ".join(WALLPAPERS))
+        save_settings({"wallpaper": target})
+        return f"Wallpaper is {target}"
+    if kind == "remote":
+        HOOKS["remote"]()
+        return "Scan the code with your iPad or phone"
+    if kind == "heavy":
+        save_settings({"heavy": target == "on"})
+        return "Heavy mode is on. Ask me anything" if target == "on" else "Heavy mode is off"
+    if kind == "speak":
+        JOB.spoke = True
+        HOOKS["speak"](target)
+        return target
+    if kind == "music":
+        return music(target if target in ("toggle", "next", "back") else "toggle")
+    if kind == "minecraft_new_world":
+        return minecraft(True, target, action.get("mode") or "survival")
+    if kind == "reminder":
+        return add_reminder(target)
+    if kind == "cancel_reminders":
+        with reminders() as items:
+            n = len(items)
+            items.clear()
+        return f"Cancelled {n}" if n else "No reminders set"
+    if kind == "sequence":
+        s = next((s for s in load_sequences() if s["id"] == target), None)
+        if not s:
+            raise NoxError("That sequence was deleted")
+        return run_sequence(s, action.get("words", ""))
+    if kind == "start_mode":
+        if not target:
+            raise NoxError('Give it a name, like "make a homework workspace"')
+        s = find_mode(target)
+        if not s:
+            raise NoxError(f'No {target[:20]} mode yet. Say "save this as {target[:20]} mode"')
+        return run_sequence(s)
+    if kind == "autopilot":
+        return autopilot(target, action.get("wait", False))
+    if kind == "wait":
+        m = re.match(r"\d+(?:\.\d+)?", target)
+        pause(min(float(m[0]) if m else 1, 3600))
+        return "Waited"
+    if kind == "command":
+        return handle(target)
+    if kind == "stop":
+        HOOKS["stop"]()
+        return "Stopped"
+    if kind == "nox_off":
+        HOOKS["nox_off"]()
+        return "Turning off"
+    if kind == "save_mode":
+        return save_mode(target)
+    if kind == "open_file":
+        key = target.lower()
+        exact = Path(target).expanduser()
+        p = FOLDERS.get(key) or (exact if target[:1] in ("/", "~") and exact.exists() else None) or find_file(target, action.get("mode") == "folder")
+        if not p:
+            raise NoxError(f"No file like {target[:30]}")
+        return open_path(p)
+    if kind == "open_app" and target.lower() == "minecraft":
+        return minecraft()
+    if kind in ("open_app", "close_app"):
+        app = find_app(target, apps)
+        if app and kind == "open_app":
+            run(["open", apps[app]])
+            return f"Opened {app}"
+        if app:
+            run(["osascript", "-e", "on run argv", "-e",
+                 "if application (item 1 of argv) is running then tell application (item 1 of argv) to quit", "-e", "end run", app])
+            return f"Closed {app}"
+        if kind == "close_app" or not site_url(target):
+            raise NoxError(f"No app called {target[:30]}")
+        kind = "open_site"
+    if kind == "open_site":
+        url = site_url(target)
+        if not url:
+            raise NoxError(f"Don't know the site {target[:30]}")
+        run(["open", url])
+        return f"Opened {target}"
+    if kind == "web_search" and target:
+        run(["open", "https://www.google.com/search?q=" + urllib.parse.quote_plus(target)])
+        return f"Searched {target[:30]}"
+    raise NoxError("Didn't understand that")
+
+
+def handle(text):
+    if answer := quick_answer(text):
+        return answer
+    if m := NOTE.match(clean(text)):
+        return take_note(m[1])
+    apps, heavy = installed_apps(), load_settings()["heavy"]
+    actions = quick_parse(text, apps)
+    polite = re.match(r"(?:can|could|will|would) you\b", text.strip(), re.I)     # "can you open..." is an order
+    if actions is None and QUESTION.search(text.strip()) and not polite:
+        if not heavy:
+            raise NoxError("Turn on heavy mode and I'll answer questions")
+        HOOKS["step"]("Thinking")
+        return chat(text)
+    if actions is None:
+        HOOKS["step"]("Thinking")
+        actions = ask_model(text, apps)
+    if not actions and heavy:
+        return chat(text)
+    if not actions:
+        raise NoxError("Didn't understand that")
+    done = []
+    for i, a in enumerate(actions):
+        check_stop()
+        a.setdefault("wait", i < len(actions) - 1)       # "mine 20 iron and then go home"
+        try:
+            done.append(do(a, apps))
+        except NoxError as e:
+            if len(actions) == 1:
+                raise
+            done.append(str(e))
+    return ", ".join(done)
+
+
+# ================================================================ listener process
+class Segmenter:
+    """Cuts the microphone stream into spoken phrases."""
+    def __init__(self):
+        self.floor, self.pre = 0.004, collections.deque(maxlen=12)
+        self.buf, self.loud, self.quiet = None, 0, 0
+
+    def feed(self, block):
+        import numpy as np
+        rms = float(np.sqrt(np.mean(block ** 2)))
+        loud = rms > max(0.006, self.floor * 3)
+        if self.buf is None:
+            self.pre.append(block)
+            self.loud = self.loud + 1 if loud else 0
+            if not loud:
+                self.floor = 0.97 * self.floor + 0.03 * rms
+            if self.loud >= 3:
+                self.buf, self.quiet = list(self.pre), 0
+            return None
+        self.buf.append(block)
+        self.quiet = 0 if loud else self.quiet + 1
+        too_long = len(self.buf) > 400                     # 12 seconds
+        if self.quiet < 23 and not too_long:               # 0.7 s pause ends a phrase
+            return None
+        phrase, self.buf, self.loud = np.concatenate(self.buf), None, 0
+        self.pre.clear()
+        if too_long:                                       # steady noise: raise the bar
+            self.floor = max(self.floor, rms / 2)
+        return phrase
+
+
+def listener():
+    import numpy as np, sounddevice as sd, mlx.core as mx, mlx_whisper
+
+    def say(**msg):
+        print(json.dumps(msg), flush=True)
+
+    def report_ram():
+        while True:
+            rss = subprocess.run(["ps", "-o", "rss=", "-p", str(os.getpid())],
+                                 capture_output=True, text=True).stdout
+            say(ram=int(rss or 0) * 1024 + mx.get_active_memory() + mx.get_cache_memory())
+            time.sleep(5)
+
+    settings = load_settings()
+
+    def hear(audio):
+        r = mlx_whisper.transcribe(audio, path_or_hf_repo=str(WHISPER), temperature=0.0,
+                                   language=None if settings["language"] == "auto" else settings["language"],
+                                   condition_on_previous_text=False,
+                                   initial_prompt="The assistant is named Nox.")
+        return " ".join(s["text"] for s in r["segments"] if s["no_speech_prob"] < 0.6).strip()
+
+    def keep_clip(audio):
+        if not settings["save_audio"]:
+            return None
+        CLIPS.mkdir(exist_ok=True)
+        name = f"{time.time():.3f}.wav"
+        with wave.open(str(CLIPS / name), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(RATE)
+            w.writeframes((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
+        return name
+
+    armed = [0.0]                      # until when a phrase counts without "hey Nox"
+    muted = [False]                    # while Nox is talking, or privacy mode is on
+
+    def orders():
+        for line in sys.stdin:
+            word = line.strip()
+            if word == "mute":
+                muted[0] = True
+            elif word == "unmute":
+                muted[0] = False
+            elif word == "stop":
+                armed[0] = 0
+                say(state="on")
+            else:
+                muted[0] = False
+                armed[0] = time.time() + 8
+                say(state="armed")
+        os._exit(0)                    # the main process is gone
+
+    threading.Thread(target=orders, daemon=True).start()
+    mx.set_cache_limit(64 * 1024 ** 2)
+    hear(np.zeros(RATE, dtype=np.float32))                 # load the speech model now
+    threading.Thread(target=report_ram, daemon=True).start()
+
+    blocks = queue.Queue()
+    seg, heard_anything, started = Segmenter(), False, time.time()
+    with sd.InputStream(samplerate=RATE, blocksize=BLOCK, channels=1, dtype="float32",
+                        callback=lambda d, *_: blocks.put(d[:, 0].copy())):
+        say(state="on")
+        while True:
+            block = blocks.get()
+            if armed[0] and seg.buf is None and time.time() > armed[0]:
+                armed[0] = 0
+                say(state="on")
+            if not heard_anything:
+                if block.any():
+                    heard_anything = True
+                    say(problem="")
+                elif time.time() - started > 6:
+                    say(problem="No sound from the mic. Check it's plugged in and allowed")
+                    started = time.time() + 1e9
+            if muted[0]:
+                seg.buf, seg.loud = None, 0
+                seg.pre.clear()
+                continue
+            phrase = seg.feed(block)
+            if phrase is None:
+                continue
+            began = time.time() - len(phrase) / RATE
+            text = hear(phrase)
+            command = after_wake(text)
+            called = command is not None
+            if command is None and began < armed[0]:
+                command = text
+            if command is None:
+                continue                                   # not for Nox: forgotten
+            if len(command) < 3:
+                armed[0] = time.time() + 8
+                say(state="armed", called=called, ts=began)
+                continue
+            armed[0] = 0
+            say(state="on", heard=command, ts=began, clip=keep_clip(phrase))
+
+
+# ================================================================ menu bar
+ICONS = {"off": "○ Nox", "loading": "◌ Nox", "on": "● Nox", "armed": "◉ Nox", "busy": "◐ Nox"}
+
+
+def ollama_up():
+    try:
+        urllib.request.urlopen(OLLAMA + "/api/version", timeout=2).close()
+        return True
+    except OSError:
+        return False
+
+
+def ollama_ram():
+    try:
+        with urllib.request.urlopen(OLLAMA + "/api/ps", timeout=2) as r:
+            return sum(m["size"] for m in json.load(r)["models"] if m["name"] == MODEL)
+    except (OSError, ValueError, KeyError):
+        return 0
+
+
+class Engine:
+    """Starts and stops everything that uses real memory."""
+    def __init__(self):
+        self.events, self.lock = queue.Queue(), threading.Lock()
+        self.proc = self.server = None
+        self.wanted = False
+
+    def on(self):
+        self.wanted = True
+        threading.Thread(target=self._start, daemon=True).start()
+
+    def off(self, wait=False, why=""):
+        self.wanted = False
+        t = threading.Thread(target=self._stop, args=(why,), daemon=True)
+        t.start()
+        if wait:
+            t.join(15)
+
+    def listen(self):
+        """Talk without 'hey Nox'."""
+        self.order("listen")
+
+    def order(self, word):
+        proc = self.proc
+        if proc:
+            with contextlib.suppress(OSError, ValueError):
+                proc.stdin.write(word + "\n")
+                proc.stdin.flush()
+
+    def _start(self):
+        with self.lock:
+            if not self.wanted or self.proc:
+                return
+            try:
+                self.events.put({"state": "loading", "problem": ""})
+                if not ollama_up():
+                    exe = shutil.which("ollama") or next(
+                        (p for p in ("/opt/homebrew/bin/ollama", "/usr/local/bin/ollama")
+                         if os.path.exists(p)), None)
+                    if not exe:
+                        raise NoxError("Ollama isn't installed")
+                    self.server = subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL,
+                                                   stderr=subprocess.DEVNULL)
+                    for _ in range(40):
+                        if ollama_up():
+                            break
+                        time.sleep(0.5)
+                post("/api/generate", {"model": MODEL, "keep_alive": -1,
+                                       "options": {"num_ctx": 4096}}, timeout=180)
+                log = open(BASE / "nox.log", "w")
+                self.proc = subprocess.Popen([sys.executable, __file__, "--listen"], text=True,
+                                             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                             stderr=log)
+                log.close()
+                threading.Thread(target=self._read, args=(self.proc,), daemon=True).start()
+            except Exception as e:
+                self.wanted = False
+                self._cleanup()
+                why = str(e) if isinstance(e, NoxError) else f"Couldn't start: {e}"
+                self.events.put({"state": "off", "problem": why[:120]})
+
+    def _read(self, proc):
+        for line in proc.stdout:
+            try:
+                self.events.put(json.loads(line))
+            except ValueError:
+                pass
+        if self.wanted and self.proc is proc:
+            self.off(why="Listener stopped, see ~/Nox/nox.log")
+
+    def _cleanup(self):
+        if self.proc:
+            self.proc.kill()
+            self.proc.wait()
+            self.proc = None
+        try:
+            post("/api/generate", {"model": MODEL, "keep_alive": 0}, timeout=10)
+        except (OSError, ValueError):
+            pass
+        if self.server:
+            self.server.terminate()
+            try:
+                self.server.wait(8)
+            except subprocess.TimeoutExpired:
+                self.server.kill()
+            self.server = None
+
+    def _stop(self, why):
+        with self.lock:
+            if self.wanted:
+                return
+            self._cleanup()
+            while not self.events.empty():
+                self.events.get_nowait()
+            self.events.put({"state": "off", "problem": why})
+
+
+class TapDetector:
+    """Two quick clean taps of one modifier key, with no other key pressed in between."""
+    def __init__(self, bit):
+        self.bit, self.down_at, self.last_tap, self.keys, self.dirty = bit, None, 0, 0, False
+
+    def feed(self, now, flags, keys):
+        held = flags & 0x1E0000                    # shift, control, option, command
+        if keys != self.keys:
+            self.keys, self.dirty, self.last_tap = keys, True, 0
+        if held == self.bit:
+            if self.down_at is None:
+                self.down_at, self.dirty = now, False
+        elif held:
+            self.dirty, self.last_tap = True, 0
+        elif self.down_at is not None:
+            quick = now - self.down_at < 0.35 and not self.dirty
+            double = quick and self.down_at - self.last_tap < 0.4
+            self.last_tap = now if quick and not double else 0
+            self.down_at = None
+            return double
+        return False
+
+
+class DoublePress:
+    """Two presses of one key within 0.4 seconds. Holding it down counts once."""
+    def __init__(self):
+        self.was_down, self.last = False, -9
+
+    def feed(self, now, down):
+        pressed, self.was_down = down and not self.was_down, down
+        if not pressed:
+            return False
+        double = now - self.last < 0.4
+        self.last = -9 if double else now
+        return double
+
+
+def watch_keys(action, stop):
+    import Quartz
+    bits = {"control": 0x40000, "option": 0x80000, "command": 0x100000}
+    taps, escape = TapDetector(0x80000), DoublePress()
+    checked = 0
+    while True:
+        if time.time() - checked > 2:
+            checked, taps.bit = time.time(), bits[load_settings()["hotkey"]]
+        if escape.feed(time.monotonic(), bool(Quartz.CGEventSourceKeyState(1, 53))):
+            stop()
+        flags = Quartz.CGEventSourceFlagsState(1)
+        keys = Quartz.CGEventSourceCounterForEventType(1, 10)      # key-down count, not which key
+        if taps.feed(time.monotonic(), flags, keys):
+            action()
+        time.sleep(0.02)
+
+
+class Bubble:
+    """Small silent message near the top of the screen. Never takes focus or clicks."""
+    def __init__(self):
+        import AppKit as A, Quartz  # Quartz teaches Python about Mac colors
+        self.A, self.Q, self.hide_at = A, Quartz, 0
+        self.panel = A.NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
+            A.NSMakeRect(0, 0, 200, 44), 128, 2, False)            # borderless, non-activating
+        self.panel.setLevel_(25)
+        self.panel.setOpaque_(False)
+        self.panel.setBackgroundColor_(A.NSColor.clearColor())
+        self.panel.setIgnoresMouseEvents_(True)
+        self.panel.setHidesOnDeactivate_(False)
+        self.panel.setCollectionBehavior_(1 | 256)                 # every space, over full screen
+        self.label = A.NSTextField.labelWithString_("")
+        self.label.setFont_(A.NSFont.systemFontOfSize_weight_(17, 0.3))
+        self.label.setTextColor_(A.NSColor.whiteColor())
+        self.label.setLineBreakMode_(4)
+        view = self.panel.contentView()
+        view.setWantsLayer_(True)
+        view.layer().setCornerRadius_(22)
+        view.layer().setBackgroundColor_(A.NSColor.colorWithWhite_alpha_(0.1, 0.92).CGColor())
+        view.addSubview_(self.label)
+
+    def show(self, text, seconds=2.5):
+        if not text:
+            self.panel.orderOut_(None)
+            return
+        A = self.A
+        self.label.setStringValue_(text)
+        self.label.sizeToFit()
+        size = self.label.frame().size
+        w = min(size.width, 560)
+        screen = A.NSScreen.mainScreen()
+        if screen is None:
+            return
+        area = screen.visibleFrame()
+        self.panel.setFrame_display_(A.NSMakeRect(
+            area.origin.x + (area.size.width - w - 44) / 2,
+            area.origin.y + area.size.height - 64, w + 44, 44), True)
+        self.label.setFrame_(A.NSMakeRect(22, (44 - size.height) / 2, w, size.height))
+        self.panel.orderFrontRegardless()
+        self.hide_at = time.time() + seconds
+
+    def tick(self):
+        if self.hide_at and time.time() > self.hide_at:
+            self.hide_at = 0
+            self.panel.orderOut_(None)
+
+
+RINGING = threading.Event()
+
+
+def ring(label):
+    RINGING.set()
+    with contextlib.suppress(OSError):
+        subprocess.Popen(["osascript", "-e", "on run argv", "-e",
+                          'display notification (item 1 of argv) with title "Nox"', "-e", "end run", label])
+        for _ in range(5):
+            if not RINGING.is_set():
+                break
+            subprocess.run(["afplay", "/System/Library/Sounds/Glass.aiff"])
+
+
+def take_due(now):
+    """Remove and return reminders that are due, plus what's still waiting."""
+    with reminders() as items:
+        due = [i for i in items if i["due"] <= now]
+        items[:] = sorted((i for i in items if i["due"] > now), key=lambda i: i["due"])
+        return due, list(items)
+
+
+class Nox:
+    """Everything the menu bar and the window can ask for. No Mac UI code in here."""
+    def __init__(self):
+        self.engine = Engine()
+        self.bubbles = queue.Queue()          # (text, seconds)
+        self.state, self.problem, self.doing = "off", "", ""
+        self.ram = {"speech": 0, "model": 0}
+        self.storage, self.model_bytes, self.waiting = 0, int(2.5e9), []
+        self.jobs, self.lock, self.player = set(), threading.Lock(), None
+        self.step, self.lock_screen = "", PrivacyLock()
+        self.voice = Voice(self.voice_order)
+        self.remote, self.remote_asked = Remote(self), 0
+        self.stops, self.rain = 0, False             # rain: the main thread should draw it now
+        HOOKS["remote"] = lambda: setattr(self, "remote_asked", time.time())
+        self.glow = ("", 0)                          # the last thing done and when, for the glow
+        HOOKS["step"] = self.set_step
+        HOOKS["speak"] = self.voice.speak_and_wait
+        HOOKS["privacy"] = self.privacy
+        HOOKS["stop"] = lambda: self.stop(True)
+        HOOKS["nox_off"] = lambda: self.engine.off()
+
+    def set_step(self, text):
+        self.step, self.glow = text, (text, time.time())
+
+    def glow_text(self):
+        """What to show at the cursor. Quick jobs end between two looks, so they linger a moment."""
+        if self.doing:
+            return self.step
+        text, when = self.glow
+        return text if time.time() - when < 0.5 else ""
+
+    def voice_order(self, word):
+        """Mic orders from the voice. In privacy mode the microphone stays off no matter what."""
+        if not self.lock_screen.on:
+            self.engine.order(word)
+
+    def privacy(self):
+        self.lock_screen.lock()
+        self.voice.stop()
+        self.engine.order("mute")
+
+    def unlocked(self):
+        self.engine.order("unmute")
+
+    # ---- doing things
+    def start(self, work, how, heard, clip=None, ts=None):
+        """Run work() on its own thread, in the history and stoppable."""
+        if self.lock_screen.on:
+            return
+        cancel = threading.Event()
+        row = add_history(how, heard, "Working on it", True, clip, ts)
+
+        def job():
+            JOB.cancel, JOB.depth, JOB.spoke = cancel, 0, False
+            ok = False
+            try:
+                result, ok = work(), True
+            except Stopped:
+                result = "Stopped"
+            except NoxError as e:
+                result = str(e)
+            except (OSError, ValueError, KeyError) as e:
+                print(repr(e), file=sys.stderr, flush=True)
+                result = "The language model isn't ready. Turn Nox on" if isinstance(e, urllib.error.URLError) \
+                    else f"Something went wrong ({type(e).__name__})"
+            except Exception as e:
+                print(repr(e), file=sys.stderr, flush=True)
+                result = f"Something went wrong ({type(e).__name__})"
+            with self.lock:
+                self.jobs.discard(cancel)
+                if not self.jobs:
+                    self.doing = self.step = ""
+            finish_history(row, result, ok)
+            if not (cancel.is_set() and result == "Stopped"):
+                self.bubbles.put((result, min(12, 3 + len(result) / 25)))
+                if load_settings()["heavy"] and not self.lock_screen.on \
+                        and not cancel.is_set() and not JOB.spoke:
+                    self.voice.speak(result, listen_after=result.endswith("?"))
+
+        with self.lock:
+            self.jobs.add(cancel)
+            self.doing = heard
+            self.set_step("Working on it")
+        self.bubbles.put(("Sure", 3))
+        threading.Thread(target=job, daemon=True).start()
+
+    def busy(self):
+        return bool(self.jobs or RINGING.is_set() or AUTOPILOT["active"]
+                    or (self.voice.proc and self.voice.proc.poll() is None))
+
+    def stop(self, button=False):
+        """Emergency stop: cancel every job, the alarm sound, listening and the autopilot.
+        Double Escape is common in games, so by itself it only rains when there was something to stop."""
+        if button or self.busy():
+            self.stops += 1
+            self.rain = True
+        with self.lock:
+            for cancel in self.jobs:
+                cancel.set()
+        RINGING.clear()
+        self.voice.stop()
+        if self.player and self.player.poll() is None:
+            self.player.terminate()
+        self.engine.order("stop")
+        self.bubbles.put(("Stopped", 1.5))
+        if AUTOPILOT["active"]:
+
+            def halt():
+                if not autopilot_running():
+                    return
+                time.sleep(0.4)               # let Minecraft finish handling the two Escapes
+                try:
+                    autopilot("#stop")
+                    AUTOPILOT["active"] = False
+                except Exception as e:
+                    AUTOPILOT["active"] = True
+                    self.bubbles.put((f"Autopilot may still be going: {e}", 6))
+            threading.Thread(target=halt, daemon=True).start()
+
+    def pump(self):
+        """Take in what the listener reported. Called often from the main thread."""
+        while not self.engine.events.empty():
+            e = self.engine.events.get_nowait()
+            if "ram" in e:
+                self.ram["speech"] = e["ram"]
+            if "problem" in e:
+                self.problem = e["problem"]
+                if self.problem:
+                    self.bubbles.put((self.problem, 5))
+            if "state" in e:
+                if e["state"] == "armed":
+                    self.bubbles.put(("Listening…", 8.5))
+                    if e.get("called"):
+                        add_history("voice", "Hey Nox", "Waited for a command", ts=e.get("ts"))
+                elif self.state == "armed" and "heard" not in e:
+                    self.bubbles.put(("", 0))
+                if e["state"] == "on" and self.state == "loading" and self.lock_screen.on:
+                    self.engine.order("mute")
+                self.state = e["state"]
+                if self.state == "off":
+                    self.ram.update(speech=0, model=0)
+            if e.get("heard"):
+                text = e["heard"]
+                self.start(lambda text=text: handle(text), "voice", text, e.get("clip"), e.get("ts"))
+        if self.total_ram() > load_settings()["max_ram"] * 1024 ** 3 and self.engine.wanted:
+            self.engine.off(why="Went over your RAM limit, so Nox turned itself off")
+
+    def watch(self):
+        """Slow measurements, on their own thread."""
+        turn = 0
+        while True:
+            self.ram["model"] = ollama_ram() if self.engine.proc else 0
+            if turn % 12 == 0:
+                with contextlib.suppress(OSError, ValueError, KeyError):
+                    with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=2) as r:
+                        self.model_bytes = next((m["size"] for m in json.load(r)["models"]
+                                                 if m["name"] == MODEL), self.model_bytes)
+                with contextlib.suppress(OSError, sqlite3.Error):
+                    self.storage = tidy_storage(load_settings()["max_storage"] * 1e9, self.model_bytes)
+            turn += 1
+            time.sleep(5)
+
+    def total_ram(self):
+        return self.ram["speech"] + self.ram["model"]
+
+    # ---- what the window can call; each name is one message from the page
+    def ui_state(self):
+        game = game_folder()
+        log = read_log(game) if minecraft_pid() else ""
+        return {"state": self.state, "wanted": self.engine.wanted, "problem": self.problem,
+                "doing": self.doing, "ram": self.total_ram() / 1024 ** 3, "storage": self.storage / 1e9,
+                "reminders": self.waiting, "settings": load_settings(), "version": VERSION,
+                "has_code": bool(self.lock_screen.saved()), "stops": self.stops,
+                "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
+                "minecraft": {"running": bool(log), "baritone": has_baritone(game),
+                              "server": current_server(log) if log else None,
+                              "template": (game / "saves" / TEMPLATE_WORLD / "level.dat").exists(),
+                              "active": autopilot_running(), "said": BARITONE_SAYS.findall(log)[-4:],
+                              "instances": [i.parent.name for i in
+                                            (PRISM_DATA / "instances").glob("*/instance.cfg")]}}
+
+    def ui_toggle(self):
+        if self.engine.wanted:
+            self.state = "loading"
+            self.engine.off()
+        else:
+            self.engine.on()
+
+    def ui_dashboard(self):
+        return load_dashboard()
+
+    def ui_save_dashboard(self, items):
+        return store_dashboard(items)
+
+    def ui_widgets(self):
+        """Fresh numbers for the widgets that need them, looked up side by side."""
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            items = load_dashboard()
+            return dict(zip((w["id"] for w in items), pool.map(widget_data, items)))
+
+    def ui_open(self, kind, value):
+        """For the widgets that open something."""
+        if kind not in ("open_app", "open_site", "open_file", "web_search"):
+            raise NoxError("Can't open that")
+        value = str(value).strip()[:300]
+        self.start(lambda: do({"type": kind, "target": value}, installed_apps()), "button", value)
+
+    def ui_image(self, name):
+        return load_image(name)
+
+    def ui_save_image(self, data, name=None):
+        return save_image(data, name)
+
+    def ui_music(self, order):
+        return music(order)
+
+    def ui_privacy(self):
+        self.privacy()
+
+    def ui_set_code(self, new, old=""):
+        self.lock_screen.set_code(str(new), str(old))
+
+    def ui_voices(self):
+        return voices()
+
+    def ui_test_voice(self):
+        self.voice.speak("Hey, I'm Nox. This is what I sound like.")
+
+    def ui_talk(self):
+        if self.lock_screen.on:
+            return
+        self.voice.stop()
+        if self.state in ("on", "armed"):
+            self.engine.listen()
+        else:
+            self.bubbles.put(("Nox is off", 2))
+
+    def ui_stop(self):
+        self.stop(True)
+
+    def ui_remote(self):
+        return {"on": bool(self.remote.server), "addresses": self.remote.addresses(),
+                "devices": [{k: d[k] for k in ("id", "name", "added")} for d in self.remote.devices()]}
+
+    def ui_remote_on(self, on):
+        if on:
+            self.remote.start()
+        else:
+            self.remote.stop()
+        save_settings({"remote": bool(on)})
+        return self.ui_remote()
+
+    def ui_remote_pair(self):
+        """Turns the remote on and makes a code that works once, for five minutes."""
+        import segno
+        self.ui_remote_on(True)
+        addresses = self.remote.addresses()
+        if not addresses:
+            self.ui_remote_on(False)
+            raise NoxError("Connect the Mac to Wi-Fi first")
+        code = self.remote.new_code()
+        # the code rides after the #, so it never goes over the network until the page sends it
+        picture = segno.make(f"{addresses[0]}/#{code}", error="m").svg_data_uri(scale=6, border=3, light="#fff")
+        return {"code": code, "addresses": addresses, "picture": picture}
+
+    def ui_remote_forget(self, device):
+        self.remote.forget(str(device))
+        return self.ui_remote()
+
+    def ui_command(self, text):
+        text = str(text).strip()[:500]
+        text = after_wake(text) or text
+        if text:
+            self.start(lambda: handle(text), "typed", text)
+
+    def ui_sequences(self):
+        return load_sequences()
+
+    def ui_save_sequence(self, data):
+        return store_sequence(data)
+
+    def ui_delete_sequence(self, sid):
+        delete_sequence(sid)
+
+    def ui_run_sequence(self, sid, words=""):
+        s = next(s for s in load_sequences() if s["id"] == sid)
+        self.start(lambda: run_sequence(s, str(words)), "button", s["name"])
+
+    def ui_autopilot(self, text):
+        self.start(lambda: autopilot(str(text)), "button", str(text)[:200])
+
+    def ui_new_world(self, name, mode):
+        self.start(lambda: minecraft(True, str(name), mode), "button", f"New {mode} world")
+
+    def ui_add_reminder(self, text):
+        return add_reminder(str(text)[:300])
+
+    def ui_cancel_reminder(self, due, label):
+        with reminders() as items:
+            items[:] = [i for i in items if (i["due"], i["label"]) != (due, label)]
+        self.waiting = [i for i in self.waiting if (i["due"], i["label"]) != (due, label)]
+
+    def ui_history(self, search=""):
+        return read_history(str(search))
+
+    def ui_delete_history(self, row):
+        remove_history(int(row))
+
+    def ui_clear_history(self):
+        remove_history()
+
+    def ui_play_clip(self, row):
+        with history_db() as db:
+            clip = db.execute("select clip from history where id=?", (int(row),)).fetchone()
+        path = CLIPS / Path(clip[0]).name if clip and clip[0] else None
+        if not path or not path.exists():
+            raise NoxError("That recording is gone")
+        self.player = subprocess.Popen(["afplay", str(path)])
+
+    def ui_settings(self, changes):
+        before, after = load_settings(), save_settings(changes)
+        if self.engine.proc and any(before[k] != after[k] for k in ("language", "save_audio")):
+            self.engine.off()                 # the listener reads these when it starts
+            self.engine.on()
+        return after
+
+    def ui_open_folder(self, which):
+        game = game_folder()
+        path = {"mods": game / "mods", "nox": BASE}[which]
+        path.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["open", str(path)])
+
+    def call(self, message):
+        """One JSON message from the page -> one JSON-ready reply."""
+        ask = json.loads(message)
+        try:
+            method = getattr(self, "ui_" + ask["method"])
+            return {"id": ask["id"], "result": method(*ask.get("args", []))}
+        except NoxError as e:
+            return {"id": ask["id"], "error": str(e)}
+        except Exception as e:
+            print(repr(e), file=sys.stderr, flush=True)
+            return {"id": ask["id"], "error": f"Something went wrong ({type(e).__name__})"}
+
+
+class Rain:
+    """The emergency stop: a dark sky and rain over every screen for two seconds. Clicks go through it."""
+    SECONDS = 2.2
+
+    def __init__(self):
+        import AppKit as A, Quartz
+        self.A, self.Q, self.panels, self.until = A, Quartz, [], 0
+
+    def start(self):
+        A, Q = self.A, self.Q
+        self.clear()
+        calm = A.NSWorkspace.sharedWorkspace().accessibilityDisplayShouldReduceMotion()
+        now = Q.CACurrentMediaTime()
+        for screen in A.NSScreen.screens():
+            frame = screen.frame()
+            wide, high = frame.size.width, frame.size.height
+            p = A.NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(frame, 128, 2, False)
+            p.setLevel_(24)
+            p.setOpaque_(False)
+            p.setHasShadow_(False)
+            p.setBackgroundColor_(A.NSColor.clearColor())
+            p.setIgnoresMouseEvents_(True)
+            p.setHidesOnDeactivate_(False)
+            p.setCollectionBehavior_(1 | 256)
+            view = p.contentView()
+            view.setWantsLayer_(True)
+            sky = view.layer()
+            sky.setBackgroundColor_(A.NSColor.colorWithRed_green_blue_alpha_(0.06, 0.09, 0.24, 0.45).CGColor())
+            blue = A.NSColor.colorWithRed_green_blue_alpha_(0.72, 0.86, 1, 0.75).CGColor()
+            for _ in range(0 if calm else int(wide / 11)):
+                near = random.random()                    # near drops are longer and faster
+                length = 14 + 26 * near
+                drop = Q.CALayer.layer()
+                drop.setFrame_(A.NSMakeRect(random.uniform(0, wide), high + 50, 1.2 + 1.3 * near, length))
+                drop.setCornerRadius_(1)
+                drop.setBackgroundColor_(blue)
+                drop.setOpacity_(0.35 + 0.6 * near)
+                fall = Q.CABasicAnimation.animationWithKeyPath_("position.y")
+                fall.setFromValue_(high + 50)
+                fall.setToValue_(-50)
+                fall.setDuration_(0.95 - 0.45 * near)
+                fall.setBeginTime_(now + random.uniform(0, 0.8))
+                fall.setRepeatCount_(20)
+                drop.addAnimation_forKey_(fall, "fall")
+                sky.addSublayer_(drop)
+            fade = Q.CAKeyframeAnimation.animationWithKeyPath_("opacity")
+            fade.setValues_([0, 1, 1, 0])
+            fade.setKeyTimes_([0, 0.1, 0.7, 1])
+            fade.setDuration_(self.SECONDS)
+            sky.setOpacity_(0)
+            sky.addAnimation_forKey_(fade, "fade")
+            p.orderFrontRegardless()
+            self.panels.append(p)
+        self.until = time.time() + self.SECONDS
+
+    def clear(self):
+        for p in self.panels:
+            p.orderOut_(None)
+        self.panels = []
+
+    def tick(self):
+        if self.panels and time.time() > self.until:
+            self.clear()
+
+
+class Overlay:
+    """While Nox works: a glow around every screen, and a moon that follows the cursor saying what it's doing."""
+    def __init__(self):
+        import AppKit as A, Quartz
+        self.A, self.Q, self.frames, self.tag, self.until, self.shown = A, Quartz, [], None, 0, False
+
+    def panel(self, rect):
+        A = self.A
+        p = A.NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(rect, 128, 2, False)
+        p.setLevel_(24)
+        p.setOpaque_(False)
+        p.setHasShadow_(False)
+        p.setBackgroundColor_(A.NSColor.clearColor())
+        p.setIgnoresMouseEvents_(True)
+        p.setHidesOnDeactivate_(False)
+        p.setCollectionBehavior_(1 | 256)
+        p.contentView().setWantsLayer_(True)
+        return p
+
+    def moon(self, alpha=1.0):
+        return self.A.NSColor.colorWithRed_green_blue_alpha_(0.965, 0.906, 0.706, alpha).CGColor()
+
+    def build(self):
+        A, Q = self.A, self.Q
+        for screen in A.NSScreen.screens():
+            p = self.panel(screen.frame())
+            layer = p.contentView().layer()
+            layer.setBorderWidth_(4)
+            layer.setCornerRadius_(12)
+            layer.setBorderColor_(self.moon(0.9))
+            layer.setShadowColor_(self.moon())
+            layer.setShadowRadius_(26)
+            layer.setShadowOpacity_(1)
+            layer.setShadowOffset_(A.NSMakeSize(0, 0))
+            if not A.NSWorkspace.sharedWorkspace().accessibilityDisplayShouldReduceMotion():
+                breathe = Q.CABasicAnimation.animationWithKeyPath_("opacity")
+                breathe.setFromValue_(1.0)
+                breathe.setToValue_(0.45)
+                breathe.setDuration_(0.9)
+                breathe.setAutoreverses_(True)
+                breathe.setRepeatCount_(1e9)
+                layer.addAnimation_forKey_(breathe, "breathe")
+            self.frames.append(p)
+        self.tag = self.panel(A.NSMakeRect(0, 0, 200, 32))
+        back = self.tag.contentView().layer()
+        back.setCornerRadius_(16)
+        back.setBackgroundColor_(A.NSColor.colorWithRed_green_blue_alpha_(0.086, 0.106, 0.25, 0.95).CGColor())
+        disc = Q.CALayer.layer()
+        disc.setFrame_(A.NSMakeRect(5, 5, 22, 22))
+        disc.setCornerRadius_(11)
+        disc.setBackgroundColor_(self.moon())
+        back.addSublayer_(disc)
+        self.label = A.NSTextField.labelWithString_("")
+        self.label.setFont_(A.NSFont.systemFontOfSize_weight_(13, 0.3))
+        self.label.setTextColor_(A.NSColor.whiteColor())
+        self.label.setLineBreakMode_(4)
+        self.tag.contentView().addSubview_(self.label)
+
+    def tick(self, text):
+        """text is what Nox is doing, or '' when idle. Stays up long enough to be seen."""
+        if text:
+            self.until = time.time() + 1.4
+            if not self.shown:
+                self.build()
+                self.shown = True
+            self.label.setStringValue_(text)
+            self.label.sizeToFit()
+            size = self.label.frame().size
+            w = min(size.width, 320)
+            self.label.setFrame_(self.A.NSMakeRect(34, (32 - size.height) / 2, w, size.height))
+            self.tag.setContentSize_(self.A.NSMakeSize(w + 48, 32))
+            self.follow()
+            for p in (*self.frames, self.tag):
+                p.orderFrontRegardless()
+        elif self.shown and time.time() > self.until:
+            for p in (*self.frames, self.tag):
+                p.orderOut_(None)
+            self.frames, self.tag, self.shown = [], None, False
+
+    def follow(self):
+        if self.tag:
+            at = self.A.NSEvent.mouseLocation()
+            self.tag.setFrameOrigin_(self.A.NSMakePoint(at.x + 16, at.y - 48))
+
+
+def make_shield(lock):
+    """Covers every screen while lock.on. Keys reach the lock even if the page can't load."""
+    import AppKit as A, objc, Quartz, WebKit
+    COVERING = 2 | 8 | 16 | 32 | 64 | 128 | 256   # no Dock, menu bar, app switching, force quit or log out
+
+    class NoxShieldWindow(A.NSWindow):
+        def canBecomeKeyWindow(self):
+            return True
+
+    class NoxPad(A.NSObject, protocols=[objc.protocolNamed("WKScriptMessageHandler")]):
+        def userContentController_didReceiveScriptMessage_(self, controller, message):
+            lock.press(str(message.body()))
+
+    class Shield:
+        def __init__(self):
+            self.windows, self.page, self.monitor, self.pad = [], None, None, NoxPad.alloc().init()
+
+        def cover(self):
+            app = A.NSApplication.sharedApplication()
+            for i, screen in enumerate(A.NSScreen.screens()):
+                w = NoxShieldWindow.alloc().initWithContentRect_styleMask_backing_defer_(screen.frame(), 0, 2, False)
+                w.setReleasedWhenClosed_(False)
+                w.setLevel_(Quartz.CGShieldingWindowLevel())
+                w.setCollectionBehavior_(1 | 16 | 256)
+                w.setBackgroundColor_(A.NSColor.colorWithRed_green_blue_alpha_(0.086, 0.106, 0.25, 1))
+                w.setFrame_display_(screen.frame(), True)
+                if i == 0:
+                    config = WebKit.WKWebViewConfiguration.alloc().init()
+                    config.userContentController().addScriptMessageHandler_name_(self.pad, "pad")
+                    self.page = WebKit.WKWebView.alloc().initWithFrame_configuration_(
+                        w.contentView().bounds(), config)
+                    self.page.loadHTMLString_baseURL_((BASE / "lock.html").read_text(), None)
+                    w.setContentView_(self.page)
+                w.orderFrontRegardless()
+                self.windows.append(w)
+            app.setActivationPolicy_(0)           # macOS only allows full covering for a normal app
+            app.activateIgnoringOtherApps_(True)
+            self.windows[0].makeKeyAndOrderFront_(None)
+            app.setPresentationOptions_(COVERING)
+            if not self.monitor:
+                self.monitor = A.NSEvent.addLocalMonitorForEventsMatchingMask_handler_(1 << 10, self.key)
+
+        def key(self, event):
+            if event.keyCode() == 51:
+                lock.press("back")
+            else:
+                for ch in str(event.charactersIgnoringModifiers() or "")[:1]:
+                    lock.press(ch)
+            return None                           # nothing else gets the key
+
+        def uncover(self):
+            app = A.NSApplication.sharedApplication()
+            app.setPresentationOptions_(0)
+            if self.monitor:
+                A.NSEvent.removeMonitor_(self.monitor)
+                self.monitor = None
+            if self.page:
+                self.page.configuration().userContentController().removeScriptMessageHandlerForName_("pad")
+            for w in self.windows:
+                w.orderOut_(None)
+            self.windows, self.page = [], None
+            app.setActivationPolicy_(1)
+
+        def tick(self):
+            try:
+                if lock.on:
+                    if len(self.windows) != len(A.NSScreen.screens()):
+                        if self.windows:
+                            self.uncover()        # a monitor was plugged in or out
+                        self.cover()
+                    app = A.NSApplication.sharedApplication()
+                    if not app.isActive():
+                        app.activateIgnoringOtherApps_(True)
+                        self.windows[0].makeKeyAndOrderFront_(None)
+                    self.page.evaluateJavaScript_completionHandler_(
+                        f"window.show&&show({json.dumps(lock.view())})", None)
+                elif self.windows:
+                    self.uncover()
+            except Exception as e:                # a bug here must never leave the Mac stuck
+                print(repr(e), file=sys.stderr, flush=True)
+                lock.on = False
+                self.uncover()
+
+    return Shield()
+
+
+class Remote:
+    """The page for an iPad or phone on the same Wi-Fi. Off until turned on.
+
+    A device pairs once with a code shown on the Mac, then keeps a random key in a cookie.
+    Only a scrambled copy of the key is stored here."""
+    PORT, FILE = 8737, BASE / "remotes.json"
+    ALLOWED = {"state", "toggle", "talk", "stop", "command", "sequences", "save_sequence", "delete_sequence",
+               "run_sequence", "autopilot", "new_world", "add_reminder", "cancel_reminder", "history",
+               "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
+               "open", "image", "save_image"}
+
+    def __init__(self, nox):
+        self.nox, self.server, self.lock = nox, None, threading.RLock()
+        self.code, self.code_until, self.tries = None, 0, 0
+
+    # ---- paired devices
+    def devices(self):
+        try:
+            return json.loads(self.FILE.read_text())
+        except (OSError, ValueError):
+            return []
+
+    def save(self, items):
+        write_json(self.FILE, items)
+        self.FILE.chmod(0o600)
+
+    def new_code(self):
+        with self.lock:
+            self.code, self.code_until, self.tries = f"{secrets.randbelow(10**8):08d}", time.time() + 300, 0
+            return self.code
+
+    def pair(self, code, name):
+        """The right code, once, gives a device its key. Five wrong tries cancel the code."""
+        with self.lock:
+            if not self.code or time.time() > self.code_until:
+                return None
+            if not hmac.compare_digest(self.code.encode(), str(code).encode()):
+                self.tries += 1
+                if self.tries >= 5:
+                    self.code = None
+                return None
+            self.code, key = None, secrets.token_urlsafe(32)
+            self.save([*self.devices(), {"id": secrets.token_hex(6), "name": name, "added": time.time(),
+                                         "key": hashlib.sha256(key.encode()).hexdigest()}][-10:])
+            return key
+
+    def known(self, key):
+        mine = hashlib.sha256(key.encode()).hexdigest()
+        return bool(key) and any(hmac.compare_digest(d["key"], mine) for d in self.devices())
+
+    def forget(self, device):
+        with self.lock:
+            self.save([d for d in self.devices() if d["id"] != device])
+
+    # ---- address
+    @staticmethod
+    def ip():
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            try:
+                s.connect(("192.0.2.1", 9))         # sends nothing; just picks the Wi-Fi address
+                return s.getsockname()[0]
+            except OSError:
+                return None
+
+    def addresses(self):
+        """The .local name first, because it stays the same when the router hands out a new number."""
+        found = []
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            name = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True,
+                                  timeout=3).stdout.strip()
+            if re.fullmatch(r"[A-Za-z0-9-]+", name):
+                found.append(f"http://{name.lower()}.local:{self.PORT}")
+        if ip := self.ip():
+            found.append(f"http://{ip}:{self.PORT}")
+        return found
+
+    # ---- server
+    def start(self):
+        with self.lock:
+            if not self.server:
+                try:
+                    self.server = RemoteServer(("0.0.0.0", self.PORT), RemotePage)
+                except OSError:
+                    raise NoxError("Something else is using the remote's port. Restart the Mac and try again")
+                self.server.remote = self
+                threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def stop(self):
+        with self.lock:
+            server, self.server, self.code = self.server, None, None
+        if server:
+            server.shutdown()
+            server.server_close()
+
+    def call(self, message):
+        ask = json.loads(message)
+        method, args = ask["method"], ask.get("args", [])
+        if method not in self.ALLOWED or (method == "settings" and set(args[0]) - {"heavy", "wallpaper", "motion"}):
+            return {"id": ask["id"], "error": "Do that one on the Mac"}
+        return self.nox.call(message)
+
+
+class RemoteServer(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+
+    def handle_error(self, request, client_address):
+        pass                                        # a phone dropping off Wi-Fi isn't news
+
+
+class RemotePage(http.server.BaseHTTPRequestHandler):
+    timeout = 10
+
+    def log_message(self, *args):
+        pass
+
+    def reply(self, status, body, kind="application/json", cookie=None):
+        body = body if isinstance(body, bytes) else body.encode()
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if cookie:
+            self.send_header("Set-Cookie", f"nox={cookie}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def welcome(self):
+        """Only devices on the home network, using the Mac's own address (not a website's trick name)."""
+        host = self.headers.get("Host", "").rsplit(":", 1)[0].lower()
+        try:
+            good = ipaddress.ip_address(host).is_private
+        except ValueError:
+            good = bool(re.fullmatch(r"[a-z0-9-]+\.local", host))
+        return good and ipaddress.ip_address(self.client_address[0]).is_private
+
+    def paired(self):
+        m = re.search(r"(?:^|;\s*)nox=([\w-]+)", self.headers.get("Cookie", ""))
+        return bool(m) and self.server.remote.known(m[1])
+
+    def do_GET(self):
+        if not self.welcome():
+            return self.reply(403, "Not allowed", "text/plain")
+        path = self.path.split("?")[0]
+        if path == "/icon.png":
+            return self.reply(200, (BASE / "icon.png").read_bytes(), "image/png")
+        if path != "/":
+            return self.reply(404, "Not found", "text/plain")
+        page = "ui.html" if self.paired() else "pair.html"
+        self.reply(200, (BASE / page).read_bytes(), "text/html; charset=utf-8")
+
+    def do_POST(self):
+        same_page = self.headers.get("Origin") == "http://" + self.headers.get("Host", "")
+        if not self.welcome() or not same_page or self.headers.get("Content-Type") != "application/json":
+            return self.reply(403, '{"error":"Not allowed"}')
+        try:
+            size = int(self.headers.get("Content-Length", ""))
+            if not 0 < size <= 1_500_000:
+                raise ValueError
+            body = self.rfile.read(size).decode()
+            if self.path == "/pair":
+                agent = self.headers.get("User-Agent", "")
+                name = next((n for n in ("iPad", "iPhone", "Android", "Windows", "Mac") if n in agent), "Device")
+                key = self.server.remote.pair(json.loads(body)["code"], name)
+                return self.reply(200, "{}", cookie=key) if key else self.reply(403, '{"error":"Wrong or old code"}')
+            if self.path != "/api":
+                return self.reply(404, "{}")
+            if not self.paired():
+                return self.reply(401, "{}")
+            answer = json.dumps(self.server.remote.call(body))
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+            return self.reply(400, '{"error":"Bad request"}')
+        self.reply(200, answer)
+
+
+def make_window(nox):
+    """The Nox window: ui.html in a native web view, talking only to Nox.call."""
+    import AppKit as A, objc, WebKit
+
+    class NoxBridge(A.NSObject, protocols=[objc.protocolNamed("WKScriptMessageHandler")]):
+        def userContentController_didReceiveScriptMessage_(self, controller, message):
+            text = str(message.body())
+            threading.Thread(target=lambda: win.replies.put(nox.call(text)), daemon=True).start()
+
+        def windowWillClose_(self, note):
+            win.view.configuration().userContentController().removeScriptMessageHandlerForName_("nox")
+            win.window.setContentView_(None)      # frees the page's memory
+            win.view = win.window = None
+
+    class Window:
+        def __init__(self):
+            self.window = self.view = None
+            self.replies, self.bridge = queue.Queue(), NoxBridge.alloc().init()
+
+        def show(self):
+            if self.window is None:
+                config = WebKit.WKWebViewConfiguration.alloc().init()
+                config.userContentController().addScriptMessageHandler_name_(self.bridge, "nox")
+                frame = A.NSMakeRect(0, 0, 1240, 820)
+                self.view = WebKit.WKWebView.alloc().initWithFrame_configuration_(frame, config)
+                self.window = A.NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+                    frame, 1 | 2 | 4 | 8, 2, False)        # titled, closable, minimizable, resizable
+                self.window.setReleasedWhenClosed_(False)
+                self.window.setTitle_("Nox")
+                self.window.setMinSize_(A.NSMakeSize(820, 560))
+                self.window.setAppearance_(A.NSAppearance.appearanceNamed_("NSAppearanceNameDarkAqua"))
+                self.window.setDelegate_(self.bridge)
+                self.window.setContentView_(self.view)
+                self.view.loadHTMLString_baseURL_((BASE / "ui.html").read_text(), None)
+                self.window.center()
+            A.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+            self.window.makeKeyAndOrderFront_(None)
+
+        def tick(self):
+            while not self.replies.empty():
+                reply = self.replies.get_nowait()
+                if self.view:
+                    self.view.evaluateJavaScript_completionHandler_(
+                        f"noxReply({json.dumps(reply)})", None)
+
+    # Without an Edit menu, copy and paste don't work in the window.
+    bar, holder = A.NSMenu.alloc().init(), A.NSMenuItem.alloc().init()
+    menu = A.NSMenu.alloc().initWithTitle_("Edit")
+    for title, action, key in (("Undo", "undo:", "z"), ("Cut", "cut:", "x"), ("Copy", "copy:", "c"),
+                               ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a"),
+                               ("Close", "performClose:", "w")):
+        menu.addItemWithTitle_action_keyEquivalent_(title, action, key)
+    holder.setSubmenu_(menu)
+    bar.addItem_(A.NSMenuItem.alloc().init())
+    bar.addItem_(holder)
+    A.NSApplication.sharedApplication().setMainMenu_(bar)
+    win = Window()
+    return win
+
+
+def main():
+    import rumps
+    from AppKit import NSApplication
+    guard = open(BASE / ".lock", "w")
+    try:
+        fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("Nox is already running. Look in the menu bar.")
+    NSApplication.sharedApplication().setActivationPolicy_(1)   # menu bar only, no Dock icon
+
+    nox, bubble = Nox(), Bubble()
+    window, overlay, shield = make_window(nox), Overlay(), make_shield(nox.lock_screen)
+    rain, asked = Rain(), [0]
+    app = rumps.App("Nox", title=ICONS["off"], quit_button=None)
+    toggle, talk = rumps.MenuItem("Turn Nox on"), rumps.MenuItem("Talk now")
+    ram, quit_item = rumps.MenuItem("RAM: 0 GB"), rumps.MenuItem("Quit")
+    app.menu = [rumps.MenuItem("Open Nox", callback=lambda _: window.show()), None, toggle, talk,
+                rumps.MenuItem("Stop everything", callback=lambda _: nox.stop(True)), None,
+                rumps.MenuItem("Privacy mode", callback=lambda _: lock_now()), None, ram, quit_item]
+    toggle.set_callback(lambda _: nox.ui_toggle())
+    talk.set_callback(lambda _: nox.ui_talk())
+    checked, was_locked = [0], [False]
+    glide = rumps.Timer(lambda _: overlay.follow(), 1 / 60)
+
+    def lock_now():
+        try:
+            nox.privacy()
+        except NoxError as e:
+            bubble.show(str(e), 4)
+            window.show()
+
+    def leave(_):
+        nox.stop()
+        nox.engine.off(wait=True)
+        rumps.quit_application()
+
+    def tick(_):
+        nox.pump()
+        locked = nox.lock_screen.on
+        shield.tick()
+        if was_locked[0] and not nox.lock_screen.on:
+            nox.unlocked()
+        was_locked[0] = nox.lock_screen.on
+        while not nox.bubbles.empty():
+            words = nox.bubbles.get_nowait()
+            if not locked:
+                bubble.show(*words)
+        if nox.rain:
+            nox.rain = False
+            if not locked and load_settings()["glow"]:
+                rain.start()
+        rain.tick()
+        if nox.remote_asked != asked[0]:
+            asked[0] = nox.remote_asked
+            window.show()
+        overlay.tick(nox.glow_text() if not locked and load_settings()["glow"] else "")
+        if overlay.shown and not glide.is_alive():
+            glide.start()
+        elif not overlay.shown and glide.is_alive():
+            glide.stop()
+        bubble.tick()
+        window.tick()
+        app.title = ICONS["busy" if nox.doing else nox.state]
+        toggle.title = "Turn Nox off" if nox.engine.wanted else "Turn Nox on"
+        ram.title = f"RAM: {nox.total_ram() / 1024 ** 3:.1f} GB"
+        if time.time() - checked[0] > 1:
+            checked[0] = time.time()
+            due, nox.waiting = take_due(time.time())
+            for item in due:
+                bubble.show("⏰ " + item["label"], 60)
+                add_history("reminder", item["label"], "Rang")
+                label = "Reminder" if locked else item["label"]
+                threading.Thread(target=ring, args=(label,), daemon=True).start()
+                if load_settings()["heavy"] and not locked:
+                    nox.voice.speak(item["label"])
+
+    quit_item.set_callback(leave)
+    threading.Thread(target=nox.watch, daemon=True).start()
+    threading.Thread(target=watch_keys, args=(nox.ui_talk, nox.stop), daemon=True).start()
+    if load_settings()["remote"]:
+        try:
+            nox.remote.start()
+        except NoxError as e:
+            nox.bubbles.put((str(e), 6))
+    timer = rumps.Timer(tick, 0.1)
+    timer.start()
+    nox.engine.on()
+    window.show()
+    app.run()
+
+
+if __name__ == "__main__":
+    if "--listen" in sys.argv:
+        listener()
+    elif "--try" in sys.argv:            # nox.py --try "open spotify": test without the mic
+        try:
+            print(handle(" ".join(sys.argv[sys.argv.index("--try") + 1:])))
+        except NoxError as e:
+            sys.exit(str(e))
+    else:
+        main()

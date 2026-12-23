@@ -1,0 +1,473 @@
+import datetime
+import http.client
+import json
+import os
+import re
+import sys
+import time
+from pathlib import Path
+
+import nbtlib
+import numpy as np
+import pytest
+from nbtlib import Byte, Compound, File, Int, Long, String
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+import nox
+
+APPS = {a: f"/Applications/{a}.app" for a in
+        ["Spotify", "Discord", "Google Chrome", "Blender", "Visual Studio Code", "Notes", "Calendar"]}
+BARITONE = "[CHAT] [Baritone] "
+
+
+@pytest.fixture(autouse=True)
+def sandbox(tmp_path, monkeypatch):
+    """Every test gets its own empty Nox folder and never touches the real computer."""
+    for name, file in dict(SEQUENCES="s.json", SETTINGS="set.json", REMINDERS="r.json", HISTORY="h.db",
+                           CLIPS="clips", DASHBOARD="d.json").items():
+        monkeypatch.setattr(nox, name, tmp_path / file)
+    monkeypatch.setattr(nox.PrivacyLock, "FILE", tmp_path / "lock.json")
+    monkeypatch.setattr(nox.Remote, "FILE", tmp_path / "remotes.json")
+    monkeypatch.setattr(nox.Remote, "PORT", 0)               # any free port
+    monkeypatch.setattr(nox, "BASE", tmp_path)
+    monkeypatch.setattr(nox, "IMAGES", tmp_path / "images")
+    monkeypatch.setattr(nox, "HOME", tmp_path)
+    monkeypatch.setattr(nox, "VANILLA", tmp_path / "mc")
+    monkeypatch.setattr(nox, "PRISM_APP", tmp_path / "none")
+    monkeypatch.setattr(nox, "installed_apps", lambda: APPS)
+    monkeypatch.setitem(nox.AUTOPILOT, "active", False)
+    nox.CACHE.clear()
+
+
+@pytest.fixture
+def opened(monkeypatch):
+    log = []
+    monkeypatch.setattr(nox, "run", lambda cmd: log.append(cmd[-1]))
+    return log
+
+
+def parsed(text):
+    return [(a["type"], a["target"]) for a in nox.quick_parse(text, APPS) or []]
+
+
+def finish(app):
+    end = time.time() + 5
+    while app.jobs and time.time() < end:
+        time.sleep(0.01)
+    time.sleep(0.05)
+    row = nox.read_history()["rows"][0]
+    return row["did"], bool(row["ok"])
+
+
+# ---------------------------------------------------------------- understanding
+@pytest.mark.parametrize("heard, command", [
+    ("Hey Nox, open Discord.", "open Discord."), ("hey knox open notes", "open notes"),
+    ("Oh yeah, Knox, study mode", "study mode"), ("Hey Nox.", ""),
+    ("what's up, open Discord", None), ("I love nox", None)])
+def test_wake_words(heard, command):
+    assert nox.after_wake(heard) == command
+
+
+@pytest.mark.parametrize("text, actions", [
+    ("can you open Discord and Spotify", [("open_app", "Discord"), ("open_app", "Spotify")]),
+    ("close blender then open vs code", [("close_app", "Blender"), ("open_app", "Visual Studio Code")]),
+    ("open YouTube", [("open_site", "YouTube")]),
+    ("open my science project file", [("open_file", "science project")]),
+    ("open Minecraft and make a new world called Sky Base", [("minecraft_new_world", "Sky Base")]),
+    ("lock my computer", [("privacy", "")]), ("stop heavy mode", [("heavy", "off")]),
+    ("skip this song", [("music", "next")]), ("save this as chill mode", [("save_mode", "chill")]),
+    ("open the thing I was working on", [])])
+def test_commands(text, actions):
+    assert parsed(text) == actions
+
+
+@pytest.mark.parametrize("text, due, label", [
+    ("remind me in an hour and a half to eat and drink water", "15:49", "Eat and drink water"),
+    ("set a ten-minute timer", "14:29", "Timer"), ("remind me at 5 to get ready", "17:00", "Get ready"),
+    ("remind me at noon", "12:00", "Reminder"), ("set an alarm for 7 am", "07:00", "Alarm")])
+def test_reminder_times(text, due, label):
+    when, what = nox.parse_reminder(text, datetime.datetime(2026, 12, 22, 14, 19))
+    assert (datetime.datetime.fromtimestamp(when).strftime("%H:%M"), what) == (due, label)
+
+
+def test_reminder_needs_a_time():
+    with pytest.raises(nox.NoxError):
+        nox.parse_reminder("remind me to eat")
+
+
+@pytest.mark.parametrize("text, command", [
+    ("mine twenty five iron ore", "#mine 25 iron_ore deepslate_iron_ore"),
+    ("go to 100 64 minus 200", "#goto 100 64 -200"), ("go home", "#home"),
+    ("follow Steve_12", "#follow player Steve_12"), ("get some music", None), ("#mine a\nhello", None)])
+def test_autopilot_words(text, command):
+    assert nox.autopilot_command(text) == command
+
+
+# ---------------------------------------------------------------- sequences, jobs and stop
+def test_sequence_runs_and_fills_in_words(opened):
+    app = nox.Nox()
+    app.ui_command("find a mod for better end")
+    assert finish(app) == ("Search Modrinth", True)
+    assert opened == ["https://modrinth.com/mods?q=better+end"]
+
+
+def test_stop_cancels_a_running_sequence(opened):
+    app = nox.Nox()
+    app.ui_save_sequence({"name": "Slow", "phrase": "go slow", "steps": [
+        {"type": "wait", "value": "30"}, {"type": "open_app", "value": "Notes"}]})
+    app.ui_command("go slow")
+    time.sleep(0.2)
+    app.stop()
+    assert finish(app) == ("Stopped", False)
+    assert opened == []
+
+
+def test_sequence_cannot_loop_forever(opened):
+    app = nox.Nox()
+    app.ui_save_sequence({"name": "Loop", "phrase": "loop it", "steps": [{"type": "command", "value": "loop it"}]})
+    app.ui_command("loop it")
+    assert finish(app)[1] is False
+
+
+@pytest.mark.parametrize("bad", [
+    {"name": "x", "phrase": "study mode", "steps": [{"type": "wait", "value": "1"}]},
+    {"name": "x", "phrase": "{text}", "steps": [{"type": "wait", "value": "1"}]},
+    {"name": "x", "phrase": "y", "steps": [{"type": "shell", "value": "rm"}]}])
+def test_bad_sequences_are_refused(bad):
+    with pytest.raises(nox.NoxError):
+        nox.store_sequence(bad)
+
+
+def test_heavy_mode_is_needed_for_questions(monkeypatch):
+    monkeypatch.setattr(nox, "post", lambda *a, **k: {"message": {"content": "**Because** of\n light."}})
+    with pytest.raises(nox.NoxError):
+        nox.handle("why is the sky blue?")
+    nox.save_settings({"heavy": True})
+    assert nox.handle("why is the sky blue?") == "Because of light."
+
+
+# ---------------------------------------------------------------- minecraft
+@pytest.mark.parametrize("new_format", [False, True])       # the seed moved in Minecraft 26.1
+def test_new_world_gets_a_new_seed(tmp_path, new_format):
+    src = tmp_path / nox.TEMPLATE_WORLD
+    (src / "region").mkdir(parents=True)
+    (src / "data/minecraft").mkdir(parents=True)
+    (src / "region/r.0.0.mca").write_text("old terrain")
+    data = {"LevelName": String("x"), "GameType": Int(0), "initialized": Byte(1), "Player": Compound({})}
+    gen = "data/minecraft/world_gen_settings.dat"
+    if new_format:
+        File({"data": Compound({"seed": Long(5)})}, gzipped=True).save(src / gen)
+    else:
+        data["WorldGenSettings"] = Compound({"seed": Long(5)})
+    File({"Data": Compound(data)}, gzipped=True).save(src / "level.dat")
+
+    assert nox.create_world(tmp_path, "../Sky", "creative") == "Sky"
+    assert nox.create_world(tmp_path, "Sky") == "Sky 2"
+    level = nbtlib.load(tmp_path / "Sky/level.dat")["Data"]
+    seed = nbtlib.load(tmp_path / "Sky" / gen)["data"]["seed"] if new_format else level["WorldGenSettings"]["seed"]
+    assert seed != 5 and level["GameType"] == 1 and "Player" not in level
+    assert not (tmp_path / "Sky/region").exists()
+
+
+@pytest.fixture
+def game(tmp_path, monkeypatch):
+    """A pretend Minecraft whose Baritone answers in the log. game.sent is what was typed."""
+    folder = tmp_path / "mc"
+    (folder / "mods").mkdir(parents=True)
+    (folder / "logs").mkdir()
+    log = folder / "logs/latest.log"
+    log.write_text("Starting integrated minecraft server\n")
+
+    class Keys:
+        ESCAPE, sent, misses = 53, [], 0
+
+        def __init__(self, pid):
+            pass
+
+        def chat(self, line):
+            Keys.sent.append(line)
+            if Keys.misses:
+                Keys.misses -= 1
+                return
+            with log.open("a") as f:
+                f.write(BARITONE + "> " + line[1:] + "\n" + (BARITONE + "ok canceled\n" if line == "#stop" else ""))
+
+        def key(self, code, text=None):
+            Keys.sent.append("escape")
+
+    monkeypatch.setattr(nox, "Keyboard", Keys)
+    monkeypatch.setattr(nox, "minecraft_pid", lambda: 7)
+    Keys.folder, Keys.log = folder, log
+    return Keys
+
+
+def install_baritone(game):
+    (game.folder / "mods/baritone-standalone-fabric-1.20.0.jar").write_text("")
+
+
+def test_autopilot_never_types_without_the_mod(game):
+    with pytest.raises(nox.NoxError):               # it would show up in public chat
+        nox.autopilot("mine diamonds")
+    assert game.sent == []
+
+
+def test_autopilot_retries_when_a_menu_was_open(game):
+    install_baritone(game)
+    game.misses = 1
+    nox.autopilot("farm")
+    assert game.sent == ["#farm", "escape", "#farm"]
+
+
+def test_autopilot_is_locked_on_servers_until_allowed(game):
+    install_baritone(game)
+    game.log.write_text("Connecting to play.example.net, 25565\n")
+    with pytest.raises(nox.NoxError):
+        nox.autopilot("farm")
+    nox.save_settings({"servers": "play.example.net:25565"})
+    nox.autopilot("farm")
+    assert game.sent == ["#farm"]
+
+
+# ---------------------------------------------------------------- privacy mode
+def press(lock, keys, now):
+    for k in keys:
+        lock.press(k, now)
+
+
+def test_privacy_code():
+    lock = nox.PrivacyLock()
+    with pytest.raises(nox.NoxError):
+        lock.lock()
+    lock.set_code("2468", "")
+    with pytest.raises(nox.NoxError):
+        lock.set_code("1111", "0000")
+    assert "2468" not in lock.FILE.read_text()
+    lock.lock()
+    for _ in range(5):
+        press(lock, "0000", 1000)
+    press(lock, "2468", 1010)
+    assert lock.on                                   # five wrong tries: wait 30 seconds
+    press(lock, "2468", 1031)
+    assert not lock.on
+
+
+def test_nothing_runs_while_locked(opened):
+    app = nox.Nox()
+    app.lock_screen.set_code("2468", "")
+    app.privacy()
+    app.ui_command("open Notes")
+    assert not app.jobs and opened == [] and nox.read_history()["total"] == 0
+
+
+# ---------------------------------------------------------------- small parts
+def test_double_escape_and_double_tap():
+    escape = nox.DoublePress()
+    assert [t for t, down in [(0, 1), (.1, 0), (.2, 1), (.3, 0), (2, 1), (2.3, 1), (2.6, 0), (2.7, 1)]
+            if escape.feed(t, down)] == [.2]
+    option, taps = 0x80000, nox.TapDetector(0x80000)
+    assert [t for t, flags, keys in [(9, option, 0), (9.1, 0, 0), (9.2, option, 0), (9.3, 0, 0)]
+            if taps.feed(t, flags, keys)] == [9.3]
+    accents = nox.TapDetector(option)                # Option+E for é must not start listening
+    assert not any(accents.feed(t, f, k) for t, f, k in
+                   [(9, option, 0), (9.05, option, 1), (9.1, 0, 1), (9.2, option, 1), (9.25, option, 2), (9.3, 0, 2)])
+
+
+def test_phrases_are_cut_at_pauses():
+    rng, cutter = np.random.default_rng(0), nox.Segmenter()
+    sound = np.concatenate([rng.normal(0, level, n) for level, n in
+                            [(.002, 32000), (.08, 24000), (.002, 32000), (.08, 16000), (.002, 32000)]]).astype("f4")
+    assert sum(cutter.feed(sound[i:i + 480]) is not None for i in range(0, len(sound) - 480, 480)) == 2
+
+
+def test_storage_limit_deletes_oldest_recordings_first(tmp_path):
+    nox.CLIPS.mkdir()
+    for i in (1, 2, 3):
+        (nox.CLIPS / f"{i}.wav").write_bytes(b"x" * 1_000_000)
+        nox.add_history("voice", "hi", "ok", True, f"{i}.wav", i)
+    nox.tidy_storage(nox.folder_size(tmp_path) - 1_500_000, 0)
+    assert [p.name for p in nox.CLIPS.iterdir()] == ["3.wav"]
+
+
+def test_settings_and_dashboard_reject_junk():
+    s = nox.save_settings({"max_ram": 99, "hotkey": "x", "evil": 1})
+    assert s["max_ram"] == 16 and s["hotkey"] == "option" and "evil" not in s
+    kept = nox.store_dashboard([{"id": "a", "type": "clock", "size": "zz"}, {"id": "b", "type": "evil", "size": "s"}])
+    assert [(w["type"], w["size"]) for w in kept] == [("clock", "s")]
+
+
+def test_window_errors_come_back_as_text():
+    reply = nox.Nox().call(json.dumps({"id": 1, "method": "privacy", "args": []}))
+    assert reply == {"id": 1, "error": "Set a privacy code in Settings first"}
+
+
+@pytest.mark.parametrize("text, answer", [
+    ("what's 12 times 8?", "96"), ("what is 15% of 80", "12"), ("1/0", "You can't divide by zero"),
+    ("what is 1,200 x 3", "3,600"), ("2**99999", None), ("what is minecraft", None)])
+def test_math(text, answer):
+    assert nox.quick_answer(text) == answer
+
+
+def test_notes_are_added_to_the_widget():
+    nox.handle("make a note to buy filament")
+    nox.handle("note: call Sam")
+    assert nox.quick_answer("read my note") == "Buy filament\nCall Sam"
+
+
+def test_double_escape_only_rains_when_something_stops():
+    app = nox.Nox()
+    app.stop()
+    assert not app.rain
+    app.ui_stop()                                    # the button always does
+    assert app.rain
+
+
+# ---------------------------------------------------------------- iPad and phone remote
+@pytest.fixture
+def remote(tmp_path):
+    for page in ("ui.html", "pair.html"):
+        (tmp_path / page).write_text(page)
+    app = nox.Nox()
+    app.remote.start()
+    port = app.remote.server.server_address[1]
+
+    def ask(path, body=None, cookie="", **headers):
+        host = headers.pop("Host", f"127.0.0.1:{port}")
+        c = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        send = {"Host": host, "Cookie": cookie}
+        if body is not None:
+            send.update({"Origin": f"http://{host}", "Content-Type": "application/json"})
+        c.request("GET" if body is None else "POST", path, None if body is None else json.dumps(body),
+                  {**send, **{k.replace("_", "-"): v for k, v in headers.items()}})
+        r = c.getresponse()
+        return r.status, r.read().decode(), (r.getheader("Set-Cookie") or "").split(";")[0]
+
+    app.ask = ask
+    yield app
+    app.remote.stop()
+
+
+def call(method, *args):
+    return {"id": 1, "method": method, "args": list(args)}
+
+
+def test_remote_needs_pairing(remote):
+    assert remote.ask("/")[1] == "pair.html"
+    assert remote.ask("/api", call("state"))[0] == 401
+    assert remote.ask("/api", call("state"), cookie="nox=guess")[0] == 401
+    status, _, cookie = remote.ask("/pair", {"code": remote.remote.new_code()})
+    assert status == 200
+    assert remote.ask("/", cookie=cookie)[1] == "ui.html"
+    assert json.loads(remote.ask("/api", call("state"), cookie=cookie)[1])["result"]["state"] == "off"
+    assert cookie.split("=")[1] not in remote.remote.FILE.read_text()
+    remote.ui_remote_forget(remote.ui_remote()["devices"][0]["id"])
+    assert remote.ask("/api", call("state"), cookie=cookie)[0] == 401
+
+
+def test_remote_code_works_once_and_dies_after_five_guesses(remote):
+    code = remote.remote.new_code()
+    assert remote.ask("/pair", {"code": code})[0] == 200
+    assert remote.ask("/pair", {"code": code})[0] == 403
+    code = remote.remote.new_code()
+    for _ in range(5):
+        remote.ask("/pair", {"code": "x"})
+    assert remote.ask("/pair", {"code": code})[0] == 403
+    code = remote.remote.new_code()
+    remote.remote.code_until = 0
+    assert remote.ask("/pair", {"code": code})[0] == 403
+
+
+def test_remote_refuses_other_websites_and_owner_only_actions(remote):
+    cookie = remote.ask("/pair", {"code": remote.remote.new_code()})[2]
+    assert remote.ask("/api", call("stop"), cookie, Origin="http://evil.example")[0] == 403
+    assert remote.ask("/", None, cookie, Host="evil.example:80")[0] == 403
+    for ask in (call("set_code", "1111"), call("remote_pair"), call("remote_forget", "x"), call("open_folder", "nox"),
+                call("settings", {"servers": "x"}), call("__class__")):
+        assert "error" in json.loads(remote.ask("/api", ask, cookie)[1])
+    remote.ask("/api", call("settings", {"heavy": True}), cookie)
+    assert nox.load_settings()["heavy"]
+    assert remote.ask("/api", ["junk"], cookie)[0] == 400
+    assert remote.ask("/../nox.py", None, cookie)[0] == 404
+
+
+def test_remote_cannot_get_past_privacy_mode(remote, opened):
+    cookie = remote.ask("/pair", {"code": remote.remote.new_code()})[2]
+    remote.lock_screen.set_code("2468", "")
+    remote.ask("/api", call("privacy"), cookie)
+    remote.ask("/api", call("command", "open Notes"), cookie)
+    assert remote.lock_screen.on and not remote.jobs and opened == []
+
+
+# ---------------------------------------------------------------- widgets, pictures and wallpaper
+JPEG = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+
+
+def test_every_widget_is_in_both_the_page_and_the_engine():
+    page = (Path(nox.__file__).parent / "ui.html").read_text()
+    assert set(re.findall(r'^ (\w+):\["', page, re.M)) == set(nox.WIDGETS)
+
+
+def test_adding_widgets_and_changing_wallpaper_by_voice():
+    assert nox.handle("add a chess.com widget") == "Added the chess widget"
+    assert nox.load_dashboard()[-1]["type"] == "chess"
+    nox.handle("change the wallpaper to ocean")
+    assert nox.load_settings()["wallpaper"] == "ocean"
+    with pytest.raises(nox.NoxError):
+        nox.handle("add a spaceship widget")
+
+
+def test_pictures(tmp_path):
+    name = nox.save_image(JPEG)
+    assert nox.load_image(name) == JPEG
+    assert nox.save_image(JPEG, name) == name
+    for bad in ("data:text/html;base64,PGI+", "data:image/jpeg;base64,PGI+", "hello"):
+        with pytest.raises(nox.NoxError):
+            nox.save_image(bad)
+    for bad in ("../settings", "/etc/passwd", ""):
+        with pytest.raises(nox.NoxError):
+            nox.load_image(bad)
+        if bad:
+            with pytest.raises(nox.NoxError):
+                nox.save_image(JPEG, bad)
+
+
+def test_unused_pictures_are_cleaned_up():
+    old, used = nox.save_image(JPEG), nox.save_image(JPEG)
+    for name in (old, used):
+        os.utime(nox.image_file(name), (1, 1))
+    nox.store_dashboard([{"id": "a", "type": "photo", "size": "l", "config": {"photo": used}}])
+    assert [p.stem for p in nox.IMAGES.iterdir()] == [used]
+
+
+def test_chess_data(monkeypatch):
+    def fake(url):
+        if url.endswith("/puzzle"):
+            return {"title": "Mate", "fen": "8/8/8/8/8/8/8/8 w - - 0 1", "url": "javascript:alert(1)"}
+        return {"chess_rapid": {"last": {"rating": 1200}}, "tactics": {"highest": {"rating": 1800}}}
+    monkeypatch.setattr(nox, "get_json", fake)
+    assert nox.chess_stats("player")["ratings"] == {"rapid": 1200, "puzzles": 1800}
+    assert "error" in nox.chess_stats("../x")
+    assert nox.chess_puzzle()["url"].startswith("https://www.chess.com/")
+
+
+def test_widgets_can_only_open_safe_things(opened):
+    app = nox.Nox()
+    app.ui_open("open_site", "chess.com")
+    assert finish(app)[1] and opened == ["https://chess.com"]
+    with pytest.raises(nox.NoxError):
+        app.ui_open("autopilot", "farm")
+    app.ui_open("open_site", "file:///etc/passwd")
+    assert not finish(app)[1]
+
+
+def test_quick_jobs_still_glow(opened):
+    app = nox.Nox()
+    app.ui_command("open Notes")
+    finish(app)
+    assert app.glow_text() == "Opening Notes"       # already finished, still worth showing
+    app.glow = (app.glow[0], time.time() - 1)
+    assert app.glow_text() == ""
+
+
+def test_version_is_in_the_changelog():
+    log = (Path(nox.__file__).parent / "CHANGELOG.md").read_text()
+    assert f"## {nox.VERSION}" in log
