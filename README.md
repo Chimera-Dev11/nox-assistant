@@ -45,6 +45,8 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 | "My Roblox password is…" | A panel slides down so you can type it. What you said isn't kept |
 | Click a password box | Slides down: "Want your Roblox password?" Only on the real site, and it warns you about copies. Turn it on in Passwords |
 | "Copy my Roblox password" | Copies it from the locked Passwords tab, never says it, and clears it after 30 seconds |
+| "Let's do my homework" | School mode: opens Schoology, shows what's due, and helps when you're stuck. You do the work |
+| "Convert 5 feet to centimeters", "spell necessary" | Answers right away |
 | "Volume 30", "dark mode", "take a screenshot" | Controls the Mac |
 | "Hey Nox, open YouTube on Chrome" | Does it, and uses Chrome for YouTube from then on |
 | "No, I meant open YouTube on Chrome" | Fixes a mistake and learns it, so next time it's right and instant |

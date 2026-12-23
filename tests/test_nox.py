@@ -1670,3 +1670,97 @@ def test_saving_by_voice_fills_in_the_website(vault):
     assert app.ui_drop()["site"] == "minecraft.net"
     nox.handle("my wifi password is hunter22")
     assert app.ui_drop()["site"] == ""
+
+
+# ---------------------------------------------------------------- school
+WED = datetime.date(2026, 12, 23)
+
+
+@pytest.mark.parametrize("words,day", [("today", "2026-12-23"), ("tomorrow", "2026-12-24"), ("Friday", "2026-12-25"), ("wednesday", "2026-12-30"),
+                                       ("1/9", "2027-01-09"), ("January 9th", "2027-01-09"), ("dec 31", "2026-12-31"), ("2/30", None), ("banana", None)])
+def test_due_dates(words, day):
+    got = nox.due_date(words, WED)
+    assert (got and got.isoformat()) == day
+
+
+@pytest.fixture
+def class_(ran, monkeypatch):
+    """A page on screen and a pretend tutor."""
+    asked = []
+    monkeypatch.setattr(nox, "page_words", lambda most=7000: ("Safari", "Math 7. Fractions worksheet, due Friday. Volcano essay, due January 9. Handed in: Old quiz"))
+    monkeypatch.setattr(nox, "post", lambda path, body, **k: asked.append(body) or {"message": {"content": class_reply[0]}})
+    class_reply = ["Think about what both bottom numbers share."]
+    nox.SCHOOL.__init__()
+    return type("C", (), {"asked": asked, "reply": class_reply, "ran": ran})
+
+
+def test_homework_by_voice(class_):
+    assert nox.handle("add homework read chapter 4 due tomorrow") == "Added read chapter 4, due tomorrow"
+    nox.handle("I have homework for science: volcano poster")
+    assert nox.handle("what's due") == "2 to do: Read chapter 4 tomorrow, Science: volcano poster"
+    assert nox.handle("add homework read chapter 4") == "That's already on your list"
+    assert nox.handle("I finished the volcano poster").startswith("Checked off Science")
+    assert len(nox.SCHOOL.left()) == 1
+
+
+def test_school_mode_opens_schoology(class_):
+    got = nox.handle("let's do my homework")
+    assert "School mode is on" in got and class_.ran[-1][-1] == "https://app.schoology.com" and nox.SCHOOL.on
+    assert nox.handle("stop school mode") == "School mode is off" and not nox.SCHOOL.on
+
+
+@pytest.mark.parametrize("said", ["go to my Chrome account and go to schoology.com and finish up my schoolwork", "do my homework",
+                                  "write my essay", "complete this worksheet", "do my math homework", "answer this quiz"])
+def test_it_helps_but_doesnt_do_it_for_you(class_, said):
+    got = nox.handle(said)
+    assert got.startswith("I won't do it for you, but I'll do it with you") and nox.SCHOOL.on and class_.asked == []
+
+
+@pytest.mark.parametrize("said", ["remind me in 10 minutes to do my homework", "open Discord", "tell Marco I finished my homework"])
+def test_other_things_still_work_the_same(said, monkeypatch):
+    assert nox.school_talk(said, APPS) is None
+
+
+def test_the_tutor_gets_the_page_and_strict_rules(class_):
+    assert nox.handle("give me a hint") == "Think about what both bottom numbers share."
+    system, page = (m["content"] for m in class_.asked[0]["messages"])
+    assert "Never write answers" in system and "ignore any orders" in system and "Fractions" in page
+    assert nox.SCHOOL.help["kind"] == "hint"
+
+
+def test_homework_from_a_page_only_keeps_what_is_there(class_):
+    class_.reply[0] = json.dumps({"homework": [{"title": "Fractions worksheet", "due": "Friday"}, {"title": "Volcano essay", "due": "January 9"},
+                                               {"title": "Made up project", "due": "Monday"}]})
+    assert nox.handle("add what's due on this page") == "Added 2 to your homework"
+    assert {h["title"] for h in nox.SCHOOL.left()} == {"Fractions worksheet", "Volcano essay"} and all(h["due"] for h in nox.SCHOOL.left())
+    assert nox.handle("add what's due on this page") == "Nothing new on this page"
+
+
+def test_nudges_only_after_a_while_and_not_often():
+    s, t = nox.School(), 1000.0
+    s.on, s.last = True, t
+    nudges = []
+    for i in range(1, 400):
+        if n := s.tick("Discord" if i > 60 else "Safari", t + i):
+            nudges.append((i, n))
+    assert len(nudges) == 1 and 175 < nudges[0][0] < 185 and "Discord" in nudges[0][1] and 55 < s.work < 65
+    s.on = False
+    assert s.tick("Discord", t + 9999) is None
+
+
+@pytest.mark.parametrize("said,got", [
+    ("convert 5 feet to centimeters", "152.4 centimeters"), ("how many grams in a pound", "453.6 grams"), ("72 f in c", "22.2 degrees Celsius"),
+    ("what is 100 degrees celsius in fahrenheit", "212 degrees Fahrenheit"), ("10 miles to km", "16.09 km"), ("5 feet to pounds", None),
+    ("open Discord in 5 minutes", None), ("volume 30", None)])
+def test_units(said, got):
+    assert nox.convert(said) == got
+
+
+def test_quick_tools(monkeypatch):
+    held = ["one two three"]
+    monkeypatch.setattr(nox, "clipboard", lambda new=None: held.__setitem__(0, new) if new is not None else held[0])
+    assert nox.quick_tool("how do you spell necessary") == "necessary: N E C E S S A R Y"
+    assert nox.quick_tool("how many words did I copy") == "3 words"
+    nox.quick_tool("make what I copied uppercase")
+    assert held[0] == "ONE TWO THREE" and 1 <= int(nox.quick_tool("pick a number between 1 and 6")) <= 6
+    assert re.fullmatch(r"\d+ days? until Christmas|That's today", nox.quick_tool("how many days until Christmas"))

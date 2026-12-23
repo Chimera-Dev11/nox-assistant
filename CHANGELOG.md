@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.16.0
+
+**New**
+- A new home screen: a big clock, your day in one line, and quick buttons you choose in Customize. Widgets press down like real keys
+- School mode: opens Schoology, keeps your homework list, and nudges you if you drift into a game. It only looks at which app is in front, and forgets it after
+- Stuck? "Give me a hint", "explain this", "where do I start", "quiz me" and "check my work" read the page you're on. Nox helps you think and won't write it for you
+- "Add what's due on this page" reads your assignments from Schoology or Classroom
+- "Add homework math page 12 due Friday", "what's due", "I finished math"
+- Quick tools with no AI: convert units, spell a word, days until, random number, count or change what you copied
+- Two more widgets: Homework and Unit converter
+
 ## 0.15.0
 
 **New**
