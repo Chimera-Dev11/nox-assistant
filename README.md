@@ -28,6 +28,8 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Read this to me", "explain this simply" | Reads your screen out loud, and nothing leaves your Mac |
 | "Mine 20 iron" | Plays Minecraft for you |
 | "Who invented the telephone?" | Looks it up and tells you the short answer |
+| "Make a TikTok mode" | Opens it at your usual volume and brightness from then on |
+| "Learn my routines" | He guesses your next move and offers modes. Off until you say so |
 | "Rainfall" | Rain puts the fire out, and he turns off |
 | "Put the moon on my desktop" | A widget you click to turn him on or off |
 | "Daylight" | Full brightness, and Night Shift off |

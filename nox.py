@@ -4,7 +4,7 @@ This process: menu bar, window, and everything Nox does.
 Listener process: microphone + speech model. Ollama: language model.
 Turning Nox off kills the listener and unloads the language model, so the RAM really comes back.
 """
-import ast, base64, collections, concurrent.futures, contextlib, copy, datetime, difflib, fcntl, functools, hashlib, hmac, json, os, queue
+import ast, base64, collections, concurrent.futures, contextlib, copy, datetime, difflib, fcntl, functools, hashlib, hmac, json, math, os, queue
 import http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
 import sqlite3, subprocess, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request, wave
 from pathlib import Path
@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.32.0"
+VERSION = "0.33.0"
 
 
 class NoxError(Exception):
@@ -61,7 +61,7 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
@@ -3211,7 +3211,7 @@ def every_command():
             "Timers": ["set a pizza timer for 10 minutes", "how much time is left"],
             "Save a video": ["save this video to my usb", "save this video to my mac"],
             "About you": ["what do you know about me", "my hobbies are chess and music"],
-            "Your screen": ["read this to me", "read my screen", "read it out loud", "rainfall", "put the moon on my desktop", "daylight", "turn off night shift", "make it rain", "stop the rain", "show numbers", "hands free mode", "hands free off"],
+            "Your screen": ["read this to me", "read my screen", "read it out loud", "rainfall", "learn my routines", "put the moon on my desktop", "daylight", "turn off night shift", "make it rain", "stop the rain", "show numbers", "hands free mode", "hands free off"],
             "Windows and later": ["put spotify and notes side by side", "put them all on one screen", "hide it on the dock", "minimize spotify",
                                   "in 2 minutes open spotify", "at 5 pm turn on dark mode", "cancel my plans"],
             "Bible": ["read me the verse", "give me another verse", "add the bible verse widget"],
@@ -7201,7 +7201,7 @@ def try_twice(action, apps):
 
 def talk(text):
     """Everything Nox can answer without opening or running anything through the parser. None if it isn't one of those."""
-    return (secret_talk(text) or rain_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
+    return (secret_talk(text) or routine_talk(text) or rain_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
             or see_talk(text) or HANDS.talk(text) or video_talk(text) or about_talk(text) or verse_talk(text) or widget_talk(text) or school_talk(text, installed_apps()) or quick_tool(text)
             or just_knows(text) or password_talk(text) or knowledge_talk(text) or meme_talk(text) or news_talk(text) or quick_answer(text)
             or (KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None))
@@ -7504,6 +7504,220 @@ def listener():
                 continue
             armed[0] = 0
             say(state="on", heard=command, lang=spoke[0], ts=began, clip=keep_clip(phrase))
+
+
+# ---- your next move: ideas on Home, learned from you
+class Routines:
+    """Guesses what you want next, and offers to turn a routine into a mode.
+    The guesses come from what you already told Nox. Only with "Learn my routines" on, it also writes down which app you stayed in,
+    the hour, the volume and the brightness, in routines.json on this Mac. Never websites, window titles or what you type.
+    A site counts only when you asked Nox to open it. Turning it off deletes the file."""
+    STAY, EVERY, ENOUGH, KEEP = 120, 1200, 3, 60             # seconds before it counts, seconds until it counts again, times, how many are kept
+    SKIP = {"Finder", "Nox", "Python", "python3.12", "loginwindow", "Dock", "ScreenSaverEngine"}
+    BORING = re.compile(r"(?:yes|yeah|no|nope|ok|okay|stop|cancel|never ?mind|thanks?|thank you|hi|hello|undo|done)\b.*|.*\b(?:tell|message|text|email|send|say to|password|delete|remind|timer|alarm|remember|note)\b.*|rainfall|.*\bmode for .*|make .*", re.I)
+    STARTERS = {"morning": ["what's the weather", "read me the verse", "what's on my list"], "afternoon": ["set a 10 minute timer", "tell me a joke", "volume 40"],
+                "evening": ["volume 30", "dark mode", "tell me a fun fact"], "night": ["volume 20", "brightness 30", "what's the weather tomorrow"]}
+
+    def __init__(self):
+        self.app, self.since, self.counted, self.asked_for = "", 0, 0, None
+
+    # what's written down
+    def load(self):
+        try:
+            d = json.loads((BASE / "routines.json").read_text())
+        except (OSError, ValueError):
+            d = {}
+        return {"stays": [], "no": [], **(d if isinstance(d, dict) else {})}
+
+    def save(self, d):
+        write_json(BASE / "routines.json", d)
+        (BASE / "routines.json").chmod(0o600)
+
+    def forget(self, name=None):
+        with FILE_LOCK:
+            if name:
+                d = self.load()
+                self.save({**d, "stays": [s for s in d["stays"] if s[0] != name]})
+                return
+            (BASE / "routines.json").unlink(missing_ok=True)
+        self.asked_for = None
+
+    def noticed(self):
+        """For the Memory page, so you can see all of it and forget any of it."""
+        by = collections.Counter(s[0] for s in self.load()["stays"])
+        out = []
+        for name, n in by.most_common(20):
+            loud = middle([s[2] for s in self.load()["stays"] if s[0] == name])
+            out.append({"key": "routine:" + name, "text": f"You stay in {name}" + (f", with the volume around {loud}" if loud else ""), "times": n})
+        return out
+
+    def opened(self, did, now=None):
+        """Nox just opened something. If it's a website, that's the name the time in the browser goes under."""
+        names = re.findall(r"\bOpened ([^,.]{2,30})", str(did))
+        if names and load_settings()["learn"]:
+            self.asked_for = [names[-1], now or time.time(), None]
+
+    def see(self, app, now, levels):
+        """Called every few seconds with the app in front. levels() -> (volume, brightness), only asked for when it counts."""
+        if not load_settings()["learn"] or not app or app in HANDS_OFF or app in self.SKIP:
+            self.app = ""
+            return
+        if app != self.app:
+            self.app, self.since, self.counted = app, now, 0
+        name = app
+        if app in BROWSERS:
+            a = self.asked_for
+            if not a or now - a[1] > 3 * 3600:
+                return
+            a[2] = a[2] or app
+            if a[2] != app:
+                return
+            name, since = a[0], max(self.since, a[1])
+            if self.counted < a[1]:                          # a new thing in the same browser
+                self.counted = 0
+        else:
+            since = self.since
+        if now - since < self.STAY or self.counted and now - self.counted < self.EVERY:
+            return
+        self.counted = now
+        volume, bright = levels()
+        with FILE_LOCK:
+            d = self.load()
+            d["stays"] = [*d["stays"], [name, round(now), volume, bright]][-self.KEEP * 20:]
+            self.save(d)
+
+    # what it makes of it
+    def modes(self):
+        """[{"name", "volume", "brightness", "with"}] for things you do a lot and don't have a mode for."""
+        d, by = self.load(), {}
+        for name, at, volume, bright in d["stays"]:
+            by.setdefault(name, []).append((at, volume, bright))
+        out = []
+        for name, stays in by.items():
+            visits = [s for i, s in enumerate(stays) if not i or s[0] - stays[i - 1][0] > 2 * self.EVERY]        # one long evening is one time
+            if len(visits) < self.ENOUGH or name in d["no"] or self.has(name):
+                continue
+            near = [o for o, l in by.items() if o != name and sum(any(abs(at - x[0]) < 1500 for x in l) for at, *_ in visits) >= max(3, len(visits) * 0.6)]
+            out.append({"name": name, "volume": middle([s[1] for s in stays[-self.KEEP:]]), "brightness": middle([s[2] for s in stays[-self.KEEP:]]), "with": near[:2], "times": len(visits)})
+        return sorted(out, key=lambda m: -m["times"])
+
+    @staticmethod
+    def has(name):
+        return any(plain(s["phrase"]) == plain(name + " mode") for s in load_sequences())
+
+    def next(self, now=None, most=5):
+        """The row of ideas on Home: [{"say", "why"}], and at most one mode to offer."""
+        now, s = now or time.time(), load_settings()
+        t, points, words, times, why = datetime.datetime.fromtimestamp(now), {}, {}, {}, {}
+        hours = lambda at: min(abs(at - (t.hour + t.minute / 60)), 24 - abs(at - (t.hour + t.minute / 60)))        # noqa: E731
+        def add(say, at, weight=1.0):
+            key, w = plain(say), datetime.datetime.fromtimestamp(at)
+            near = math.exp(-(hours(w.hour + w.minute / 60) / 1.6) ** 2)
+            points[key] = points.get(key, 0) + weight * 0.5 ** ((now - at) / (14 * 86400)) * (0.15 + near) * (1.25 if (w.weekday() < 5) == (t.weekday() < 5) else 1)
+            words.setdefault(key, say)
+            times[key] = times.get(key, 0) + 1
+            if near > 0.5:
+                why[key] = why.get(key, 0) + 1
+        rows = []
+        if s["memory"]:
+            rows = [r for r in reversed(read_history(limit=600)["rows"]) if r["ok"] and r["how"] in ("voice", "typed") and 0 <= now - r["ts"] < 90 * 86400
+                    and r["heard"] != HIDDEN and 3 < len(r["heard"]) < 44 and private(r["heard"]) == r["heard"] and not self.BORING.fullmatch(clean(r["heard"]))]
+            for r in rows:
+                add(clean(r["heard"]).strip(" .!?,"), r["ts"])
+        if s["learn"]:
+            for name, at, *_ in self.load()["stays"]:
+                if now - at < 90 * 86400:
+                    add("open " + name, at, 0.5)
+        last, after = rows[-1] if rows and now - rows[-1]["ts"] < 900 else None, {}
+        if last:                                             # what usually comes right after this
+            here = plain(clean(last["heard"]))
+            for a, b in zip(rows, rows[1:]):
+                if plain(clean(a["heard"])) == here and b["ts"] - a["ts"] < 900 and plain(clean(b["heard"])) != here:
+                    k = plain(clean(b["heard"]))
+                    after[k] = after.get(k, 0) + 1
+                    points[k] = points.get(k, 0) + 1.6
+            points.pop(here, None)                           # not what was just done
+        out = []
+        for key in sorted((k for k in points if times.get(k, 0) >= 2), key=lambda k: -points[k])[:most]:
+            hour = t.strftime("%I %p").lstrip("0")
+            out.append({"say": words[key][:1].upper() + words[key][1:], "why": "You often do this next" if after.get(key, 0) >= 2 else f"You often do this around {hour}" if why.get(key, 0) >= 2 else "You do this a lot"})
+        part = "night" if t.hour >= 21 or t.hour < 5 else "morning" if t.hour < 12 else "afternoon" if t.hour < 17 else "evening"
+        for say in self.STARTERS[part]:
+            if len(out) < min(4, most) and plain(say) not in {plain(o["say"]) for o in out}:
+                out.append({"say": say[:1].upper() + say[1:], "why": "Something to try"})
+        mode = next(iter(self.modes()), None) if s["learn"] else None
+        return {"ideas": out[:most - bool(mode)], "mode": mode, "learn": s["learn"]}
+
+    def no(self, name):
+        with FILE_LOCK:
+            d = self.load()
+            d["no"] = [*d["no"], str(name)[:40]][-100:]
+            self.save(d)
+
+    def make(self, name):
+        """Makes "TikTok mode". The volume and brightness are the usual ones, or how they are right now."""
+        name = re.sub(r"\s+", " ", str(name)).strip()[:30]
+        known = next((m for m in self.modes() if plain(m["name"]) == plain(name)), None)
+        if self.has(name):
+            raise NoxError(f"You already have a {name} mode. Change it in Utility, under Sequences")
+        volume, bright = (known["volume"], known["brightness"]) if known else levels_now()
+        steps = [{"type": "command", "value": "open " + name}]
+        steps += [{"type": "mac", "value": f"volume {volume}"}] if volume is not None else []
+        steps += [{"type": "mac", "value": f"brightness {bright}"}] if bright is not None else []
+        steps += [{"type": "command", "value": "open " + x} for x in (known["with"] if known else [])]
+        store_sequence({"name": name + " mode", "phrase": name.lower() + " mode", "steps": steps})
+        bits = [f"opens {name}"] + ([f"volume {volume}"] if volume is not None else []) + ([f"brightness {bright}"] if bright is not None else []) + [f"opens {x}" for x in (known["with"] if known else [])]
+        return f"{name} mode is ready: {', '.join(bits)}. Say “{name} mode”"
+
+
+def middle(numbers):
+    """The one in the middle, rounded to 5. Better than the average when one time was very loud."""
+    n = sorted(x for x in numbers if x is not None)
+    return max(5, round(n[len(n) // 2] / 5) * 5) if n else None
+
+
+def levels_now():
+    """(volume, brightness) right now. None for one this Mac can't read."""
+    volume = bright = None
+    with contextlib.suppress(NoxError, OSError, KeyError, ValueError, subprocess.SubprocessError):
+        volume = mac_state()["volume"]
+    with contextlib.suppress(NoxError, OSError, ImportError, AttributeError, ValueError, subprocess.SubprocessError):
+        bright = brightness()[0]()
+    return volume, bright
+
+
+ROUTINES = Routines()
+MAKE_MODE = re.compile(r"(?:can you |could you |please |i want )*(?:make|create|build|save|add|set up)(?: me)?(?: (?:this|that|it) as)? (?:an? |my |the )?(?:new )?(.{2,30}?) mode(?: for me| please| (?:with|at) this (?:volume|brightness)(?: and (?:volume|brightness))?)?", re.I)
+NOT_A_MODE = {"school", "whisper", "privacy", "danger", "light", "lightweight", "dark", "note", "heavy", "hands free", "sleep", "airplane", "brainstorm", "new", "cool", "preview"}
+
+
+def routine_talk(text):
+    t = clean(text).strip(" .!?")
+    if m := MAKE_MODE.fullmatch(t):
+        name = m[1].strip()
+        if plain(name) in NOT_A_MODE:
+            return None
+        apps = installed_apps()
+        known = next((x["name"] for x in ROUTINES.modes() if plain(x["name"]) == plain(name)), None) or find_app(name, apps)
+        if not known:
+            known = name if SITE_BOOK.named(name.lower()) or plain(name) in {plain(k) for k in (*WORDS.sites, *SITES)} else None
+        if not known:
+            raise NoxError(f"I don't see an app or site called {name}. You can build any mode in Utility, under Sequences")
+        return ROUTINES.make(nice_name(known))
+    if re.fullmatch(r"(?:(?:turn on|start) learning my routines|learn (?:my (?:routines?|habits|next move)|what i do)|(stop learning(?: my routines?| my habits)?|(?:turn off|forget) (?:learning )?my (?:routines?|habits)))", t, re.I):
+        off = bool(re.match(r"stop|turn off|forget", t, re.I))
+        save_settings({"learn": not off})
+        if off:
+            ROUTINES.forget()
+            return "Okay, I stopped, and I deleted what I learned"
+        return "I'm on it. I'll note which app you stay in, the hour, the volume and the brightness, only on this Mac. Say “stop learning my routines” to delete it all"
+    return None
+
+
+def nice_name(name):
+    """tiktok -> TikTok, when we know how it's written."""
+    nice = {plain(x): x for x in ("TikTok", "YouTube", "FL Studio", "ChatGPT", "GitHub", "LinkedIn", "PayPal", "WhatsApp", "Netflix", "Roblox")}
+    return nice.get(plain(name), name if name != name.lower() else name.title())
 
 
 # ================================================================ which AI he thinks with
@@ -8129,6 +8343,7 @@ class Nox:
             finish_history(row, JOB.remember or result, ok)
             if ok and how in ("voice", "typed"):
                 ABOUT.notice(heard, result, ts)
+                ROUTINES.opened(result)
             if how != "button" or ok:
                 MEMORY.add(heard, JOB.remember or result, ts)
             if time.time() > self.mood_until or self.mood in ("happy", "confused", "ask"):
@@ -8357,6 +8572,8 @@ class Nox:
                     self.end_of_day()
                 except Exception as e:                     # try again in a minute; nothing was deleted
                     print("notes:", repr(e), file=sys.stderr, flush=True)
+            if not self.lock_screen.on:
+                ROUTINES.see(front_app()[0], time.time(), levels_now)
             for p in HOPPER.catch(front_app()[0]):
                 self.bubbles.put((f"Saved {p.name} in Nox Files", 5))
                 with contextlib.suppress(NoxError, subprocess.TimeoutExpired):
@@ -8427,15 +8644,19 @@ class Nox:
     def ui_memory(self):
         d = MEMORY.load()
         learned = sorted(HABITS.load().values(), key=lambda h: -h.get("ts", 0))
-        return {**d, "prompts": d["prompts"][-MEMORY.KEEP:], "told": ABOUT.told(), "noticed": ABOUT.noticed(), "learned": [
+        return {**d, "prompts": d["prompts"][-MEMORY.KEEP:], "told": ABOUT.told(), "noticed": ABOUT.noticed() + ROUTINES.noticed(), "learned": [
             {"you": h["you"], "used": h.get("used", 0), "did": ", ".join(habit_words(a) for a in h["do"])} for h in learned if h["do"]],
             "sites": [{"site": h, "browser": x.get("browser", "")} for h, x in sorted(SITE_BOOK.load().items())]}
 
     def ui_forget(self, kind=None, key=None):
         if kind in (None, "learned"):
             HABITS.forget(key)
-        if kind in (None, "noticed"):
+        if kind == "noticed" and str(key).startswith("routine:"):
+            ROUTINES.forget(str(key)[8:])
+        elif kind in (None, "noticed"):
             ABOUT.forget(key)
+        if kind is None:
+            ROUTINES.forget()
         if kind == "sites":
             SITE_BOOK.forget(key)
         elif kind is None:
@@ -8781,6 +9002,15 @@ class Nox:
             items.append({"due": time.time() + seconds, "label": name, "timer": seconds})
             self.waiting = sorted(items, key=lambda i: i["due"])
 
+    def ui_next(self):
+        return ROUTINES.next()
+
+    def ui_make_mode(self, name):
+        return ROUTINES.make(str(name))
+
+    def ui_skip_mode(self, name):
+        ROUTINES.no(name)
+
     def ui_brains(self):
         import psutil
         here, memory = brains_here(), round(psutil.virtual_memory().total / 1024 ** 3)
@@ -8853,6 +9083,8 @@ class Nox:
         if "school" in changes and bool(changes["school"]) != before["school"]:
             set_school(changes["school"])
         after = save_settings(changes)
+        if before["learn"] and not after["learn"]:
+            ROUTINES.forget()
         if self.engine.proc and any(before[k] != after[k] for k in ("save_audio", "live")):
             self.engine.off()                 # the listener reads these when it starts
             self.engine.on()
@@ -9385,7 +9617,7 @@ class Remote:
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
-               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck"}
+               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck", "next", "make_mode", "skip_mode"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()
