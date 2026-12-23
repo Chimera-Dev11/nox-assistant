@@ -2,6 +2,15 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.23.0
+
+**New**
+- Nox makes widgets for you. Say "make me a widget that counts my push-ups", or tap "Make a new one" and see it before you add it. Counters, checklists, pickers, buttons, countdowns, timers, calculators and more. Easy ones take no AI. Then say what to change, or edit it yourself
+- 88 more widgets, 145 in all. 70 are ready to use, like Tip, Water, Ore levels, Print cost and Ports. 18 are new games and tools: Minesweeper, Four in a row, Moon hop, Word guess, Brick breaker, Drum pad, Pixel art and more
+
+**Changed**
+- Apps, Knowledge, Passwords, Sequences, Minecraft, Reminders and Memory moved into one Utility tab
+
 ## 0.22.0
 
 **New**

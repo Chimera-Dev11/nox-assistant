@@ -68,6 +68,7 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 | "Remind me in 10 minutes to stretch" | Reminders and alarms |
 | "Tell Leo on Discord I'll be late" | Writes it, shows you, and sends it when you say "send it" |
 | "Make me an essay about sharks" | Asks your Claude app and catches the file in a Nox Files folder |
+| "Make me a widget that picks between pizza and tacos" | Makes it and puts it on your home screen |
 | "Mining trip" | Runs a sequence of steps. Make your own in Sequences |
 | "Put the volume up", "brightness 70" | He rides a slider, and where he is on it is the real volume or brightness |
 | "Put the screen on 144 hertz" | Changes it, or tells you the most your screen can do |
@@ -107,9 +108,15 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 
 ## Pictures
 
-### 57 widgets
+### 145 widgets, and Nox makes more
 
-![Nearly all the widgets](docs/widgets.png)
+Say "hey Nox, make me a widget that counts my push-ups" and it's on your home screen. Or tap "Make a new one" to see it first.
+
+![Making a widget by saying what it should do](docs/maker.png)
+
+![Some of the ready-made widgets](docs/premade.png)
+
+![New games and tools](docs/games.png)
 
 ### Its own icons
 

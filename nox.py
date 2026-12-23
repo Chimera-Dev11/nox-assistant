@@ -4,7 +4,7 @@ This process: menu bar, window, and everything Nox does.
 Listener process: microphone + speech model. Ollama: language model.
 Turning Nox off kills the listener and unloads the language model, so the RAM really comes back.
 """
-import ast, base64, collections, concurrent.futures, contextlib, datetime, difflib, fcntl, hashlib, hmac, json, os, queue
+import ast, base64, collections, concurrent.futures, contextlib, copy, datetime, difflib, fcntl, functools, hashlib, hmac, json, os, queue
 import http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
 import sqlite3, subprocess, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request, wave
 from pathlib import Path
@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.22.0"
+VERSION = "0.23.0"
 
 
 class NoxError(Exception):
@@ -215,12 +215,20 @@ def find_app(name, apps):
     return None
 
 
+def _read(*names):
+    return "\n".join((BASE / n).read_text() for n in names)
+
+
+PAGE_EXTRA = {"moon3d.js": lambda: _read("moon3d.js", "moon.js"),
+              "widgets.js": lambda: _read("widgets.js") + "\nconst PREMADE=" + _read("premade.json").replace("</", "<\\/") + ";\n" + _read("extra.js")}
+
+
 def page(name):
     """One of Nox's pages, with the little moon and the widgets put in where it asks for them."""
     text = (BASE / name).read_text()
     for mark, part in (("/*MOON*/", "moon3d.js"), ("/*WIDGETS*/", "widgets.js")):
         if mark in text:
-            text = text.replace(mark, (BASE / part).read_text() + ((BASE / "moon.js").read_text() if part == "moon3d.js" else ""))
+            text = text.replace(mark, PAGE_EXTRA[part]())
     return text
 
 
@@ -2589,6 +2597,8 @@ def every_command():
             "Save a video": ["save this video to my usb", "save this video to my mac"],
             "About you": ["what do you know about me", "my hobbies are chess and music"],
             "Bible": ["read me the verse", "give me another verse", "add the bible verse widget"],
+            "Make a widget": ["make me a widget that counts my push ups", "make a widget that picks between pizza tacos and sushi",
+                              "make me a widget with buttons to open youtube and discord", "make a widget for days until christmas"],
             **({"School": ["school mode", "stop school mode", "what's due", "add homework math page 12 due Friday"]} if load_settings()["school"] else {}),
             "Capitals": [f"what is the capital of {n}" for n in dict.fromkeys((*WORDS.capitals, *WORDS.states))],
             "Elements": [f"what is the symbol for {n}" for n in WORDS.elements],
@@ -2600,7 +2610,7 @@ def every_command():
                               "make what i copied uppercase", "copy the fire emoji", "how much space do i have", "are you connected to the internet"],
             "Minecraft": ["open minecraft and make a new world", "mine 16 iron", "mine diamonds", "chop 32 wood", "go home", "set home", "farm", "explore"],
             "Passwords": ["open my passwords", "lock my passwords", "copy my roblox password", "save my discord password"],
-            "Nox itself": [f"add a {n} widget" for _, n in WIDGETS.values()] + [f"change the wallpaper to {w}" for w in WALLPAPERS]
+            "Nox itself": [f"add a {n} widget" for t, (_, n) in WIDGETS.items() if t != "custom"] + [f"add a {p['name'].lower()} widget" for p in premade()] + [f"change the wallpaper to {w}" for w in WALLPAPERS]
             + ["heavy mode on", "heavy mode off", "privacy mode", "connect my ipad", "stop everything", "turn off danger mode", "what can you do"]}
     return {k: list(dict.fromkeys(v)) for k, v in seen.items()}
 
@@ -4721,7 +4731,10 @@ WIDGETS = {
     "knowledge": ("m", "knowledge"), "ask": ("m", "ask box"), "recent": ("m", "do it again"),
     "streak": ("m", "streak"), "spinner": ("l", "spinner"), "cards": ("m", "flashcards"), "g2048": ("l", "2048"),
     "sticker": ("s", "sticker"), "dates": ("m", "important dates"), "match": ("l", "matching game"),
-    "metronome": ("s", "metronome")}
+    "metronome": ("s", "metronome"), "hop": ("l", "moon hop"), "mines": ("l", "minesweeper"), "simon": ("l", "copy me"), "four": ("l", "four in a row"),
+    "tiles": ("l", "sliding puzzle"), "whack": ("l", "catch the moon"), "guess": ("l", "word guess"), "bricks": ("l", "brick breaker"), "lights": ("l", "lights out"),
+    "life": ("l", "tiny life"), "quiz": ("m", "quiz"), "typing": ("m", "typing test"), "fact": ("m", "fun fact"), "joke": ("m", "joke"), "drums": ("m", "drum pad"),
+    "colors": ("m", "color maker"), "pixels": ("l", "pixel art"), "morse": ("m", "morse code"), "custom": ("m", "made for you")}
 WALLPAPERS = ("night", "sunset", "ocean", "forest", "aurora", "city", "desert", "snow", "chess", "space", "plain")
 
 
@@ -4752,18 +4765,314 @@ def store_dashboard(items):
     return clean_items
 
 
+def put_widget(kind, size, config):
+    with FILE_LOCK:
+        store_dashboard([*load_dashboard(), {"id": f"w{time.time_ns()}", "type": kind, "size": size, "config": config}])
+
+
+def known_widget(name):
+    """'chess', 'to do list' or 'tip calculator' -> ("chess", None) or ("custom", its recipe). None if there isn't one."""
+    names = {n: (t, None) for t, (_, n) in WIDGETS.items() if t != "custom"} | {t: (t, None) for t in WIDGETS if t != "custom"}
+    names |= {k: (v, None) for k, v in {"chess.com": "chess", "todo list": "todo", "tasks": "todo", "pomodoro": "focus", "pet": "buddy", "moon": "buddy", "verse": "verse",
+                                        "bible verses": "verse", "bible": "verse", "timers": "timer", "converter": "convert", "connect four": "four", "minesweeper": "mines"}.items()}
+    for p in premade():
+        for said in (p["name"].lower(), *p["words"]):
+            names.setdefault(said, ("custom", p))
+    hit = difflib.get_close_matches(name.lower().strip(), names, n=1, cutoff=0.8)
+    return names[hit[0]] if hit else None
+
+
 def add_widget(name):
     """'chess' or 'to do list' -> that widget at the end of the dashboard."""
-    names = {n: t for t, (_, n) in WIDGETS.items()} | {t: t for t in WIDGETS}
-    names |= {"chess.com": "chess", "todo list": "todo", "tasks": "todo", "pomodoro": "focus", "pet": "buddy", "moon": "buddy", "verse": "verse", "bible verses": "verse", "bible": "verse", "timers": "timer", "converter": "convert"}
-    hit = difflib.get_close_matches(name.lower().strip(), names, n=1, cutoff=0.75)
-    if not hit:
-        raise NoxError(f"There's no {name[:20]} widget")
-    kind = names[hit[0]]
-    with FILE_LOCK:
-        store_dashboard([*load_dashboard(), {"id": f"w{time.time_ns()}", "type": kind, "size": WIDGETS[kind][0],
-                                             "config": {}}])
+    found = known_widget(name)
+    if not found:
+        raise NoxError(f"There's no {name[:20]} widget. Say “make me a widget that…” and I'll make one")
+    kind, p = found
+    if p:
+        made = as_widget(p)
+        put_widget("custom", made["size"], made["config"])
+        return f"Added the {p['name']} widget"
+    put_widget(kind, WIDGETS[kind][0], {})
     return f"Added the {WIDGETS[kind][1]} widget"
+
+
+# ================================================================ widgets Nox makes for you
+# A made widget is a recipe: a name and up to 5 blocks (see tools/make_premade.py). A recipe can't hold code, so a bad one
+# can only look wrong. Easy asks need no AI. For the rest, the language model writes a recipe and clean_recipe checks it.
+RECIPE_KINDS = ("count", "list", "pick", "show", "buttons", "timer", "until", "math", "log", "mood", "text", "write", "table")
+NEEDS_ITEMS = {"list": 1, "pick": 2, "show": 1, "buttons": 1, "math": 1, "mood": 2, "table": 1}
+RECIPE_ICONS = ("backpack bag ball bell block bolt book brain browser bubble buddy cake calculator calendar camera car check clock code coin cube dice drop feather film flame gamepad "
+                "globe headphones heart home key laptop leaf mic moon music note numbers palette pan party paw pick picture plane printer puzzle question rocket ruler "
+                "search server spark speaker star steps sun terminal timer tools video wave wrench").split()
+RECIPE_COLORS = ("moon", "sky", "coral", "mint", "violet", "night")
+
+
+@functools.lru_cache(1)
+def _premade(path):
+    return json.loads(Path(path).read_text())
+
+
+def premade():
+    try:
+        return _premade(str(BASE / "premade.json"))
+    except (OSError, ValueError):
+        return []
+
+
+def as_widget(p):
+    """A recipe -> what the dashboard keeps."""
+    return {"type": "custom", "size": p.get("size") or recipe_size(p["blocks"]),
+            "config": {"emoji": "i:" + p.get("icon", "star"), "color": p.get("color", "moon"),
+                       "spec": json.dumps({"name": p["name"], "blocks": p["blocks"]}, ensure_ascii=False, separators=(",", ":"))}}
+
+
+def recipe_size(blocks):
+    tall = sum({"count": 2.6, "pick": 3, "show": 3, "buttons": 1.5 * ((len(b.get("items", [])) + 1) // 2), "timer": 1.5, "until": 3, "log": 7, "mood": 3,
+                "text": 1 + len(b.get("text", "")) / 45, "write": 3, "math": 9}.get(b["kind"], len(b.get("items", []))) for b in blocks)
+    return "l" if tall > 3.2 else "m"
+
+
+def sum_works(formula, names):
+    """Only numbers, + - * / ^ ( ) and {names} that are really there."""
+    if not {x.strip().lower() for x in re.findall(r"\{([^}]*)\}", formula)} <= names:
+        return False
+    plain_sum = re.sub(r"\{[^}]*\}", "1.5", formula).replace("×", "*").replace("÷", "/").replace("^", "**")
+    if not re.fullmatch(r"[\d\s.+\-*/()]{1,200}", plain_sum):
+        return False
+    try:
+        ast.parse(plain_sum.strip(), mode="eval")
+        return True
+    except (SyntaxError, ValueError):
+        return False
+
+
+def clean_recipe(raw):
+    """Keeps only what a recipe may have. Raises if nothing useful is left."""
+    line = lambda v, most: re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f<>]", " ", str(v if v is not None else ""))).strip()[:most]
+    raw = raw if isinstance(raw, dict) else {}
+    blocks = []
+    for b in raw.get("blocks") if isinstance(raw.get("blocks"), list) else []:
+        if not isinstance(b, dict) or b.get("kind") not in RECIPE_KINDS:
+            continue
+        kind, out = b["kind"], {"kind": b["kind"]}
+        items = [x for x in (line(i, 110) for i in (b.get("items") if isinstance(b.get("items"), list) else [])) if x]
+        items = list(dict.fromkeys(items))[:12 if kind in ("list", "table", "buttons") else 40]
+        if kind in ("math", "buttons"):
+            items = [i for i in items if i.partition("=")[0].strip()][:8]
+        if kind == "math":
+            items = [f"{a.strip()} = {num[0] if (num := re.search(r'-?[0-9.]+', v)) else 0}" for a, _, v in (i.partition("=") for i in items)][:5]
+            names = {i.partition("=")[0].strip().lower() for i in items}
+            answers = [(line(a, 24), f.strip()) for a, _, f in (x.partition("=") for x in re.split(r"[;\n]", str(b.get("text", ""))))]
+            answers = [f"{a} = {f}" for a, f in answers if a and f and sum_works(f, names)][:4]
+            if not answers:
+                continue
+            out["text"] = "; ".join(answers)
+        elif b.get("text"):
+            out["text"] = line(b["text"], 300)
+        if kind == "table":
+            items = [i.replace("=", " = ", 1).replace("  ", " ") if " = " not in i else i for i in items]
+        if len(items) < NEEDS_ITEMS.get(kind, 0):
+            continue
+        if kind in NEEDS_ITEMS:
+            out["items"] = items
+        if kind == "until":
+            day = due_date(out.get("text", ""))
+            if not day:
+                continue
+            out["text"] = f"{day.month}/{day.day}"
+        if kind == "show" and out.get("text") not in ("tap", "hour", "day"):
+            out["text"] = "tap"
+        if kind == "text" and not out.get("text"):
+            continue
+        for key, most in (("label", 40), ("unit", 16)):
+            if b.get(key) and line(b[key], most):
+                out[key] = line(b[key], most)
+        for key in ("number", "step"):
+            with contextlib.suppress(TypeError, ValueError, OverflowError):
+                if 0 < (v := float(b.get(key) or 0)) < 1e9:
+                    out[key] = int(v) if v == int(v) else round(v, 4)
+        if kind == "timer":
+            out["number"] = min(out.get("number", 5), 1440)
+            out.setdefault("label", "Timer")
+        if kind in ("count", "list") and b.get("daily"):
+            out["daily"] = True
+        blocks.append(out)
+    if not blocks:
+        raise NoxError("I couldn't make that one. Tell me what it should count, list, pick, show or open")
+    recipe = {"name": line(raw.get("name"), 30) or "My widget", "blocks": blocks[:5],
+              "icon": raw["icon"] if raw.get("icon") in RECIPE_ICONS else "star", "color": raw["color"] if raw.get("color") in RECIPE_COLORS else "moon"}
+    while len(json.dumps(recipe, ensure_ascii=False)) > 3600:                       # what a widget may keep is 4,000
+        big = max(recipe["blocks"], key=lambda b: len(json.dumps(b)))
+        if len(big.get("items", [])) < 2:
+            raise NoxError("That's too much for one widget")
+        big["items"].pop()
+    return recipe
+
+
+def _split(text):
+    parts = re.split(r"\s*,\s*(?:and|or)\s+|\s*,\s*|\s+(?:and|or)\s+", text.strip(" .?!"))
+    return [x.strip(" .") for x in parts if x.strip(" .")]
+
+
+def _cap(t):
+    return t[:1].upper() + t[1:]
+
+
+def easy_recipe(idea):
+    """What a widget should do -> a recipe, with no AI. None if it takes more thinking."""
+    t = re.sub(r"\s+", " ", idea.replace("’", "'")).strip(" .?!")
+    daily = bool(re.search(r"\b(?:every ?day|each day|daily|a day|per day|today|every (?:morning|night))\b", t, re.I))
+    bare = re.sub(r"\s*\b(?:every ?day|each day|daily|a day|per day|today|every (?:morning|night))\b", "", t, flags=re.I).strip(" ,")
+    of = lambda name, icon, color, *blocks: {"name": name, "icon": icon, "color": color, "blocks": list(blocks)}
+    if m := re.search(r"\b(?:opens?|launch(?:es)?|start(?:s)?)\s+(.+)", bare, re.I):
+        items = _split(re.sub(r"^(?:up )?(?:my |the )?(?:apps?|sites?)?:?\s*", "", m[1], flags=re.I))
+        if items and all(len(x.split()) < 5 for x in items):
+            return of("Open " + _cap(items[0]) if len(items) == 1 else "Quick open", "rocket", "sky", {"kind": "buttons", "items": [f"{_cap(x)} = open {x}" for x in items]})
+    if m := re.search(r"\b(?:picks?|chooses?|decides?)\b(?: (?:for me|randomly|one))?(?: (?:between|from|out of))?:? (.+)", bare, re.I):
+        items = _split(m[1])
+        if len(items) > 1:
+            return of("Pick one", "dice", "violet", {"kind": "pick", "items": [_cap(x) for x in items], "label": "Pick for me"})
+    if m := re.search(r"\b(?:check ?list|to-? ?do list|list|boxes to check)\b(?: (?:with|of|for|that says|has))?:? (.+)", bare, re.I):
+        items = _split(m[1])
+        if len(items) > 1:
+            return of("My list", "check", "mint", {"kind": "list", "items": [_cap(x) for x in items], "daily": daily})
+    if m := re.search(r"\b(?:count(?:s|ing)? ?down (?:to|until|till|for)|(?:how (?:many days|long)|days|time)(?: left)? (?:until|till|to|before)) (.+)", bare, re.I):
+        what, _, when = re.sub(r"^(?:my|the) ", "", m[1], flags=re.I).rpartition(" on ")
+        day = due_date(when) or due_date(m[1])
+        known = next((p for p in premade() if p["blocks"][0]["kind"] == "until" and any(re.search(rf"\b{re.escape(w)}\b", m[1], re.I) for w in p["words"])), None)
+        if day:
+            return of(_cap(what or when), "calendar", "coral", {"kind": "until", "label": _cap(what or when), "text": f"{day.month}/{day.day}"})
+        if known:
+            return known
+        raise NoxError("What day is it on? Say it like: days until my birthday on March 9")
+    if m := re.search(r"\b(\d+(?:\.\d+)?)[ -]?(minutes?|mins?|hours?)\b(?: long)?(.*)", bare, re.I):
+        if re.search(r"\btimer\b", bare, re.I):
+            what = re.sub(r"\b(?:timer|for|a|an|the|my|that|is|of|starts?)\b", " ", bare.replace(m[0].replace(m[3], ""), " "), flags=re.I)
+            what = _cap(re.sub(r"\s+", " ", what).strip()) or "Timer"
+            return of(what, "timer", "violet", {"kind": "timer", "label": what, "number": float(m[1]) * (60 if m[2].lower().startswith("h") else 1)})
+    many = re.search(r"\b(?:goal(?: of| is)?|up to|out of|reach) \$?(\d+(?:\.\d+)?)|\b(\d+) (?!minutes?|hours?|days?)[a-z]", bare, re.I)
+    goal = float(many[1] or many[2]) if many else 0
+    best = max(((len(w), p) for p in premade() for w in (*p["words"], p["name"].lower()) if re.search(rf"\b{re.escape(w)}\b", t, re.I)), key=lambda x: x[0], default=None)
+    if best and best[0] > 3 and not re.search(r"\b(?:says?|with the words)\b", t, re.I):
+        p = copy.deepcopy(best[1])
+        if goal and p["blocks"][0]["kind"] == "count":
+            p["blocks"][0]["number"] = goal
+        return p
+    if m := re.search(r"\b(?:says?|with the words?|that reads)\b:? [\"“']?(.+?)[\"”']?$", t, re.I):
+        return of("Note to me", "note", "moon", {"kind": "text", "text": _cap(m[1])})
+    if m := re.search(r"\bhow (much|long|many hours|many minutes) (?:i |we )?(.+)", bare, re.I):
+        unit = {"much": "", "many hours": "hours", "many minutes": "minutes", "long": "minutes"}[m[1].lower()]
+        what = _cap(re.sub(r"^(?:do |did )?(?:i |we )?", "", m[2], flags=re.I))
+        return of(what, "clock", "sky", {"kind": "log", "label": what + " today", "unit": unit})
+    if m := re.search(r"\b(?:counts?|counting|counter (?:for|of)|tracks?|tracking|keeps? track of|keeps? count of|adds? up)\b (.+)", bare, re.I):
+        what = re.sub(r",? ?(?:with )?(?:a )?(?:goal(?: of| is)?|up to|out of|reach) \$?\d+(?:\.\d+)?", "", m[1], flags=re.I)
+        what = re.sub(r"^(?:how many |the |number of |times )*(?:times )?(?:my |i )?|^\d+ | i (?:do|did|make|eat|drink|get|read|have|play|win|won|buy)$", "", what, flags=re.I)
+        what = _cap(re.sub(r"^(?:my|i) |^\d+ ", "", what, flags=re.I).strip(" ,"))
+        if what and len(what) < 32 and not re.search(r"\b(?:and then|when|if|using)\b", what):
+            return of(what, "numbers", "mint", {"kind": "count", "label": what + (" today" if daily else ""), "unit": "", "number": goal, "daily": daily})
+    if re.search(r"\b(?:write|type) (?:things |stuff |notes |ideas )?(?:in|down|on)?\b", bare, re.I):
+        return of("Write here", "feather", "moon", {"kind": "write", "label": "Write anything"})
+    return None
+
+
+RECIPE_PROMPT = """You design small widgets for a home screen. Answer with one recipe: a name (1 to 3 words), an icon, a color and 1 to 4 blocks.
+Kinds of blocks and the fields they use:
+count: a number with + and - buttons. label, unit, number is the goal or 0, step, daily true if it starts over every day.
+list: boxes to check. items, daily.
+pick: picks one at random. items (8 or more good ones, unless they gave their own), label is the button.
+show: shows one thing at a time. items like "word: meaning", text is "tap", "hour" or "day".
+buttons: each item is "Name = command", and the command is something you'd say to a voice assistant, like "open YouTube" or "volume 20".
+timer: label, number is minutes.
+until: days left. label, text is month/day like "12/25".
+math: a calculator. items are boxes like "Price = 20". text has the answers, like "Half = {Price} / 2; Double = {Price} * 2". Only + - * / ( ) and the box names in { }.
+log: one number a day with a chart. label, unit.
+mood: pick one of the items each day.
+text: words in text.   write: a box to type in, label is the hint.
+table: a list to look things up. items like "left = right".
+Use as few blocks as you can. Write real, correct and useful items, never "Item 1". Use the language they used.
+Example: "helps me practice free throws" -> name "Free throws", icon "star", color "coral", blocks: count label "Made today" number 20 step 1 daily true; log label "Best streak" unit "in a row".
+Example: "how much paint I need for a wall" -> name "Paint", icon "palette", color "sky", blocks: math items ["Wide ft = 12", "Tall ft = 8", "Coats = 2"] text "Gallons = {Wide ft} * {Tall ft} * {Coats} / 350"."""
+_TEXT = {"type": "string"}
+RECIPE_SCHEMA = {"type": "object", "required": ["name", "icon", "color", "blocks"], "properties": {
+    "name": _TEXT, "icon": {"type": "string", "enum": RECIPE_ICONS}, "color": {"type": "string", "enum": list(RECIPE_COLORS)},
+    "blocks": {"type": "array", "minItems": 1, "maxItems": 4, "items": {"type": "object", "required": ["kind"], "properties": {
+        "kind": {"type": "string", "enum": list(RECIPE_KINDS)}, "label": _TEXT, "unit": _TEXT, "text": _TEXT, "number": {"type": "number"}, "step": {"type": "number"},
+        "daily": {"type": "boolean"}, "items": {"type": "array", "items": _TEXT, "maxItems": 14}}}}}}
+
+
+def small_change(old, idea):
+    """'make the goal 10', 'call it Water', 'add tacos', 'take out pizza' need no AI."""
+    new, t = copy.deepcopy(old), clean(idea)
+    if m := re.search(r"\bgoal\b\D*(\d+(?:\.\d+)?)", t, re.I):
+        for b in new["blocks"]:
+            if b["kind"] == "count":
+                b["number"] = float(m[1])
+                return new
+    if m := re.fullmatch(r"(?:call it|name it|rename it(?: to)?|change the name to) (.+)", t, re.I):
+        return {**new, "name": _cap(m[1])}
+    if m := re.fullmatch(r"(?:make it|change (?:the color|it) to) (yellow|blue|red|orange|green|purple|dark)", t, re.I):
+        return {**new, "color": {"yellow": "moon", "blue": "sky", "red": "coral", "orange": "coral", "green": "mint", "purple": "violet", "dark": "night"}[m[1].lower()]}
+    if m := re.fullmatch(r"(add|take out|remove|delete) (.+?)(?: (?:to|from) (?:it|the list))?", t, re.I):
+        for b in new["blocks"]:
+            if b["kind"] in ("list", "pick") and b.get("items"):
+                if m[1].lower() == "add":
+                    b["items"] += [_cap(x) for x in _split(m[2])]
+                    return new
+                left = [i for i in b["items"] if plain(i) != plain(m[2])]
+                if len(left) < len(b["items"]):
+                    b["items"] = left
+                    return new
+    return None
+
+
+def make_recipe(idea, old=None):
+    """What they want -> a checked recipe. old: the one they want changed."""
+    idea = re.sub(r"\s+", " ", str(idea)).strip()[:300]
+    if private(idea) != idea:
+        raise NoxError("Don't put passwords or card numbers in a widget. The Passwords tab keeps them locked")
+    old = clean_recipe(old) if old else None
+    easy = small_change(old, idea) if old else easy_recipe(idea)
+    if easy:
+        return {**clean_recipe(easy), **({"size": easy["size"]} if easy.get("size") else {})}
+    if not ollama_up():
+        raise NoxError("I need my AI for that one. Turn Nox on, wait for “Listening”, then try again")
+    HOOKS["step"]("Making a widget")
+    ask = f"Their widget now:\n{json.dumps(old, ensure_ascii=False)}\nChange it like this, and keep the rest the same: {idea}" if old else f"They want a widget that: {idea}"
+    for heat in (0.3, 0.7):                                                          # a second try if the first one has nothing useful
+        reply = post("/api/chat", {"model": MODEL, "stream": False, "keep_alive": -1, "format": RECIPE_SCHEMA,
+                                   "options": {"temperature": heat, "num_ctx": CONTEXT, "num_predict": 900},
+                                   "messages": [{"role": "system", "content": RECIPE_PROMPT}, {"role": "user", "content": ask}]})["message"]["content"]
+        check_stop()
+        try:
+            return clean_recipe(json.loads(reply))
+        except (ValueError, NoxError):
+            continue
+    raise NoxError("I couldn't make that one. Say what it should count, list, pick, show or open")
+
+
+MAKE_WIDGET = re.compile(r"(?:please |can you |could you |nox,? )*(make|create|build|design|add|give me|i want|i need)\s+(?:me\s+)?(?:(?:a|an|my|another|the|one)\s+)?(?:new\s+)?(.*?)\s*\bwidget\b\s*(.*)", re.I)
+
+
+def widget_talk(text):
+    """'Make me a widget that counts my push-ups.' None if it's something else."""
+    m = MAKE_WIDGET.fullmatch(clean(text))
+    if not m:
+        return None
+    before, after = m[2].strip(), re.sub(r"^(?:that|which|to|for|with|called|where i can|so i can|and it)\s+(?=\S)", "", m[3].strip(), flags=re.I)
+    if not after and m[1].lower() in ("add", "give me"):
+        return None                                                                  # "add a chess widget"
+    if not before and not after:
+        return "Sure. Tell me what it should do, like: make me a widget that counts my push-ups"
+    if not after and known_widget(before):
+        return add_widget(before)
+    recipe = make_recipe(f"{before} {m[3].strip()}".strip() if before else m[3].strip())
+    made = as_widget(recipe)
+    put_widget("custom", made["size"], made["config"])
+    return f"Made your {recipe['name']} widget. It's on your home screen"
+
+
+DECKS = {"capitals": lambda: [[k, v] for k, v in WORDS.capitals.items()], "states": lambda: [[k, v] for k, v in WORDS.states.items()],
+         "elements": lambda: [[_cap(k), v[0]] for k, v in WORDS.elements.items()], "facts": lambda: [[k, v] for k, v in WORDS.facts.items()], "jokes": lambda: WORDS.jokes}
 
 
 # ---- pictures for the photo widget, drawings and wallpaper
@@ -5445,7 +5754,7 @@ def handle(text, early=()):
             raise NoxError("I don't keep card numbers or codes like that. Don't say them out loud")
         HOOKS["passwords"](do="save", name=whose_password(text))
         return "Type it up top, so it's exactly right. I didn't keep what you said"
-    if answer := secret_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text) or video_talk(text) or about_talk(text) or verse_talk(text) or school_talk(text, installed_apps()) or quick_tool(text) or just_knows(text):
+    if answer := secret_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text) or video_talk(text) or about_talk(text) or verse_talk(text) or widget_talk(text) or school_talk(text, installed_apps()) or quick_tool(text) or just_knows(text):
         return answer
     if answer := password_talk(text) or knowledge_talk(text) or quick_answer(text) or (
             KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None):
@@ -6431,6 +6740,22 @@ class Nox:
         found = every_command()
         return {"kinds": [{"name": k, "say": v} for k, v in found.items()], "total": sum(map(len, found.values())), "emoji": len(WORDS.emoji)}
 
+    def ui_make_widget(self, idea, old=None):
+        """For the shop: shows it first, and it's only added if you tap Add."""
+        return as_widget(make_recipe(idea, old))
+
+    def ui_check_widget(self, recipe):
+        return as_widget(clean_recipe(recipe))
+
+    def ui_deck(self, name):
+        if name not in DECKS:
+            raise NoxError("There's no list with that name")
+        return DECKS[name]()
+
+    def ui_copy_text(self, text):
+        """For the color maker, on this Mac's own window."""
+        clipboard(re.sub(r"[^#\w .,()%-]", "", str(text))[:40])
+
     def ui_convert(self, text):
         return convert(str(text))
 
@@ -7181,7 +7506,7 @@ class Remote:
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
-               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse"}
+               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "make_widget", "check_widget", "deck"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()

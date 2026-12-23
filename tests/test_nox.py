@@ -406,8 +406,10 @@ JPEG = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
 
 
 def test_every_widget_is_in_both_the_page_and_the_engine():
-    page = (Path(nox.__file__).parent / "ui.html").read_text()
-    assert set(re.findall(r'^ (\w+):\["', page, re.M)) == set(nox.WIDGETS)
+    here = Path(nox.__file__).parent
+    page, extra = (here / "ui.html").read_text(), (here / "extra.js").read_text()
+    more = re.findall(r'(\w+):\["[^"]+","[^"]+","(?:moon|sky|coral|mint|violet|night)"', extra)
+    assert {*re.findall(r'^ (\w+):\["', page, re.M), *more, "custom"} == set(nox.WIDGETS)
 
 
 def test_adding_widgets_and_changing_wallpaper_by_voice():
@@ -2204,8 +2206,8 @@ def test_pages_come_with_the_moon(monkeypatch):
     window, tab = nox.page("ui.html"), nox.page("tab.html")
     assert "/*MOON*/" not in window + tab and "makeMoon=" in window and "makeMoon=" in tab and window.count("const MOON_DATA=") == tab.count("const MOON_DATA=") == 1
     assert [w["type"] for w in nox.default_dashboard()] == ["buddy", "timer", "convert", "chess"]
-    kinds = set(re.findall(r"^ (\w+):\[", window[window.index("const W={"):window.index("const PEEK=")], re.M))
-    assert set(nox.WIDGETS) <= kinds
+    kinds = set(re.findall(r"[ {,\n](\w+):\[\"", window))
+    assert set(nox.WIDGETS) - {"custom"} <= kinds and "W.custom=" in window
     assert (here / "moon.js").exists()
 
 
@@ -2260,6 +2262,7 @@ def test_hertz(ran, monkeypatch):
 # ---------------------------------------------------------------- verses, about you, apps you don't have
 @pytest.fixture
 def bible(monkeypatch):
+    (nox.BASE / "premade.json").write_text((Path(nox.__file__).parent / "premade.json").read_text())
     shutil_copy = (Path(nox.__file__).parent / "verses.txt").read_text()
     (nox.BASE / "verses.txt").write_text(shutil_copy)
 
@@ -2316,3 +2319,75 @@ def test_an_app_you_dont_have(ran, monkeypatch):
 def test_old_puzzles_turn_into_the_chess_button():
     nox.write_json(nox.DASHBOARD, [{"id": "a", "type": "puzzle", "size": "l", "config": {}}, {"id": "b", "type": "note", "size": "s", "config": {}}])
     assert [(w["type"], w["size"]) for w in nox.load_dashboard()] == [("chess", "s"), ("note", "s")]
+
+
+# ---------------------------------------------------------------- widgets Nox makes
+def made(app=None):
+    w = nox.load_dashboard()[-1]
+    return w["type"], json.loads(w["config"]["spec"]) if w["type"] == "custom" else None
+
+
+@pytest.mark.parametrize("said, kind, has", [
+    ("make me a widget that counts my wins", "count", {"label": "Wins"}),
+    ("make me a widget that counts how many tacos I eat every day", "count", {"daily": True, "label": "Tacos today"}),
+    ("make me a widget that tracks how much water I drink, 10 glasses", "count", {"number": 10}),
+    ("make a widget that picks between pizza, tacos and sushi", "pick", {"items": ["Pizza", "Tacos", "Sushi"]}),
+    ("can you make me a widget with buttons to open YouTube, Discord and Spotify", "buttons", {"items": ["YouTube = open YouTube", "Discord = open Discord", "Spotify = open Spotify"]}),
+    ("make me a daily checklist widget with trash, dishes and my room", "list", {"daily": True, "items": ["Trash", "Dishes", "My room"]}),
+    ("make me a widget for days until my birthday on March 9", "until", {"text": "3/9"}),
+    ("make me a 10 minute pizza timer widget", "timer", {"number": 10, "label": "Pizza"}),
+    ("make me a widget that tracks how many hours I play", "log", {"unit": "hours"}),
+    ("make me a widget that says believe in yourself", "text", {"text": "Believe in yourself"}),
+    ("make me a tip calculator widget", "math", {}), ("add a tip calculator widget", "math", {})])
+def test_nox_makes_widgets(bible, ran, monkeypatch, said, kind, has):
+    monkeypatch.setattr(nox, "ollama_up", lambda: False)                  # none of these need the AI
+    assert "widget" in nox.handle(said)
+    block = made()[1]["blocks"][0]
+    assert block["kind"] == kind and all(block.get(k) == v for k, v in has.items())
+
+
+def test_harder_widgets_ask_the_ai_and_get_checked(bible, monkeypatch):
+    replies = ["not json", json.dumps({"name": "Free throws", "icon": "star", "color": "coral", "blocks": [
+        {"kind": "count", "label": "Made", "number": 20, "daily": True}, {"kind": "script", "text": "alert(1)"},
+        {"kind": "math", "items": ["A = 2"], "text": "Bad = {B} * 2; Evil = __import__('os'); Good = {A} * 3"}]})]
+    monkeypatch.setattr(nox, "ollama_up", lambda: True)
+    monkeypatch.setattr(nox, "post", lambda *a, **k: {"message": {"content": replies.pop(0)}})
+    assert nox.widget_talk("make me a widget that helps me practice free throws") == "Made your Free throws widget. It's on your home screen"
+    blocks = made()[1]["blocks"]
+    assert [b["kind"] for b in blocks] == ["count", "math"] and blocks[1]["text"] == "Good = {A} * 3"
+    monkeypatch.setattr(nox, "ollama_up", lambda: False)
+    with pytest.raises(nox.NoxError, match="need my AI"):
+        nox.make_recipe("helps me practice free throws")
+    with pytest.raises(nox.NoxError, match="passwords"):
+        nox.make_recipe("shows my password hunter2")
+
+
+def test_broken_recipes_never_get_through(bible):
+    import random
+    rnd = random.Random(4)
+    junk = [None, 5, "", "x" * 9000, [], {}, ["a"] * 500, True, -1, float("nan"), float("inf"), "<img onerror=1>", {"kind": "count"}]
+    for _ in range(3000):
+        raw = {"name": rnd.choice(junk), "icon": rnd.choice(junk), "color": rnd.choice(junk), "blocks": rnd.choice([junk, [
+            {"kind": rnd.choice([*nox.RECIPE_KINDS, "x", None]), **{k: rnd.choice(junk) for k in ("label", "unit", "text", "number", "step", "daily", "items")}} for _ in range(rnd.randint(0, 9))]])}
+        try:
+            got = nox.clean_recipe(raw)
+        except nox.NoxError:
+            continue
+        w = nox.as_widget(got)
+        assert 0 < len(got["blocks"]) <= 5 and len(w["config"]["spec"]) < 4000 and "<" not in w["config"]["spec"] and w["size"] in "ml"
+        json.dumps(got, allow_nan=False)
+
+
+def test_premade_widgets_are_all_good(bible):
+    all_of = nox.premade()
+    assert len(all_of) >= 70 and len(all_of) + len(nox.WIDGETS) > 140
+    for p in all_of:
+        got = nox.clean_recipe(p)
+        assert {k: got[k] for k in ("name", "blocks", "icon", "color")} == {k: p[k] for k in ("name", "blocks", "icon", "color")}, p["id"]
+
+
+def test_changing_a_made_widget(bible):
+    old = nox.make_recipe("picks between pizza and tacos")
+    assert nox.make_recipe("add sushi", old)["blocks"][0]["items"] == ["Pizza", "Tacos", "Sushi"]
+    assert nox.make_recipe("call it dinner", old)["name"] == "Dinner" and nox.make_recipe("make it blue", old)["color"] == "sky"
+    assert old["blocks"][0]["items"] == ["Pizza", "Tacos"]
