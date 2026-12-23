@@ -29,6 +29,8 @@ r("<script>\n\"use strict\";\nconst $=",'''<div id="d-glow" aria-hidden="true"><
 const $=''')
 s=re.sub(r'const REMOTE=!\(.*?\);if\(REMOTE\)[^\n]*',"const REMOTE=false;",s,count=1)
 r("const HERE=false;","const HERE=true;")
+import base64
+r('if(IPAD)fetch("/guard.bin").then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(GUARD.take).then(guardWork).catch(()=>{});','GUARD.take(Uint8Array.from(atob("'+base64.b64encode(open(R+"guard.bin","rb").read()).decode()+'"),c=>c.charCodeAt(0)).buffer);')
 r("window.webkit.messageHandlers.nox.postMessage(text)","DEMO(id,method,args)")
 r('Say “hey "+called()+"”, or tap "+S.settings.hotkey[0].toUpperCase()+S.settings.hotkey.slice(1)+" twice"','Tap Talk now to try it"')
 DROP=open(R+"drop.html").read()

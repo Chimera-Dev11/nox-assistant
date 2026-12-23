@@ -2,6 +2,14 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.38.0
+
+**New**
+- He checks links. Before opening a site you've never opened, he reads its address and says yes, maybe or no. Ask him too: "is this site safe?", "is robux-free.com a scam?"
+- It's a tiny model of his own (64 KB). When Nox is open on your iPad, the iPad does it. If not, the Mac does
+- A risky one always asks first, even in danger mode. A yes never skips a question
+- On 16,696 addresses it had never seen: it stopped or doubted 95 of 100 scams, and called 2 of 100 real sites risky. About 20 of 100 real sites get a maybe. It never opens the page to look, so it can be wrong
+
 ## 0.37.0
 
 **New**

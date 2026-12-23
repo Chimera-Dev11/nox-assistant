@@ -5,6 +5,7 @@ import json
 import os
 import re
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -3477,3 +3478,91 @@ def test_what_puts_him_to_sleep(monkeypatch):
     app.asleep, app.engine.wanted = True, True
     app.ui_toggle()
     assert not app.asleep
+
+
+# ---- is this link safe?
+@pytest.fixture
+def guard():
+    (nox.BASE / "guard.bin").write_bytes((Path(nox.__file__).parent / "guard.bin").read_bytes())
+    g = nox.GUARD
+    g.weights, g.seen_at = None, 0
+    g.jobs.clear()
+    yield g
+    g.weights, g.seen_at = None, 0
+
+
+@pytest.mark.parametrize("link, answer", [("https://www.youtube.com/x", "yes"), ("paypal.com", "yes"), ("login.microsoftonline.com", "yes"), ("amazon.com.mx", "yes"), ("http://192.168.1.1/admin", "yes"),
+                                          ("paypal-login-secure.com", "no"), ("dlscord.com", "no"), ("wellsfarg0.com", "no"), ("free-robux-now.xyz", "no"), ("8.8.4.4/login", "no"), ("https://paypal.com@evil.ru/a", "no"),
+                                          ("docs.google.com/forms/d/x", "maybe")])
+def test_links_get_yes_maybe_or_no(guard, link, answer):
+    assert guard.judge(link)["answer"] == answer
+
+
+@pytest.mark.parametrize("said, starts", [("is paypal dot com safe?", "Yes, it looks safe"), ("is paypal-login-secure.com a scam", "Yes, I think so"), ("is dlscord.com legit", "No, it looks risky"), ("is youtube.com a scam?", "I don't think so")])
+def test_ask_if_a_link_is_safe(guard, said, starts):
+    assert nox.handle(said).startswith(starts)
+
+
+def test_is_this_site_safe_reads_the_page_in_front(guard, monkeypatch):
+    monkeypatch.setattr(nox, "page_url", lambda lost="": "https://free-robux-now.xyz/login")
+    assert nox.handle("is this site safe?").startswith("No, it looks risky") and "free-robux-now.xyz" in nox.handle("is this website safe")
+
+
+def test_a_risky_site_always_asks(guard, opened):
+    nox.save_settings({"danger": True})
+    nox.PENDING.clear()
+    nox.JOB.trusted = True
+    try:
+        assert "looks risky" in nox.open_site("dlscord", "https://dlscord.com", "", {}) and nox.PENDING.get()
+    finally:
+        nox.JOB.trusted = False
+        nox.PENDING.clear()
+
+
+def test_a_yes_from_an_ipad_never_skips_the_question(guard, monkeypatch, opened):
+    monkeypatch.setattr(guard, "ask", lambda text: ("yes", "iPad"))
+    nox.PENDING.clear()
+    assert nox.open_site("zorblat", "https://zorblat.com", "", {}) == "Can I open zorblat.com?" and nox.PENDING.get()
+    nox.PENDING.clear()
+
+
+def test_the_ipad_answers_and_the_mac_takes_over(guard):
+    app = nox.Nox()
+    assert guard.ask("example.org")[1] == "Mac"
+    guard.HOLD, jobs, out = .05, [], []
+    try:
+        assert app.ui_check() is None and guard.device()      # an iPad with the page open
+        pad = threading.Thread(target=lambda: jobs.append(next(j for j in iter(app.ui_check, 0) if j)))
+        pad.start()
+        t = threading.Thread(target=lambda: out.append(guard.ask("example.org")))
+        t.start()
+        pad.join(3)
+        assert jobs[0]["link"] == "example.org"
+        app.ui_verdict("wrong", "yes")
+        app.ui_verdict(jobs[0]["id"], "<b>")
+        app.ui_verdict(jobs[0]["id"], "no")
+        t.join(3)
+        assert out == [("no", "iPad")] and not guard.jobs
+    finally:
+        del guard.HOLD
+    guard.WAIT = .05
+    try:
+        assert guard.ask("example.org")[1] == "Mac" and not guard.jobs            # the iPad fell asleep
+    finally:
+        del guard.WAIT
+    nox.save_settings({"guard": "mac"})
+    assert not guard.device()
+
+
+def test_guard_can_be_off_or_broken(guard):
+    (nox.BASE / "guard.bin").write_bytes(b"")
+    assert guard.warn("https://zorblat.com")["answer"] == "maybe"
+    nox.save_settings({"guard": "off"})
+    assert guard.warn("https://dlscord.com") is None
+
+
+def test_only_paired_devices_get_the_little_model(remote, guard):
+    (nox.BASE / "guard.bin").write_bytes(b"x")
+    assert remote.ask("/guard.bin")[0] == 404
+    cookie = remote.ask("/pair", {"code": remote.remote.new_code()})[2]
+    assert remote.ask("/guard.bin", cookie=cookie)[0] == 200
