@@ -312,7 +312,7 @@ function settings(){if(!S)return;const s=S.settings,put=(k,v)=>nox("settings",{[
  $("Settings").replaceChildren(el("h1",{textContent:"Settings"}),
   set("Heavy mode","Nox answers questions and talks back out loud. It uses the same model, so no extra RAM.",el("input",{type:"checkbox",checked:s.heavy,"aria-label":"Heavy mode",onchange:e=>put("heavy",e.target.checked)})),
   set("iPad and phone remote","Control Nox from any device on your Wi-Fi.",el("button",{className:"btn",textContent:s.remote?"Manage devices":"Connect a device",onclick:()=>s.remote?deviceDialog():remoteDialog()})),
-  set("Voice","More natural voices: System Settings, Accessibility, Spoken Content.",voicePick(s,put)),
+  set("Voice","Natural voices run on this Mac. Nox talks in heavy mode.",voicePick(s,put)),
   set("Glow while working","A moon on your cursor and a glow around the screen whenever Nox is doing something.",el("input",{type:"checkbox",checked:s.glow,"aria-label":"Glow while working",onchange:e=>put("glow",e.target.checked)})),
   set("Privacy code",S.has_code?"A code is set. Privacy mode covers every screen until you type it.":"Pick 4 to 8 digits. Privacy mode covers every screen until you type them.",el("button",{className:"btn",textContent:S.has_code?"Change code":"Set a code",onclick:()=>codeDialog()})),
   set("Real time","Open apps while you're still talking.",el("input",{type:"checkbox",checked:s.live,"aria-label":"Real time",onchange:e=>put("live",e.target.checked)})),
@@ -331,7 +331,7 @@ function settings(){if(!S)return;const s=S.settings,put=(k,v)=>nox("settings",{[
 function dialog(...kids){$("dlg").replaceChildren(...kids.filter(Boolean));if(!$("dlg").open)$("dlg").showModal()}
 const shut=()=>$("dlg").close();
 $("dlg").onclick=e=>{if(e.target===$("dlg"))shut()};
-function voicePick(s,put){const p=el("select",{"aria-label":"Voice",style:"flex:1;width:auto",onchange:async e=>{await put("voice",e.target.value);nox("test_voice")}},el("option",{value:"",textContent:"Mac's own voice"}));nox("voices").then(v=>p.append(...v.map(x=>el("option",{value:x.name,textContent:x.name,selected:x.name===s.voice})))).catch(()=>{});return el("div",{className:"row",style:"flex-wrap:nowrap"},p,el("button",{className:"btn",textContent:"Hear it",onclick:()=>nox("test_voice")}))}
+function voicePick(s,put){const p=el("select",{"aria-label":"Voice",style:"flex:1;width:auto",onchange:async e=>{await put("voice",e.target.value);nox("test_voice")}});nox("voices").then(v=>{const now=s.voice||(v.some(x=>x.id==="af_heart")?"af_heart":"mac");for(const g of [...new Set(v.map(x=>x.group))])p.append(el("optgroup",{label:g},...v.filter(x=>x.group===g).map(x=>el("option",{value:x.id,textContent:x.name,selected:x.id===now}))))}).catch(()=>{});return el("div",{className:"row",style:"flex-wrap:nowrap"},p,el("button",{className:"btn",textContent:"Hear it",onclick:()=>nox("test_voice")}))}
 const bad=e=>dialog(el("h2",{textContent:"Remote"}),el("p",{style:"margin:12px 0",textContent:e.message}),el("button",{className:"btn",textContent:"Close",onclick:shut}));
 async function remoteDialog(){let p;try{p=await nox("remote_pair")}catch(e){return bad(e)}const had=(await nox("remote")).devices.length;if(S)S.settings.remote=true;
  const done=el("p",{className:"hint",role:"status",textContent:"The code works once, for 5 minutes."});

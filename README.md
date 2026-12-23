@@ -123,7 +123,7 @@ The pictures come from the demo version, so the weather, music and server in the
 | `install.sh` | Sets up `~/Nox` and `Nox.app` |
 | `tests/` | Logic tests, plus checks that run on a real Mac |
 
-Speech recognition is Whisper small through MLX. The language model is Qwen3 4B through Ollama. Together they need about 4 GB of RAM while Nox is on.
+Speech recognition is Whisper small through MLX. The language model is Qwen3 4B through Ollama. Together they need about 4 GB of RAM while Nox is on. In heavy mode Nox talks with Kokoro, a small voice model that adds about 300 MB while it's speaking.
 
 Every change is tested on a real Mac by GitHub Actions: the window, glow, rain, lock, speech recognition, installer, a pretend Discord, and 55 long commands. A real microphone, the real Discord and Claude apps, and the Minecraft autopilot still need people to try them.
 

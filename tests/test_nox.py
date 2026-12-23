@@ -813,3 +813,102 @@ def test_clicking_and_typing_without_the_model():
     mars = nox.repair([{"type": "web_search", "target": "weather", "text": "Mars"}],
                       "look up the weather on Mars and find my science project file", APPS)
     assert mars[0]["type"] == "web_search"
+
+
+# ---------------------------------------------------------------- talking
+def test_speech_is_cut_into_sentences():
+    assert nox.sentences("Opened Discord. Want me to send it?") == ["Opened Discord.", "Want me to send it?"]
+    assert nox.sentences("**Bold** and `code`, see https://a.b/c?d=1") == ["Bold and code, see a link"]
+    assert nox.sentences("...") == [] == nox.sentences("")
+    long = nox.sentences("word " * 200)
+    assert all(len(x) <= 220 for x in long) and " ".join(long).split() == ["word"] * 200
+
+
+@pytest.fixture
+def talker(tmp_path, monkeypatch):
+    """A pretend voice helper, and pretend afplay and say that write down what they were asked."""
+    folder, log = tmp_path / "bin", tmp_path / "said.txt"
+    folder.mkdir()
+    (folder / "afplay").write_text(f'#!/bin/bash\necho "natural $(cat "$1")" >> {log}\nsleep 0.1\n')
+    (folder / "say").write_text(f'#!/bin/bash\necho "mac $* $(cat)" >> {log}\n')
+    for f in folder.iterdir():
+        f.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{folder}:{os.environ['PATH']}")
+    helper = tmp_path / "helper.py"
+    helper.write_text("""import json, sys
+for line in sys.stdin:
+    o = json.loads(line)
+    if not o.get("text"): continue
+    if "CRASH" in o["text"]: sys.exit(1)
+    open(o["file"], "w").write(o["voice"] + ": " + o["text"])
+    print(json.dumps({"turn": o["turn"], "n": o["n"], "file": o["file"], "ram": 5}), flush=True)
+""")
+    monkeypatch.setattr(nox.Voice, "COMMAND", [sys.executable, str(helper)])
+    monkeypatch.setattr(nox, "VOICE_DIR", tmp_path / "voice")
+    (tmp_path / "voice").mkdir()
+    for f in nox.VOICE_FILES:
+        (tmp_path / "voice" / f).write_text("")
+    orders = []
+    voice = nox.Voice(orders.append)
+    voice.orders, voice.said = orders, lambda: log.read_text().splitlines() if log.exists() else []
+    yield voice
+    voice.close()
+
+
+def test_natural_voice_speaks_and_mutes_the_mic(talker):
+    talker.speak_and_wait("Opened Discord. All done.")
+    assert talker.said() == ["natural af_heart: Opened Discord.", "natural af_heart: All done."]
+    assert talker.orders == ["mute", "unmute"] and not talker.talking and talker.ram() == 5
+    nox.save_settings({"voice": "bm_george"})
+    talker.speak_and_wait("Hello.")
+    assert talker.said()[-1] == "natural bm_george: Hello."
+
+
+def test_mac_voice_finishes_when_the_natural_one_breaks(talker):
+    talker.speak_and_wait("First part. CRASH here. Last part.")
+    assert talker.said() == ["natural af_heart: First part.", "mac -f - CRASH here. Last part."]
+    talker.speak_and_wait("Back again.")                        # and the helper starts again next time
+    assert talker.said()[-1] == "natural af_heart: Back again."
+
+
+def test_mac_voices_still_work(talker):
+    nox.save_settings({"voice": "Samantha"})
+    talker.speak_and_wait("Hi.")
+    nox.save_settings({"voice": "mac"})
+    talker.speak_and_wait("Hi.")
+    assert talker.said() == ["mac -v Samantha -f - Hi.", "mac -f - Hi."] and talker.ram() == 0
+
+
+def test_mac_voice_when_the_files_are_missing_or_ram_is_short(talker):
+    talker.blocked = True
+    talker.speak_and_wait("One.")
+    talker.blocked = False
+    (nox.VOICE_DIR / nox.VOICE_FILES[0]).unlink()
+    talker.speak_and_wait("Two.")
+    assert talker.said() == ["mac -f - One.", "mac -f - Two."] and talker.ram() == 0
+
+
+def test_stopping_and_talking_over_itself(talker):
+    talker.speak("One. Two. Three. Four. Five. Six. Seven. Eight.")
+    time.sleep(0.35)
+    talker.speak("New thing.")
+    for _ in range(50):
+        if talker.said() and "New thing" in talker.said()[-1]:
+            break
+        time.sleep(0.05)
+    assert talker.said()[-1] == "natural af_heart: New thing."
+    assert not any("Eight" in x for x in talker.said())
+
+
+def test_ram_limit_drops_the_natural_voice_before_nox(talker, monkeypatch):
+    app = nox.Nox()
+    app.voice, app.state, app.engine.wanted = talker, "on", True
+    monkeypatch.setattr(app.engine, "off", lambda **k: pytest.fail("Nox turned itself off"))
+    talker.speak_and_wait("Hi.")
+    app.ram["speech"] = 8 * 1024 ** 3
+    app.pump()
+    assert talker.blocked
+    talker.helper.wait(3)
+    app.pump()
+    assert talker.ram() == 0
+    app.engine.wanted = False

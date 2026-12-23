@@ -171,7 +171,7 @@ def poke():
         check("speech voices listed", len(found) > 2, str([v["name"] for v in found[:4]]))
         n.voice.speak("Hey, I'm Nox")
         time.sleep(0.4)
-        check("speech runs", n.voice.proc is not None)
+        check("speech runs", n.voice.talking and n.voice.proc is not None)
         n.voice.stop()
 
         check("open apps can be saved as a mode", isinstance(nox.open_apps(), list), str(nox.open_apps()))

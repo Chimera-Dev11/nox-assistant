@@ -6,6 +6,6 @@ You're welcome to read this code, learn from it, and run Nox on your own compute
 
 Please ask first before you copy it into another project, share changed versions, or sell it.
 
-Nox uses other people's free software, which keeps its own licenses: Ollama, Qwen3, Whisper, MLX, PyObjC, rumps, sounddevice, psutil, segno and nbtlib. Weather comes from [Open-Meteo](https://open-meteo.com).
+Nox uses other people's free software, which keeps its own licenses: Ollama, Qwen3, Whisper, MLX, PyObjC, rumps, sounddevice, psutil, segno, nbtlib, Kokoro (the natural voices), kokoro-onnx, phonemizer and eSpeak NG. The installer downloads them; they aren't part of this repo. phonemizer and eSpeak NG are under the GPL. Weather comes from [Open-Meteo](https://open-meteo.com).
 
 Nox isn't made by or connected with Apple, Mojang, Microsoft, Chess.com, Spotify or Baritone. Their names belong to them.

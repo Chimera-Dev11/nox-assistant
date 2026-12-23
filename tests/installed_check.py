@@ -3,6 +3,7 @@ Used by GitHub Actions. Run it with ~/Nox/venv/bin/python."""
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -13,6 +14,36 @@ for f in ("nox.py", "ui.html", "lock.html", "pair.html", "icon.png", "icons/app.
     assert (nox.BASE / f).exists(), f
 import AppKit, Quartz, WebKit, mlx_whisper, nbtlib, psutil, rumps, segno, sounddevice  # noqa: E401,E402,F401
 print("ok    files and packages")
+
+# the natural voice: does it load, how fast does it start talking, and does the RAM come back?
+assert nox.natural_ready(), "voices missing"
+played, play = [], nox.Voice._play
+nox.Voice._play = lambda self, command, turn, words=None: (played.append((time.time(), command[0])), play(self, command, turn, words))
+voice = nox.Voice(lambda word: None)
+for round_ in ("cold", "warm"):
+    played.clear()
+    start = time.time()
+    voice.speak_and_wait("Opened Discord. Your chess timer is done.")
+    print("ok    natural voice", round_, f"started after {played[0][0] - start:.2f}s, {voice.ram() / 2**20:.0f} MB", flush=True)
+    assert [p[1] for p in played] == ["afplay", "afplay"], played
+for name in nox.NATURAL:
+    nox.save_settings({"voice": name})
+    played.clear()
+    voice.speak_and_wait("Hola." if name.startswith("e") else "Hey.")
+    assert [p[1] for p in played] == ["afplay"], (name, played)
+nox.save_settings({"voice": ""})
+threading.Timer(1.5, voice.stop).start()
+start = time.time()
+try:
+    voice._speak("This is a very long sentence that keeps going. " * 8, voice.turn, False)
+finally:
+    took = time.time() - start
+print("ok    stops mid-sentence", f"{took:.1f}s", flush=True)
+assert took < 3, took
+voice.close()
+time.sleep(1)
+assert voice.ram() == 0
+print("ok    all natural voices, and the RAM comes back")
 
 server = None
 if not nox.ollama_up():

@@ -20,10 +20,21 @@ cd "$HOME/Nox"
 echo "== Installing Python packages"
 [ -x venv/bin/python ] || "$(brew --prefix python@3.12)/bin/python3.12" -m venv venv
 venv/bin/pip install -q --upgrade pip
-venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices psutil segno "nbtlib==2.0.4"
+venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices psutil segno "nbtlib==2.0.4" "kokoro-onnx==0.6.1"
 
 echo "== Downloading the speech model"
 venv/bin/python -c 'from huggingface_hub import snapshot_download as d; d("mlx-community/whisper-small-mlx", local_dir="whisper")'
+
+echo "== Downloading the natural voices (120 MB)"
+mkdir -p voice
+voice_file() {   # name, sha256: skips what's already there, and never keeps a broken download
+  echo "$2  voice/$1" | shasum -a 256 -c - >/dev/null 2>&1 && return 0
+  curl -fL --retry 3 -sS -o "voice/$1.part" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$1" \
+    && echo "$2  voice/$1.part" | shasum -a 256 -c - >/dev/null && mv "voice/$1.part" "voice/$1"
+}
+voice_file kokoro-v1.0.int8.onnx 6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb \
+  && voice_file voices-v1.0.bin bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d \
+  || { rm -f voice/*.part; echo "The voices didn't download. Nox will use the Mac's voice. Run this again later to get them."; }
 
 echo "== Downloading the language model (2.5 GB)"
 STARTED=""

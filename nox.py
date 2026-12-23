@@ -5,7 +5,7 @@ Listener process: microphone + speech model. Ollama: language model.
 Turning Nox off kills the listener and unloads the language model, so the RAM really comes back.
 """
 import ast, base64, collections, concurrent.futures, contextlib, datetime, difflib, fcntl, hashlib, hmac, json, os, queue
-import http.server, ipaddress, random, re, secrets, shutil, socket
+import http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
 import sqlite3, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request, wave
 from pathlib import Path
 
@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 
 class NoxError(Exception):
@@ -1871,10 +1871,90 @@ def chat(text):
     return reply or "I don't have an answer for that"
 
 
+VOICE_DIR = BASE / "voice"
+VOICE_FILES = ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin")
+NATURAL = {"af_heart": "Heart", "af_bella": "Bella", "af_nicole": "Nicole, soft", "am_michael": "Michael",
+           "am_fenrir": "Fenrir, deep", "am_puck": "Puck", "bf_emma": "Emma, British",
+           "bm_george": "George, British", "bm_fable": "Fable, British", "ef_dora": "Dora, Spanish",
+           "em_alex": "Alex, Spanish"}
+VOICE_IDLE = 90          # seconds of quiet before the voice helper quits and gives its RAM back
+
+
+def natural_ready():
+    return all((VOICE_DIR / f).exists() for f in VOICE_FILES)
+
+
+def sentences(text):
+    """Short pieces, so Nox starts talking after the first one instead of after all of them."""
+    text = re.sub(r"https?://\S+", "a link", text)
+    text = re.sub(r"[*_`#]+", "", text)
+    out = []
+    for part in re.split(r"(?<=[.!?…])\s+|\n+", text):
+        part = part.strip()
+        while len(part) > 220:
+            cut = max(part.rfind(", ", 60, 220) + 1, part.rfind("; ", 60, 220) + 1) or part.rfind(" ", 60, 220)
+            cut = cut if cut > 0 else 220
+            out.append(part[:cut].strip())
+            part = part[cut:].strip()
+        if re.search(r"\w", part):
+            out.append(part)
+    return out
+
+
+def voice_helper():
+    """nox.py --voice: turns sentences into sound files. It has its own process so its RAM really goes back."""
+    from kokoro_onnx import Kokoro
+    import numpy as np, psutil
+    orders, newest = queue.Queue(), [0]
+
+    def read():
+        for line in sys.stdin:
+            order = json.loads(line)
+            newest[0] = order["turn"]
+            orders.put(order)
+        os._exit(0)                       # Nox is gone
+
+    threading.Thread(target=read, daemon=True).start()
+    model = Kokoro(*(str(VOICE_DIR / f) for f in VOICE_FILES))
+    while True:
+        try:
+            order = orders.get(timeout=VOICE_IDLE)
+        except queue.Empty:
+            os._exit(0)
+        if order["turn"] != newest[0] or not order.get("text"):
+            continue
+        done = {"turn": order["turn"], "n": order["n"]}
+        try:
+            language = {"a": "en-us", "b": "en-gb", "e": "es"}[order["voice"][0]]
+            audio, rate = model.create(order["text"], voice=order["voice"], speed=1.05, lang=language)
+            audio = np.asarray(audio).reshape(-1)
+            audio = audio / max(1e-6, float(np.abs(audio).max())) * 0.85      # every voice equally loud
+            with wave.open(order["file"], "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(rate)
+                w.writeframes((audio * 32767).astype("<i2").tobytes())
+            done["file"] = order["file"]
+        except Exception as e:
+            print("voice:", repr(e), file=sys.stderr, flush=True)
+        print(json.dumps({**done, "ram": psutil.Process().memory_info().rss}), flush=True)
+
+
 class Voice:
-    """The Mac's built-in speech. The microphone is muted while Nox talks, so it can't hear itself."""
+    """Nox talking. Natural voices come from a helper process; the Mac's own voice is the backup.
+    The microphone is muted while Nox talks, so it can't hear itself."""
+    COMMAND = [sys.executable, __file__, "--voice"]
+
     def __init__(self, order):
         self.order, self.proc, self.lock, self.turn = order, None, threading.Lock(), 0
+        self.helper, self.made, self.talking, self.memory = None, None, False, 0
+        self.starting = threading.Lock()
+        self.blocked = False              # no room for it under the RAM limit
+
+    def natural(self):
+        """Which natural voice to use, if any."""
+        voice = load_settings()["voice"] or "af_heart"
+        return voice if voice in NATURAL and natural_ready() and not self.blocked else ""
 
     def speak(self, text, listen_after=False):
         self.stop()
@@ -1886,19 +1966,103 @@ class Voice:
         self._speak(text, self.turn, False)
         check_stop()
 
+    def ram(self):
+        return self.memory if self.helper and self.helper.poll() is None else 0
+
+    def warm(self):
+        """Load the voice while the person is still talking, so the answer comes right away."""
+        if not self.ram() and self.natural():
+            threading.Thread(target=self._start, daemon=True).start()
+
+    def close(self):
+        """Give the RAM back. If Nox is mid-sentence, the Mac's voice says the rest."""
+        if self.helper and self.helper.poll() is None:
+            self.helper.terminate()
+
+    def _start(self):
+        with self.starting:
+            if self.helper and self.helper.poll() is None:
+                return
+            self.made, self.memory = queue.Queue(), 300_000_000
+            self.helper = subprocess.Popen(self.COMMAND, text=True,
+                                           stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+            threading.Thread(target=self._collect, args=(self.helper, self.made), daemon=True).start()
+
+    def _collect(self, helper, made):
+        for line in helper.stdout:
+            try:
+                done = json.loads(line)
+            except ValueError:
+                continue
+            self.memory = done.get("ram", self.memory)
+            made.put(done)
+        made.put(None)                    # the helper ended
+
+    def _play(self, command, turn, words=None):
+        if turn != self.turn:
+            return
+        self.proc = subprocess.Popen(command, stdin=subprocess.PIPE, text=True)
+        if turn != self.turn:             # stopped in the split second it took to start
+            self.proc.terminate()
+        self.proc.communicate(words)
+
+    def _natural(self, parts, voice, turn):
+        """Says the parts and returns the ones it couldn't."""
+        with tempfile.TemporaryDirectory(prefix="nox-voice-") as folder:
+            for attempt in range(2):      # it may have gone to sleep just now
+                self._start()
+                helper, made = self.helper, self.made
+                try:
+                    for n, part in enumerate(parts):
+                        helper.stdin.write(json.dumps({"turn": turn, "n": n, "text": part, "voice": voice,
+                                                       "file": f"{folder}/{n}.wav"}) + "\n")
+                    helper.stdin.flush()
+                    break
+                except (OSError, ValueError):
+                    helper.wait(2)
+            else:
+                return parts
+            for n in range(len(parts)):
+                limit = time.time() + 20
+                while turn == self.turn:
+                    try:
+                        done = made.get(timeout=0.1)
+                    except queue.Empty:
+                        if time.time() > limit:
+                            return parts[n:]
+                        continue
+                    if done is None:
+                        return parts[n:]
+                    if done["turn"] == turn and done["n"] == n:
+                        break
+                if turn != self.turn:
+                    with contextlib.suppress(OSError, ValueError):       # don't make the rest
+                        helper.stdin.write(json.dumps({"turn": self.turn}) + "\n")
+                        helper.stdin.flush()
+                    return []
+                if "file" not in done:
+                    return parts[n:]
+                self._play(["afplay", done["file"]], turn)
+        return []
+
     def _speak(self, text, turn, listen_after):
         with self.lock:
             if turn != self.turn:
                 return
+            self.talking = True
             self.order("mute")
             try:
-                voice = load_settings()["voice"]
-                self.proc = subprocess.Popen(["say", *(["-v", voice] if voice else []), "-f", "-"],
-                                             stdin=subprocess.PIPE, text=True)
-                self.proc.communicate(text)
-            except OSError:
-                pass
+                left, natural = sentences(text), self.natural()
+                if natural:
+                    left = self._natural(left, natural, turn)
+                if left:
+                    voice = load_settings()["voice"]
+                    mac = [] if voice in ("", "mac") or voice in NATURAL else ["-v", voice]
+                    self._play(["say", *mac, "-f", "-"], turn, " ".join(left))
+            except OSError as e:
+                print("voice:", repr(e), file=sys.stderr, flush=True)
             finally:
+                self.talking = False
                 self.order("unmute")
             if listen_after and turn == self.turn:
                 self.order("listen")
@@ -1911,8 +2075,10 @@ class Voice:
 
 def voices():
     out = subprocess.run(["say", "-v", "?"], capture_output=True, text=True, timeout=10).stdout
-    return [{"name": m[1].strip(), "language": m[2]} for line in out.splitlines()
-            if (m := re.match(r"(.+?)\s+((?:en|es)_\w+)\s+#", line))]
+    mac = [{"id": m[1].strip(), "name": m[1].strip(), "group": "Mac voices"} for line in out.splitlines()
+           if (m := re.match(r"(.+?)\s+((?:en|es)_\w+)\s+#", line))]
+    natural = [{"id": i, "name": n, "group": "Natural voices"} for i, n in NATURAL.items()] if natural_ready() else []
+    return natural + [{"id": "mac", "name": "Mac's own voice", "group": "Mac voices"}] + mac
 
 
 # ================================================================ dashboard
@@ -3094,7 +3260,7 @@ class Nox:
 
     def busy(self):
         return bool(self.jobs or RINGING.is_set() or AUTOPILOT["active"]
-                    or (self.voice.proc and self.voice.proc.poll() is None))
+                    or self.voice.talking)
 
     def stop(self, button=False):
         """Emergency stop: cancel every job, the alarm sound, listening and the autopilot.
@@ -3169,6 +3335,10 @@ class Nox:
                 self.state = e["state"]
                 if self.state == "off":
                     self.ram.update(speech=0, model=0)
+                if self.state == "on":
+                    self.voice.blocked = False
+            if ("partial" in e or e.get("state") == "armed") and load_settings()["heavy"]:
+                self.voice.warm()
             if "partial" in e:
                 self.hear_live(e["partial"])
             if e.get("heard"):
@@ -3179,7 +3349,13 @@ class Nox:
                         t.join(4)
                     return handle(text, live.done if live else ())
                 self.start(work, "voice", text, e.get("clip"), e.get("ts"))
+        if self.state == "off" and self.voice.ram() and not self.voice.talking:
+            self.voice.close()
         if self.total_ram() > load_settings()["max_ram"] * 1024 ** 3 and self.engine.wanted:
+            if self.voice.ram():
+                self.voice.blocked = True          # the natural voice goes first
+                self.voice.close()
+                return
             self.engine.off(why="Went over your RAM limit, so Nox turned itself off")
 
     def watch(self):
@@ -3218,7 +3394,7 @@ class Nox:
                 remove_history(row)
 
     def total_ram(self):
-        return self.ram["speech"] + self.ram["model"]
+        return self.ram["speech"] + self.ram["model"] + self.voice.ram()
 
     # ---- what the window can call; each name is one message from the page
     def ui_state(self):
@@ -3943,6 +4119,7 @@ def main():
 
     def leave(_):
         nox.stop()
+        nox.voice.close()
         nox.engine.off(wait=True)
         rumps.quit_application()
 
@@ -4006,6 +4183,8 @@ def main():
 if __name__ == "__main__":
     if "--listen" in sys.argv:
         listener()
+    elif "--voice" in sys.argv:
+        voice_helper()
     elif "--try" in sys.argv:            # nox.py --try "open spotify": test without the mic
         try:
             print(handle(" ".join(sys.argv[sys.argv.index("--try") + 1:])))

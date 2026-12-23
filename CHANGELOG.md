@@ -2,6 +2,16 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.7.0
+
+**New**
+- Natural voices. Nox sounds like a person now: nine English voices and two Spanish ones, made on your Mac with no internet
+- Pick one in Settings and tap "Hear it". Heart is the default, and the Mac's own voices are still there
+- The voice only takes memory (about 300 MB) while Nox is talking, and gives it back after 90 quiet seconds
+- If the Mac runs short on your RAM limit, or the voice files are missing, the Mac's voice takes over
+
+To get them, run `install.sh` again.
+
 ## 0.6.0
 
 **New**
