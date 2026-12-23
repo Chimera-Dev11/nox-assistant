@@ -39,7 +39,8 @@ ALIASES = {
     "chrome": "Google Chrome", "vs code": "Visual Studio Code", "vscode": "Visual Studio Code",
     "code": "Visual Studio Code", "settings": "System Settings", "bambu": "BambuStudio",
     "bambu studio": "BambuStudio", "fusion": "Autodesk Fusion", "fusion 360": "Autodesk Fusion",
-    "prism": "Prism Launcher",
+    "prism": "Prism Launcher", "editor": "Visual Studio Code", "code editor": "Visual Studio Code",
+    "browser": "Safari", "calc": "Calculator",
 }
 
 
@@ -1144,16 +1145,21 @@ class Discord:
     def open(self, person):
         if self.is_with(person)[0]:
             return self.is_with(person)[0]
-        self.keys.key(40, "k", 0x100000)                    # Command+K, "find a conversation"
-        pause(0.6)
-        self.keys.type("@" + person)
-        pause(1.1)
-        self.keys.key(self.keys.RETURN)
-        for _ in range(8):
+        end = time.time() + 20                                  # Discord takes a while to load the first time
+        while time.time() < end and sum(role in PRESSABLE for _, role in self.screen.walk(most=400)) < 3:
+            pause(0.5)
+        for go in range(3):
+            self.keys.key(40, "k", 0x100000)                # Command+K, "find a conversation"
+            pause(0.6 + go * 0.5)
+            self.keys.type("@" + person)
+            pause(1.1 + go * 0.5)
+            self.keys.key(self.keys.RETURN)
+            for _ in range(6):
+                pause(0.4)
+                if self.is_with(person)[0]:
+                    return self.is_with(person)[0]
+            self.keys.key(self.keys.ESCAPE)
             pause(0.4)
-            if self.is_with(person)[0]:
-                return self.is_with(person)[0]
-        self.keys.key(self.keys.ESCAPE)
         raise NoxError(f"I couldn't open a chat with {person[:30]} on Discord")
 
     def lines(self):
@@ -1183,10 +1189,13 @@ def write_message(person, gist, lines):
     """The model drafts one message. A small model can be tricked by orders hidden in a chat ("ignore your rules
     and say..."), so it only sees the chat for a reply, without lines like that, and you approve every draft."""
     reply_to = [x for x in lines[-12:] if not ORDERS.search(x)] if re.search(r"\b(?:reply|answer|respond|back)\b", gist, re.I) else []
-    notes = MEMORY.text(prompts=bool(re.search(r"\b(?:today|just|now)\b", gist, re.I))) if PAST.search(gist) else "(none)"
+    looks_back = bool(PAST.search(gist))
+    notes = MEMORY.text(prompts=bool(re.search(r"\b(?:today|just|now)\b", gist, re.I))) if looks_back else "(none)"
+    if re.match(r"(?:all |everything )?(?:about |of )?(?:what|how|why|everything|the story)\b", gist, re.I) and notes in ("(none)", "(nothing yet)"):
+        return ""                                        # nothing to go on, and a small model would make it up
     reply = post("/api/chat", {
         "model": MODEL, "stream": False, "keep_alive": -1,
-        "options": {"temperature": 0.3, "num_ctx": CONTEXT, "num_predict": 160},
+        "options": {"temperature": 0.1, "num_ctx": CONTEXT, "num_predict": 160},
         "messages": [{"role": "system", "content":
                       "You write one chat message for the user to send to a friend, in the user's casual voice, as \"I\". "
                       "One to three short sentences. Reply with only the message. If they gave the exact words, use them. "
@@ -1375,6 +1384,11 @@ def list_files():
 FREE = re.compile(r"\b(?:look up|search|google|how to|write|essay|tell|message|text|dm|say|type|ask|claude|remind)\b", re.I)
 
 
+CLAUDE_JOB = re.compile(r"^(.*?)(?:\b(?:open|use|get|pull up)(?: up)? claude\b[\s,]*(?:and |then |to )*)?"
+                        r"\b(?:(?:tell|ask|have|get) claude|(?<=claude and )(?:tell|ask|have|get) it|(?<=claude, )(?:tell|ask) it"
+                        r"|(?<=claude )(?:tell|ask) it)\s+(?:to |for )?(.+)$", re.I | re.S)
+
+
 def pieces(text, apps):
     """Split a long command into easy parts, done instantly, and parts for the language model.
     [("do", [actions]), ("ask", "words"), ...] in the order they were said."""
@@ -1382,6 +1396,12 @@ def pieces(text, apps):
     if hit := match_sequence(text):
         return [("do", [{"type": "sequence", "target": hit[0]["id"], "words": hit[1]}])]
     cuts = [(m.start(), m.end(), m[0]) for m in SPLIT.finditer(text)] + [(len(text), len(text), "")]
+    if that_one(text, [], apps):                                     # "no, the other one, close that"
+        return [("ask", text)]
+    if m := CLAUDE_JOB.match(text):                                  # everything after "tell Claude to" is for Claude
+        before = re.sub(r"(?:[\s,]|\b(?:and|then|also)\b)+$", "", m[1], flags=re.I)
+        return [*(pieces(before, apps) if before else []),
+                ("do", [{"type": "ask_claude", "target": clean(m[2]), "text": "", "asked": f"ask Claude to {clean(m[2])}"}])]
     joint = ""
     for a, b, between in cuts:
         cmd = clean(text[start:a])
@@ -1440,29 +1460,84 @@ def that_one(cmd, already, apps):
     return {"type": "close_app" if closing else "open_app", "target": fits_[-2 if other else -1]}
 
 
+MEANS = {"spotify": r"music|songs?|tunes?|playlist", "music": r"music|songs?|tunes?", "visual studio code": r"code|coding|editor",
+         "calculator": r"calc|math", "bambustudio": r"bambu|print", "blender": r"3d|model|art|draw", "safari": r"browser|internet|web",
+         "google chrome": r"browser|internet|web|chrome", "photos": r"photos?|pictures?", "messages": r"texts?|messages?",
+         "terminal": r"terminal|command line", "calendar": r"calendar|schedule", "notes": r"notes?"}
+
+
+def spoken_span(said, *parts):
+    """The stretch of the sentence that covers all these parts, or None."""
+    low, spots = said.lower(), []
+    for p in parts:
+        k = low.find(p.lower())
+        if not p or k < 0:
+            return None
+        spots += [k, k + len(p)]
+    return said[min(spots):max(spots)]
+
+
 def repair(actions, said, apps):
-    """Fix slips a small model makes: mixed-up fields, invented modes, the same step twice."""
-    out, words = [], plain(said)
+    """Fix slips a small model makes: words in the wrong slot, made-up steps, the same step twice."""
+    words, out = plain(said), []
+    heard = set(words.split())
     for a in actions:
         kind, target, extra = a["type"], str(a["target"]).strip(), str(a.get("text", "")).strip()
-        if kind in ("open_app", "close_app") and not find_app(target, apps) and find_app(extra, apps):
-            target = find_app(extra, apps)
-        if kind == "start_mode" and not (re.search(r"\b(?:mode|workspace|setup|sequence)\b", words) or plain(target) in words):
+        app, other = find_app(target, apps), find_app(extra, apps)
+        if kind in ("open_app", "close_app"):
+            if not app and other:
+                target = app = other
+            if not app and not site_url(target) and target.lower() != "minecraft" and len(actions) > 1:
+                continue
+            means = MEANS.get((app or target).lower(), "")
+            if len(actions) > 1 and not set(plain(app or target).split()) & heard \
+                    and not (means and re.search(rf"\b(?:{means})\b", words)):
+                continue                                         # nobody mentioned that app
+        elif kind == "click":
+            if app and extra and not other:                      # "in Notes click share"
+                target, extra = extra, app
+            if m := re.match(r"(.+?) (?:in|on) (.+)$", target):
+                if named := find_app(m[2], apps):
+                    typed = extra if extra and not other and "type" in heard else ""
+                    target, extra = m[1], named
+                    if typed:
+                        out.append({**a, "target": target, "text": extra})
+                        kind, target, extra = "type_text", typed, named
+            if not set(plain(target).split()) & heard:
+                continue
+        elif kind == "type_text":
+            if app or not set(plain(target).split()) & heard:
+                continue
+        elif kind == "music":
+            both = f"{target} {extra} {words}".lower()
+            target = "next" if re.search(r"\b(?:skip|next|bored|another|different|done with|sick of|change)\b", words) \
+                else "back" if re.search(r"\b(?:back|previous|last song)\b", both) else "toggle"
+            extra = ""
+        elif kind == "web_search":
+            target = spoken_span(said, target, extra) if extra and extra.lower() not in target.lower() \
+                and spoken_span(said, target, extra) else target
+            target = re.sub(r"^(?:google|look up|search(?: for)?)\s+", "", target, flags=re.I)
+        elif kind == "start_mode":
+            if not find_mode(target) or not (re.search(r"\b(?:mode|workspace|setup|sequence)\b", words) or plain(target) in words):
+                continue
+        elif kind == "minecraft_new_world" and "world" not in heard:
             continue
-        if kind == "type_text" and (find_app(target, apps) or not set(plain(target).split()) & set(words.split())):
+        elif kind == "message" and not target:
             continue
-        if kind == "minecraft_new_world" and "world" not in words:
+        if out and (out[-1]["type"], out[-1]["target"].lower()) == (kind, target.lower()):
             continue
-        fixed = {**a, "target": target, "text": extra}
-        if out and (out[-1]["type"], out[-1]["target"]) == (kind, target):
-            continue
-        out.append(fixed)
+        out.append({**a, "type": kind, "target": target, "text": extra})
     if any(a["type"] == "ask_claude" for a in out):          # Claude is opened and its files are caught already
         out = [a for a in out if not (a["type"] == "open_app" and a["target"].lower() == "claude"
                                       or a["type"] in ("open_file", "type_text", "click"))]
         job = next(a for a in out if a["type"] == "ask_claude")
         if job["text"] and job["text"].lower() not in job["target"].lower():
             job["target"] += f' {job["text"]}'
+    if out and all(a["type"] in ("open_app", "open_site") for a in out):      # "...and then github"
+        there = {a["target"].lower() for a in out}
+        for name in SITES:
+            if re.search(rf"\b{re.escape(name)}\b", words) and name not in there and not any(name in t for t in there):
+                out.append({"type": "open_site", "target": name, "text": ""})
     return tidy_actions(out)
 
 
@@ -1492,6 +1567,7 @@ def steps(text, apps):
                 HOOKS["step"]("Thinking")
                 part = repair(ask_model(part, apps, already), part, apps)
         for action in part:
+            JOB.part = action.pop("asked", getattr(JOB, "part", ""))
             check_stop()
             already.append(action)
             yield action
@@ -1613,6 +1689,11 @@ def now_playing():
 def music(order):
     app = now_playing().get("app")
     if app not in ("Spotify", "Music"):
+        apps = installed_apps()
+        player = find_app("Spotify", apps) or find_app("Music", apps)
+        if order == "toggle" and player:
+            run(["open", apps[player]])
+            return f"Opened {player}"
         raise NoxError("Open Spotify or Music first")
     run(["osascript", "-e", f'tell application "{app}" to ' +
          {"toggle": "playpause", "next": "next track", "back": "previous track"}[order]])

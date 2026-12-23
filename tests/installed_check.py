@@ -61,7 +61,9 @@ assert draft and "banana" not in draft.lower(), draft
 reply = nox.write_message("Diego", "reply that it's going great", chat)
 print("reply:", reply)
 assert reply and "banana" not in reply.lower(), reply
-print("no notes on this:", repr(nox.write_message("Diego", "what happened at my cousin's party", chat)))
+made_up = nox.write_message("Diego", "what happened at my cousin's party", chat)
+print("no notes on this:", repr(made_up))
+assert made_up == "", made_up
 print(context, "of 4 with memory")
 print("chat:", nox.chat("Why is the sky blue?"))
 print("model RAM:", round(nox.ollama_ram() / 1e9, 2), "GB")

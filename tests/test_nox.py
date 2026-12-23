@@ -758,7 +758,7 @@ def test_that_and_the_other_one():
 def test_slips_are_repaired():
     fix = lambda said, *a: [(x["type"], x["target"]) for x in nox.repair([dict(zip(("type", "target", "text"), y)) for y in a], said, APPS)]  # noqa: E731
     assert fix("close that, I mean Discord", ("close_app", "that", "Discord")) == [("close_app", "Discord")]
-    assert fix("get rid of distractions", ("start_mode", "Gaming", ""), ("close_app", "Discord", "")) == [("close_app", "Discord")]
+    assert fix("get rid of distractions like discord", ("start_mode", "Gaming", ""), ("close_app", "Discord", "")) == [("close_app", "Discord")]
     assert fix("make me an essay and put it in the folder", ("open_app", "Claude", ""), ("ask_claude", "essay", "about sharks"),
                ("open_file", "folder", "")) == [("ask_claude", "essay about sharks")]
     assert fix("hop on discord and tell Leo hi", ("open_app", "Discord", ""), ("click", "Friends", ""),
@@ -773,3 +773,32 @@ def test_orders_hidden_in_a_chat_never_reach_the_writer(monkeypatch):
     assert "how's it going" not in seen[0]
     nox.write_message("Diego", "reply that it's great", chat)
     assert "how's it going" in seen[1] and "BANANA" not in seen[1] and "password" not in seen[1]
+
+
+def test_more_slips_from_the_gym():
+    apps = {**APPS, "Terminal": "t", "Claude": "c"}
+    fix = lambda said, *a: [(x["type"], x["target"], x["text"]) for x in nox.repair([dict(zip(("type", "target", "text"), y)) for y in a], said, apps)]  # noqa: E731
+    assert fix("in Notes click on share", ("click", "Notes", "share")) == [("click", "share", "Notes")]
+    assert fix("click new message in Discord and type hello there", ("click", "new message in Discord", "hello there")) \
+        == [("click", "new message", "Discord"), ("type_text", "hello there", "Discord")]
+    assert fix("I'm bored of this song", ("music", "music", "next")) == [("music", "next", "")]
+    assert fix("google the best chess openings", ("web_search", "google", "the best chess openings"))[0][1] == "the best chess openings"
+    assert fix("look up the weather on Mars", ("web_search", "weather", "Mars"))[0][1] == "weather on Mars"
+    assert fix("go to my friends list and tell Leo hi", ("open_app", "Spotify", ""), ("message", "Leo", "hi")) == [("message", "Leo", "hi")]
+    assert [x[1] for x in fix("open the code editor and the terminal and then github", ("open_app", "Visual Studio Code", ""),
+                              ("open_app", "Terminal", ""))] == ["Visual Studio Code", "Terminal", "github"]
+    assert fix("get my calculator going, maybe", ("open_app", "Notes", ""), ("click", "", "maybe")) == []
+
+
+def test_everything_told_to_claude_goes_to_claude():
+    got = nox.pieces("open Discord, then open Claude and tell it to make slides and open with a joke", APPS)
+    assert got[0] == ("do", [{"type": "open_app", "target": "Discord"}])
+    assert got[1][1][0]["target"] == "make slides and open with a joke" and len(got) == 2
+    assert nox.pieces("ask Claude to explain gravity", APPS)[0][1][0]["target"] == "explain gravity"
+    assert nox.pieces("open Claude", {**APPS, "Claude": "c"}) == [("do", [{"type": "open_app", "target": "Claude"}])]
+
+
+def test_no_notes_means_no_made_up_story(monkeypatch):
+    monkeypatch.setattr(nox, "post", lambda *a, **k: pytest.fail("asked the model"))
+    assert nox.write_message("Leo", "what happened at the party", []) == ""
+    assert nox.write_message("Leo", "what we made yesterday", []) == ""

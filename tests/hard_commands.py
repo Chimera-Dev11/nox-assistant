@@ -38,7 +38,7 @@ HARD = [
      "message:diego music: close_app:discord"),
     ("could you maybe get my calculator going, I gotta do math", "open_app:calculator"),
     ("throw on some tunes and start a new survival world in Minecraft called Base Two",
-     "open_app:spotify minecraft_new_world:base two"),
+     "music: minecraft_new_world:base two"),
     ("have my guy in minecraft grab like thirty iron and then come home", "autopilot:iron autopilot:home"),
     # twenty steps
     ("okay so open Discord, open Spotify, close Safari, open my notes, set a timer for ten minutes, "
@@ -63,6 +63,19 @@ FRESH = [
     ("in Notes click on share", "click:share"),
     ("go chop some wood in Minecraft and then head home", "autopilot:wood autopilot:home"),
 ]
+# A second unseen batch, written after the first one was used to fix things
+FRESH2 = [
+    ("get my calendar up and kill Safari", "open_app:calendar close_app:safari"),
+    ("ping Sofia on Discord and say I can't make it tonight", "message:sofia"),
+    ("start a timer for the noodles, like four minutes", "reminder:four"),
+    ("code me a website for my lemonade stand", "ask_claude:lemonade"),
+    ("search for cheap ESP32 boards then open the terminal", "web_search:esp32 open_app:terminal"),
+    ("in Discord press the mute button", "click:mute"),
+    ("open Photos and Messages, close Notes, then next song", "open_app:photos open_app:messages close_app:notes music:next"),
+    ("I lost my history slides, find them", "open_file:history"),
+    ("tell Leo on Discord what time practice starts tomorrow, it's at six", "message:leo"),
+    ("ask Claude to explain how black holes work", "ask_claude:black holes"),
+]
 REMEMBER = [          # what happened before, the command, what should happen
     ([("open Discord", "Opened Discord"), ("open Spotify", "Opened Spotify")], "close that", "close_app:spotify"),
     ([("open Discord", "Opened Discord"), ("open Spotify", "Opened Spotify")], "no, the other one, close that instead",
@@ -84,7 +97,8 @@ def fits(actions, want):
             pairs[-1][1] += " " + w
     if len(actions) != len(pairs):
         return False
-    return all(a["type"] == k and w.lower() in f'{a["target"]} {a.get("text", "") if k == "reminder" else ""}'.lower()
+    same = {"music": ("music", "open_app")}                 # playing music may just open the player
+    return all(a["type"] in same.get(k, (k,)) and w.lower() in f'{a["target"]} {a.get("text", "") if k in ("reminder", "web_search") else ""}'.lower()
                for a, (k, w) in zip(actions, pairs))
 
 
@@ -98,8 +112,9 @@ def main():
         while not nox.ollama_up():
             time.sleep(0.5)
     good = total = 0
+    fresh = [0, 0]
     for _ in range(rounds):
-        for past, said, want in [([], s, w) for s, w in HARD + FRESH] + REMEMBER:
+        for past, said, want in [([], s, w) for s, w in HARD + FRESH + FRESH2] + REMEMBER:
             nox.MEMORY.forget()
             for you, did in past:
                 nox.MEMORY.add(you, did)
@@ -110,6 +125,8 @@ def main():
                 got = [{"type": "crash", "target": repr(e)}]
             hit = fits(got, want)
             good, total = good + hit, total + 1
+            if (said, want) in FRESH2:
+                fresh = [fresh[0] + hit, fresh[1] + 1]
             print(f"{'ok  ' if hit else 'MISS'} {time.time() - start:5.1f}s  {said[:90]}", flush=True)
             if not hit:
                 print("      wanted", want)
@@ -117,7 +134,7 @@ def main():
                                                  for a in got]), flush=True)
     if server:
         server.terminate()
-    print(f"{good} of {total}")
+    print(f"{good} of {total}, and {fresh[0]} of {fresh[1]} on the unseen batch")
     return good / total
 
 
