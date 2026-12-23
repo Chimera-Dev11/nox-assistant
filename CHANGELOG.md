@@ -2,6 +2,14 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.25.1
+
+**Fixed**
+- "Yo, open Discord" and "hey, open Discord" needed the AI, because of the comma. Now they work right away
+
+**Changed**
+- A new page on GitHub, with new pictures
+
 ## 0.25.0
 
 **Changed**

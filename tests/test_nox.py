@@ -2443,6 +2443,17 @@ def test_words_that_must_stay(said):
     assert nox.plain_talk(said, TALK_APPS) == said
 
 
+@pytest.mark.parametrize("said", ["Yo, open Discord", "Hey, open Discord", "Okay, so, open Discord", "yo open Discord", "Um, please open Discord."])
+def test_the_comma_after_hey(said):
+    assert nox.clean(said) == "open Discord"
+    assert nox.pieces(said, TALK_APPS) == nox.pieces("open Discord", TALK_APPS)
+
+
+def test_hey_alone_stays():
+    for said in ("hey", "so what is a comma", "man, I like pizza"):
+        assert nox.clean(said) == said
+
+
 def test_stop_always_stops(monkeypatch):
     hit = []
     monkeypatch.setitem(nox.HOOKS, "stop", lambda: hit.append(1))

@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.25.0"
+VERSION = "0.25.1"
 
 
 class NoxError(Exception):
@@ -947,6 +947,7 @@ NEW_WORLD = re.compile(r"\b(?:make|create|start|generate|open)\b.*\bnew\b.*\bwor
 
 def clean(text):
     text = re.sub(r"\s+", " ", text).strip(" .!?,")
+    text = HEY_COMMA.sub("", text)
     text = POLITE.sub("", text)
     return re.sub(r"\s+(?:for me|please|thanks|thank you)$", "", text, flags=re.I).strip(" .!?,")
 
@@ -962,6 +963,9 @@ def parse_world(clause):
 VERB = (r"(?:open|launch|start|close|quit|make|create|set|remind|save|switch|find|search|play|put|"
         r"turn|cancel|show|add|change|lock|skip|tell|click|type|read|message|text|write|ask|look|get|pull|bring|hit|next|press|tap|mine|chop|collect|gather|go|farm|follow|explore|run|stop|pause)")
 SPLIT = re.compile(rf"\s*(?:,|\band\b|\bthen\b)[\s,]*(?:(?:and|then|also)\s+)*(?=(?:please\s+)?{VERB}\b)", re.I)
+# "Yo, open Discord" is one command. Speech to text likes to put that comma there.
+HEY_COMMA = re.compile(r"^(?:(?:yo|hey|hi|ok|okay|alright|all right|um+|uh+|so|well|bro|bruh|dude|man|nox|please)\b(?:\s*,\s*|\s+))+"
+                       rf"(?<=[, ])(?=(?:please\s+)?{VERB}\b)", re.I)
 MODE = re.compile(r"^(?:(?:start|open(?: up)?|launch|turn on|go (?:in)?to|switch to|enter|activate|set up|load|"
                   r"make|create|show(?: me)?)\s+)?(?:(?:my|the|a|an)\s+)?([\w ]{2,25}?)\s+(?:mode|workspace|work space)$", re.I)
 SAVE = re.compile(r"^save\s+(?:(?:this|these|it|everything|my|the|a|apps|windows|as|new)\s+)*"

@@ -1,39 +1,119 @@
 <div align="center">
 
-<img src="docs/moon.gif" width="260" alt="The little moon waving, laughing, falling in love, spinning around, putting on sunglasses and dancing">
+<img src="docs/hero.webp" width="100%" alt="Nox, a little 3D moon. Someone says: hey Nox, pull up Spotify. He smiles and says: Opened Spotify. Then he answers a question, and puts on sunglasses when told to be cool.">
 
-# Nox
+<br>
 
-**Say "hey Nox" and your Mac just does it.**
+**A voice assistant that lives on your own Mac.**<br>
+No account. No subscription. What you say stays on your computer.
 
-[![Tests](https://github.com/Chimera-Dev11/nox-assistant/actions/workflows/test.yml/badge.svg)](https://github.com/Chimera-Dev11/nox-assistant/actions/workflows/test.yml)
-[![Installer](https://github.com/Chimera-Dev11/nox-assistant/actions/workflows/installer.yml/badge.svg)](https://github.com/Chimera-Dev11/nox-assistant/actions/workflows/installer.yml)
-
-[Meet Nox](#meet-nox) | [Install](#install) | [What it does](#what-it-does) | [Pictures](#pictures) | [Privacy](#privacy-and-safety) | [Version log](CHANGELOG.md)
+[Install](#install) &nbsp;&nbsp; [Widgets](#145-widgets-and-he-makes-more) &nbsp;&nbsp; [Everything you can say](#everything-you-can-say) &nbsp;&nbsp; [Privacy](#safe-and-private) &nbsp;&nbsp; [What's new](CHANGELOG.md)
 
 </div>
 
-![The Nox home screen: the little moon, a Bible verse, two timers, a converter and a chess.com button](docs/dashboard.png)
+<br>
 
-Nox is a voice assistant that runs on your own Mac. No account and no subscription. It opens apps while you're still talking, handles 20 steps in one breath, and what you say stays on the computer unless you ask for something that needs the internet.
+## Talk like you talk
 
-## Meet Nox
+Nox gets it, even when you don't say it perfectly.
 
-Say "hey Nox" with every window closed, and his face drops down from the top of your screen. He listens, thinks, tells you, and goes back up. Long answers stay longer, so you can finish reading.
+| You say | Nox does it |
+| :-- | :-- |
+| "Yo, pull up Discord and turn it down a little" | Opens Discord, lowers the sound |
+| "Remind me after school to feed the dog" | Sets it for 4 PM |
+| "Whisper mode" | You talk, he types, in any app |
+| "Make me a widget that counts my push-ups" | It's on your home screen |
+| "Mine 20 iron" | Plays Minecraft for you |
+| "Be cool" | Puts on his sunglasses |
 
-![Nox slides down, hears "what's the capital of Japan", thinks, says Tokyo and goes back up](docs/answer.gif)
+Over 1,000 commands work without the AI, so they're instant. For the hard ones, he thinks, and he can do 20 steps from one sentence.
 
-Say "get surprised" or "be cool" and he does it.
+## Meet the moon
 
-![Nox jumping in surprise, then riding the volume slider up](docs/tricks.gif)
+You don't need a window open. Say "hey Nox", or tap Command twice, and he drops down from the top of your screen, listens, answers and goes back up.
 
-He's a real 3D model, and he lives on your home screen too. Click him, spin him, throw him or pet him. He has 30 moods, watches your cursor, and gets grumpy if you poke him too much.
+<div align="center">
+<img src="docs/answer.gif" width="640" alt="The moon slides down, hears: what's the capital of Japan. He thinks, says Tokyo and goes back up">
+</div>
 
-![All the moods of the little moon](docs/faces.png)
+He's a real 3D model with 30 moods. Click him, spin him, throw him or pet him. Poke him too much and he gets grumpy.
+
+<div align="center">
+<img src="docs/faces.png" width="760" alt="All 30 moods of the moon, from happy and in love to furious, dizzy and asleep">
+</div>
+
+Ask for the volume or the brightness, and he rides the slider. Where he stops is the real number.
+
+<div align="center">
+<img src="docs/tricks.gif" width="620" alt="The moon jumps in surprise, gets furious, then rides the volume slider up">
+</div>
+
+## Your home screen
+
+Widgets, 11 wallpapers, a fireplace, and buttons for what you use the most. Hold a widget to change its size, color or name.
+
+<img src="docs/home.webp" alt="The Nox home screen at 4:24 PM: the moon, a Bible verse, two timers running, a converter and a chess.com button on a sunset">
+
+## 145 widgets, and he makes more
+
+**Say what you want. See it. Add it.** Try "counts how many tacos I eat every day" or "days until my birthday on March 9". Then change it: "make the goal 10", "make it blue".
+
+<div align="center">
+<img src="docs/maker.webp" width="560" alt="Making a widget: a taco counter with 4 of 6, and buttons to add it or edit it">
+</div>
+
+Lots of them are ready to use.
+
+<img src="docs/widgets.webp" alt="Ready-made widgets: water, tip calculator, morning list, what to eat, Minecraft ore levels, car wash money, sleep, Mac buttons, song ideas, Christmas countdown and a Spanish word">
+
+And there are games, for when you should be doing something else.
+
+<img src="docs/games.webp" alt="Minesweeper, four in a row, word guess, pixel art, brick breaker and a sliding puzzle, all in the middle of a game">
+
+## On your iPad and phone
+
+Say "connect my iPad", scan the code, and control your Mac from the couch. Pick Add to Home Screen and it opens like an app.
+
+<img src="docs/devices.webp" alt="Nox on an iPad and on a phone">
+
+## Safe and private
+
+He asks before he sends anything.
+
+<img src="docs/ask.webp" alt="Nox asks: Send to @Leo on Discord? I will be ten minutes late. Send or Cancel">
+
+- **Your voice never leaves the Mac.** Anything that isn't for Nox is thrown away.
+- **Sending, deleting and buying always ask first,** unless you turn on danger mode. Even then, buying and deleting still ask.
+- **The AI can't run code.** It can only pick from a list of actions.
+- **Passwords are encrypted** on your Mac, behind a PIN or a master password. He never says one out loud.
+- **You can see and delete everything he remembers.**
+
+<details>
+<summary><b>When does Nox use the internet?</b></summary>
+<br>
+
+- To download his speech model, voice and AI the first time you install him.
+- For websites, searches and downloads you ask for.
+- For a few widgets: weather sends your city to Open-Meteo, Chess.com sends your username if you add one, and Minecraft server checks the server you type.
+- For big writing jobs, he can ask your Claude app. He asks you first, because what you said leaves the Mac then.
+
+</details>
+
+<details>
+<summary><b>Good to know</b></summary>
+<br>
+
+- **Discord** doesn't allow automated accounts. Nox sends one message at a time, only when you say so. Don't use it for auto-replies or spam, or Discord could close your account.
+- **Privacy mode** keeps siblings out, but a restart gets past it. For real security, use the Mac's own lock. If you forget the code, press Control 2 times, Escape 3 times, then Enter. Anyone who reads this can do that too, so you can turn it off in Settings. With it off, restart and delete `~/Nox/lock.json`.
+- **The remote** is off until you connect a device. Each one pairs with a code that lasts five minutes. It uses plain HTTP, so only use it on Wi-Fi you trust.
+- **The Minecraft autopilot** stays locked on servers until you allow it, because many ban bots.
+- **Saving videos** is only for ones you made or are allowed to keep.
+
+</details>
 
 ## Install
 
-You need an Apple silicon Mac, [Homebrew](https://brew.sh), a microphone, and about 5 GB of space.
+You need a Mac with an Apple chip (M1 or newer), [Homebrew](https://brew.sh), a microphone and about 5 GB of space. Nox uses about 4 GB of RAM while he's on.
 
 ```sh
 git clone https://github.com/Chimera-Dev11/nox-assistant.git
@@ -41,165 +121,142 @@ cd nox-assistant
 ./install.sh
 ```
 
-Allow the microphone when it asks. To update, run `git pull` and `./install.sh` again. To start over, use Start over at the bottom of Settings. It keeps what Nox remembers; Clear cache and memory is the button next to it. Your settings stay, because Nox keeps its own things in `~/Nox`.
+1. Open **Nox** from the Applications folder in your home folder.
+2. Allow the microphone when your Mac asks.
+3. Say "hey Nox".
 
-## What it does
+To update, run `git pull` and `./install.sh` again. Your settings stay.
 
-**Talk to it**
+> [!NOTE]
+> Nox is new. The logic has hundreds of tests, but the last full check on a real Mac was around version 0.8. The newer parts haven't been checked on one yet. If something breaks, [tell me](https://github.com/Chimera-Dev11/nox-assistant/issues).
 
-| Say or do | What happens |
-| --- | --- |
-| "Yo, pull up Spotify", "kill Discord", "it's too loud" | Understands the way you really talk, with no AI. Got one wrong? Add it to `tests/plain_words.txt` |
-| "Hey Nox, open Discord and Spotify" | Opens apps, websites, files and folders |
-| Tap Command twice | He comes down and listens, no "hey Nox" needed. Tap twice again to cancel |
-| "What can I say?" | Shows over 1,000 commands that work without the AI |
+## Everything you can say
+
+These are some of them. Say "what can I say?" to see the whole list.
+
+<details>
+<summary><b>Apps, sites and your Mac</b></summary>
+<br>
+
+| Say | What happens |
+| :-- | :-- |
+| "Open Discord and Spotify" | Opens apps, websites, files and folders |
 | "Close that", "open it again", "the other one" | Remembers what you just did |
-| "No, I meant open YouTube on Chrome" | Fixes a mistake and learns it, so next time it's right and instant |
-| "Abre Discord y pon música" | Spanish and English at the same time. Pick it in Settings |
-| "Heavy mode", "long answers" | Answers questions out loud, short or long |
-| Press Escape twice | Emergency stop |
-
-**Get things done**
-
-| Say or do | What happens |
-| --- | --- |
-| "Whisper mode" | You talk, it writes, in any app. Say "done" and the words go where your cursor is. It never presses send |
-| "Screenshot this and send it to Claude" | Pastes your screen in your newest Claude tab. You press send |
-| "Set a pizza timer for 10 minutes" | As many timers as you want, each with a name |
-| "Remind me in 10 minutes to stretch" | Reminders and alarms |
-| "Tell Leo on Discord I'll be late" | Writes it, shows you, and sends it when you say "send it" |
-| "Make me an essay about sharks" | Asks your Claude app and catches the file in a Nox Files folder |
-| "Make me a widget that picks between pizza and tacos" | Makes it and puts it on your home screen |
-| "Mining trip" | Runs a sequence of steps. Make your own in Sequences |
-| "Put the volume up", "brightness 70" | He rides a slider, and where he is on it is the real volume or brightness |
-| "Put the screen on 144 hertz" | Changes it, or tells you the most your screen can do |
+| "No, I meant open YouTube on Chrome" | Fixes it, and learns it for next time |
 | "Open FL Studio" when you don't have it | Tells you, and offers the app's real download page |
-| "New tab", "dark mode", "open wifi settings" | Controls the Mac and presses shortcuts for you |
+| "Put the volume up", "brightness 70" | The moon rides the slider |
+| "Put the screen on 144 hertz" | Changes it, or tells you the most your screen can do |
+| "New tab", "dark mode", "open wifi settings" | Presses the shortcut for you |
 | "Click share in Notes" | Presses buttons in your apps |
-| "Save this video to my USB" | Shows the title, asks, then saves it. Only for videos you made or are allowed to keep |
+| "Screenshot this and send it to Claude" | Pastes it in your newest Claude tab. You press send |
+| "Close all my apps" | Asks, then closes them |
+| Press Escape twice | Stops everything |
 
-**Ask it**
+</details>
 
-| Say or do | What happens |
-| --- | --- |
+<details>
+<summary><b>Timers, reminders and lists</b></summary>
+<br>
+
+| Say | What happens |
+| :-- | :-- |
+| "Set a pizza timer for 10 minutes" | As many as you want, each with a name |
+| "Remind me tonight to charge my phone" | Reminders and alarms |
+| "Add milk to my shopping list" | Puts it on that widget, or makes one |
+| "Mining trip" | Runs your own list of steps. Make them in Sequences |
+
+</details>
+
+<details>
+<summary><b>Writing and messages</b></summary>
+<br>
+
+| Say | What happens |
+| :-- | :-- |
+| "Whisper mode" | You talk, he writes. Say "done" and it goes where your cursor is. He never presses send |
+| "Tell Leo on Discord I'll be late" | Shows you the message, and sends it when you say so |
+| "Make me an essay about sharks" | Asks your Claude app and catches the file |
+| "Add school mode" | Shows what's due and helps when you're stuck. You do the work |
+
+</details>
+
+<details>
+<summary><b>Questions</b></summary>
+<br>
+
+| Say | What happens |
+| :-- | :-- |
 | "What's the capital of Japan?" | Capitals, elements, times around the world and more, right away |
-| "Convert 5 feet to centimeters" | 16 kinds of things in the converter, even Minecraft stacks |
-| "Remember that my locker number is 214" | Keeps it. Ask "what's my locker number?" any time |
-| "What do you know about me?" | What you told it and what it noticed. See it and delete it in Memory |
+| "Convert 5 feet to centimeters" | 16 kinds of things, even Minecraft stacks |
+| "Remember that my locker number is 214" | Ask "what's my locker number?" any time |
+| "Read me the verse" | A Bible verse that changes every hour |
+| "Heavy mode", "long answers" | Answers anything out loud, short or long |
 
-**Play and learn**
+</details>
 
-| Say or do | What happens |
-| --- | --- |
-| Tap Chess.com | Opens chess.com |
-| "Read me the verse" | A Bible verse that changes every hour. Say you're Catholic or Christian in About you, or add the widget |
-| "Mine 20 iron" | Plays Minecraft for you with the [Baritone](https://github.com/cabaletta/baritone) mod |
-| "Add school mode" | An extra: shows what's due and helps when you're stuck. You do the work |
-| Say something weird | There are 18 secret commands |
+<details>
+<summary><b>Languages and voices</b></summary>
+<br>
 
-**Keep it safe**
+"Abre Discord y pon música" works. Pick English, Spanish or both in Settings.
 
-| Say or do | What happens |
-| --- | --- |
-| "Copy my Roblox password" | Copies it from the locked Passwords tab, never says it, and clears it after 30 seconds |
-| Click a password box | Offers your password, only on the real site, and warns you about copies. Turn it on in Passwords |
-| "Lock my computer" | Covers every screen until you type a code |
-| "Connect my iPad" | Shows a QR code so an iPad or phone can control it |
-| Click the moon by the fireplace | Turns Nox off and frees its RAM |
+Nox talks with [Kokoro](https://github.com/hexgrad/kokoro), a natural voice that runs on your Mac. Bella is the first one, and you can try the others in Settings.
 
-## Pictures
+</details>
 
-### 145 widgets, and Nox makes more
+<details>
+<summary><b>Secrets</b></summary>
+<br>
 
-Say "hey Nox, make me a widget that counts my push-ups" and it's on your home screen. Or tap "Make a new one" to see it first.
+There are 18 secret commands. I'm not telling.
 
-![Making a widget by saying what it should do](docs/maker.png)
+</details>
 
-![Some of the ready-made widgets](docs/premade.png)
+## More
 
-![New games and tools](docs/games.png)
-
-### Its own icons
-
-Every icon is drawn for Nox. You can switch to emojis or the Mac's own app icons.
-
-![All of the icons](docs/icons.png)
-
-### Press and hold for the menu
-
-![Holding a widget shows pin, size, color and more](docs/hold-menu.png)
-
-### The widget shop
-
-![Adding a widget from the shop](docs/shop.png)
-
-### It glows while it works
-
-![A glow around the screen while a sequence runs](docs/working.png)
-
-### It asks before it sends anything
-
-![Nox showing a Discord message with Send and Cancel buttons](docs/ask-first.png)
-
-### It gets to know you
-
-![The Memory tab with things Nox noticed and a note for yesterday](docs/memory.png)
-
-### The fireplace
-
-<img src="docs/fireplace.gif" width="236" alt="The fireplace: moon and fire when it's on, rain when you stop it, sun when it's off">
-
-### Build your own sequences
-
-![The sequence builder](docs/sequences.png)
-
-### On a phone
-
-![Nox on a phone: home, the hourly verse, an answer and the widget shop](docs/phone.png)
-
-### On an iPad
-
-Turn on the remote in Settings, scan the code with your iPad, then pick Add to Home Screen.
-
-![Nox on an iPad, sideways and upright](docs/ipad.png)
-
-### Wallpapers
-
-![Ten of the wallpapers](docs/wallpapers.png)
-
-The pictures come from the demo version, so the weather, music and server in them are made up.
-
-## Privacy and safety
-
-- Your voice is turned into text on the Mac. Anything that isn't for Nox is thrown away.
-- Nox goes online only for the first download, websites and searches you ask for, and these widgets: weather (sends the city to Open-Meteo), chess (sends your username to Chess.com) and Minecraft server.
-- Nox remembers the last 30 things you asked. Each night they become a short note and get deleted, then notes shrink into one per week and one per month. Read or erase them in the Memory tab.
-- Big jobs go to your Claude app only after you say yes, unless you change that in Settings. What you asked leaves the Mac then.
-- Messages and risky buttons (Send, Delete, Buy) always ask first. Nox won't click or type in password apps, Terminal or System Settings.
-- Discord doesn't allow automated accounts. Nox sends one message at a time, only when you approve it. Don't use it for auto-replies or spam, or Discord could close your account.
-- The language model can only pick from a fixed list of actions. It can't run commands.
-- The remote is off until you connect a device. Each one pairs with a code that lasts five minutes, and you can remove it in Settings. It uses plain HTTP on your home network, so only use it on Wi-Fi you trust.
-- Privacy mode keeps siblings out, but a restart gets past it. Use the Mac's own lock for real security. If you forget the code, press Control 2 times, Escape 3 times, then Enter. Anyone who reads this can do that too, so you can turn it off in Settings. With it off, restart and delete `~/Nox/lock.json`.
-- The Minecraft autopilot stays locked on servers until you allow it, because many ban bots.
-
-## Minecraft setup
+<details>
+<summary><b>Set up Minecraft</b></summary>
+<br>
 
 1. For new worlds, make one world named `NoxTemplate`. Nox copies its settings with a new seed.
-2. For the autopilot, put the Baritone jar for your version in your mods folder, and allow Nox under Privacy & Security > Accessibility.
+2. For the autopilot, put the [Baritone](https://github.com/cabaletta/baritone) jar for your version in your mods folder, and allow Nox under Privacy & Security > Accessibility.
 
-## How it's built
+</details>
+
+<details>
+<summary><b>More pictures: the fireplace, icons, wallpapers and sequences</b></summary>
+<br>
+
+The fireplace shows how Nox is doing: fire when he's on, rain when you stop him, sun when he's off.
+
+<img src="docs/fireplace.gif" width="236" alt="The fireplace with moon and fire, then rain, then sun">
+
+Every icon was drawn for Nox.
+
+<img src="docs/icons.png" alt="All of the icons">
+
+<img src="docs/wallpapers.png" alt="Ten of the wallpapers">
+
+Build your own sequences, step by step.
+
+<img src="docs/sequences.png" alt="The sequence builder with a mining trip in it">
+
+</details>
+
+<details>
+<summary><b>How it's built</b></summary>
+<br>
 
 | File | What's in it |
-| --- | --- |
-| `nox.py` | Listening, understanding, doing things, menu bar, lock and remote |
-| `ui.html` | The window, the widgets and the phone page |
-| `lock.html`, `pair.html` | The privacy screen and the connect page |
-| `install.sh` | Sets up `~/Nox` and `Nox.app` |
-| `tests/` | Logic tests, plus checks that run on a real Mac |
+| :-- | :-- |
+| `nox.py` | Listening, understanding, doing things, the menu bar, lock and remote |
+| `ui.html`, `widgets.js`, `extra.js` | The window, the widgets and the phone page |
+| `moon.js`, `moon3d.js`, `tab.html` | The moon, his 3D model, and where he drops down |
+| `premade.json` | The ready-made widgets, as recipes |
+| `demo/` | A pretend Mac, to try Nox in a browser. Open `demo/index.html` |
+| `tests/` | Logic tests, and checks for a real Mac |
 
-Speech recognition is Whisper small through MLX. The language model is Qwen3 4B through Ollama. Together they need about 4 GB of RAM while Nox is on. In heavy mode Nox talks with Kokoro, a small voice model that adds about 300 MB while it's speaking.
-
-Every change is tested on a real Mac by GitHub Actions: the window, glow, rain, lock, speech recognition, installer, a pretend Discord, and 55 long commands. A real microphone, the real Discord and Claude apps, and the Minecraft autopilot still need people to try them.
+He hears with Whisper small through MLX. He thinks with Qwen3 4B through Ollama. He talks with Kokoro, which adds about 300 MB of RAM while he's talking.
 
 To run the logic tests on any computer:
 
@@ -208,19 +265,26 @@ pip install pytest nbtlib numpy psutil
 pytest
 ```
 
-## What's next
+Did he get something wrong? Add a line to `tests/plain_words.txt` with what you said and what you meant.
 
-- Windows version
-- Window layouts for modes, such as notes on the left and browser on the right
-- Spanish voice commands
-- Clip the last 30 seconds of a game
+</details>
 
-Found a bug? [Open an issue](https://github.com/Chimera-Dev11/nox-assistant/issues) and say what you did and what happened. Take out anything private from `~/Nox/nox.log` before you share it.
+<details>
+<summary><b>Start over, or delete what he remembers</b></summary>
+<br>
 
-## Copyright
+Both are at the bottom of Settings. **Start over** goes back to the first hello screen and keeps his memory. **Clear cache and memory** deletes history, recordings and what he remembers, and keeps your settings. Everything Nox saves is in `~/Nox`.
+
+</details>
+
+Found a bug? [Open an issue](https://github.com/Chimera-Dev11/nox-assistant/issues) and say what you did and what happened. Before you share `~/Nox/nox.log`, take out anything private.
+
+The pictures come from the demo, so the names, music and numbers in them are made up. The Bible verses come from the [World English Bible](https://ebible.org), which is public domain.
+
+---
+
+<div align="center">
 
 Copyright © 2026 Chimera-Dev11. All rights reserved. See [COPYRIGHT.md](COPYRIGHT.md).
 
-## Thanks
-
-The Bible verses come from the [World English Bible](https://ebible.org), which is public domain.
+</div>
