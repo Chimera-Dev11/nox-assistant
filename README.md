@@ -49,6 +49,7 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 
 | Say or do | What happens |
 | --- | --- |
+| "Yo, pull up Spotify", "kill Discord", "it's too loud" | Understands the way you really talk, with no AI. Got one wrong? Add it to `tests/plain_words.txt` |
 | "Hey Nox, open Discord and Spotify" | Opens apps, websites, files and folders |
 | Tap Command twice | He comes down and listens, no "hey Nox" needed. Tap twice again to cancel |
 | "What can I say?" | Shows over 1,000 commands that work without the AI |

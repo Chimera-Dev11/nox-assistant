@@ -1536,7 +1536,8 @@ def test_saying_a_password_asks_you_to_type_it(said, name, vault):
     finish(app)
     got = app.ui_drop()
     assert (got["do"], got["name"]) == ("save", name) and got["open"]
-    assert "585" not in json.dumps([app.drop, got, nox.read_history()["rows"]])
+    rows = [{k: v for k, v in r.items() if k != "ts"} for r in nox.read_history()["rows"]]         # a time can have 585 in it
+    assert "585" not in json.dumps([app.drop, got, rows], default=str).replace(str((app.drop or {}).get("until")), "")
     app.ui_drop_close()
     assert app.drop is None
 
@@ -2415,3 +2416,55 @@ def test_emergency_keys_open_the_lock():
     assert not lock.on
     nox.save_settings({"lock_keys": False})
     assert after(way)
+
+
+# ---------------------------------------------------------------- the many ways to say things
+TALK_APPS = {a: "/Applications/" + a for a in ("Discord", "Spotify", "Safari", "Notes", "Calendar", "Blender", "Roblox", "Messages", "Music", "Photos")}
+PLAIN = [x.split(" = ") for x in (Path(__file__).parent / "plain_words.txt").read_text().splitlines() if " = " in x and x[0] != "#"]
+
+
+@pytest.mark.parametrize("said, heard", PLAIN)
+def test_plain_words(said, heard):
+    assert nox.plain_talk(said, TALK_APPS).lower() == heard.lower()
+
+
+@pytest.mark.parametrize("said", ["stop", "hide discord", "i like discord", "i want pizza", "i need help with fractions", "tell Leo to turn it down", "text mom I need discord",
+                                  "take a note google cats", "remind me at 5 to open discord", "remember my phone is too loud", "leave discord open", "turn off the lights", "write that down", "take a photo"])
+def test_words_that_must_stay(said):
+    assert nox.plain_talk(said, TALK_APPS) == said
+
+
+def test_stop_always_stops(monkeypatch):
+    hit = []
+    monkeypatch.setitem(nox.HOOKS, "stop", lambda: hit.append(1))
+    for said in ("stop", "stop everything", "shut up", "be quiet"):
+        nox.handle(said)
+    assert len(hit) == 4
+
+
+def test_timers_go_but_reminders_stay():
+    nox.handle("remind me in 20 minutes to stretch")
+    nox.handle("set a pizza timer for 10 minutes")
+    assert nox.handle("cancel the timer") == "Canceled the timer"
+    with nox.reminders() as items:
+        assert [i["label"] for i in items] == ["Stretch"]
+
+
+@pytest.mark.parametrize("said, hour, days", [("remind me tonight to charge my phone", 20, 0), ("remind me tomorrow to bring my book", 8, 1), ("remind me tomorrow morning to run", 8, 1), ("remind me after school to feed the dog", 16, 0)])
+def test_parts_of_the_day(said, hour, days):
+    noon = datetime.datetime(2026, 12, 23, 12, 0)
+    due, label = nox.parse_reminder(said, noon)
+    due = datetime.datetime.fromtimestamp(due)
+    assert (due.hour, (due.date() - noon.date()).days) == (hour, days) and not label.lower().startswith(("to ", "at "))
+
+
+def test_lists_small_talk_and_one_more(bible):
+    assert nox.handle("add milk and eggs to my shopping list") == "Made a shopping list with Milk, Eggs"
+    assert nox.handle("add bread to the shopping list") == "Added Bread to Shopping list"
+    assert json.loads(nox.load_dashboard()[-1]["config"]["spec"])["blocks"][0]["items"] == ["Milk", "Eggs", "Bread"]
+    assert nox.handle("add wash the car to my to do list") == "Added Wash the car to your to-do list"
+    assert all("heavy" not in nox.handle(x) for x in ("hello", "thanks nox", "how are you", "who are you", "good job"))
+    nox.handle("remember that my locker is 214")
+    assert "214" in nox.handle("what's my locker number")
+    assert nox.handle("flip a coin") in ("Heads", "Tails") and nox.handle("another one") in ("Heads", "Tails")
+    assert nox.handle("square root of 81") == "9" and nox.handle("half of 90") == "45"

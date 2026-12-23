@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.23.1"
+VERSION = "0.24.0"
 
 
 class NoxError(Exception):
@@ -720,10 +720,20 @@ REMIND = re.compile(r"^(?:remind me|(?:make|set|create|add|start|put)\s+(?:me\s+
                     r"(?:[\w.-]+\s+){0,3}?(?:reminder|timer|alarm)|timer|reminder|alarm)\b", re.I)
 
 
+PARTS_OF_DAY = ((r"tonight", ("8:00 pm", 0)), (r"this (?:afternoon|evening)|after school", ("4:00 pm", 0)), (r"(?:in the |this )?morning", ("8:00 am", 1)),
+                (r"(?:in the |tomorrow )?afternoon", ("3:00 pm", 0)), (r"(?:at |around )?noon|(?:at )?lunch(?: ?time)?", ("12:00 pm", 0)), (r"(?:at )?(?:bed ?time|midnight)", ("9:30 pm", 0)),
+                (r"later(?: today)?", ("6:00 pm", 0)), (r"tomorrow", ("8:00 am", 2)))
+
+
 def parse_reminder(text, now=None):
     """(due time as epoch seconds, label). Raises NoxError without a time."""
     now = now or datetime.datetime.now()
     t = digits(text)
+    if not SPAN.search(t) and not re.search(r"\bat \d|\d ?(?:am|pm)\b|\d:\d\d", t, re.I):       # "tonight", "after school", "in the morning"
+        for words, at in PARTS_OF_DAY:
+            if m := re.search(rf"\b(tomorrow )?{words}\b", t, re.I):
+                t = f"{t[:m.start()]}{'tomorrow ' if m[1] or at[1] == 2 or at[1] and now.hour >= int(at[0].split(':')[0]) % 12 else ''}at {at[0]} {t[m.end():]}"
+                break
     span, clock = SPAN.search(t), CLOCK.search(t)
     if span:
         due = now + datetime.timedelta(seconds=sum(
@@ -780,8 +790,13 @@ TIMER_NAME = re.compile(r"\b(?:an?|the|my|new|another)\s+(?!\d|new\b|another\b)(
 def timer_talk(text):
     """"Cancel the pizza timer", "how much time is left". None if it's something else."""
     t = clean(text)
+    if re.fullmatch(r"(?:cancel|stop|delete|clear|end|turn off) (?:(?:the|my|all|that|this) ?)*timers?", t, re.I):      # not your reminders
+        with reminders() as items:
+            n = sum(1 for i in items if i.get("timer"))
+            items[:] = [i for i in items if not i.get("timer")]
+        return ("Canceled the timer" if n == 1 else f"Canceled {n} timers") if n else "No timers right now"
     if m := re.fullmatch(r"(?:cancel|stop|delete|clear) (?:the |my )?([\w' ]{2,30}?) timer", t, re.I):
-        if m[1].lower() in ("all", "every", "last"):
+        if m[1].lower() in ("all", "every", "last", "the", "my", "that", "this"):
             return None
         with reminders() as items:
             hit = difflib.get_close_matches(m[1].lower(), [i["label"].lower() for i in items if i.get("timer")], 1, 0.6)
@@ -811,7 +826,9 @@ def add_reminder(text):
             label = m[1][0].upper() + m[1][1:]
     with reminders() as items:
         items.append({"due": due, "label": label, **extra})
-    return f"{label} timer set for {nice_time(due)}" if extra and label != "Timer" else f"{label} at {nice_time(due)}"
+    day = datetime.date.fromtimestamp(due)
+    when = nice_time(due) + (" tomorrow" if (day - datetime.date.today()).days == 1 and due - time.time() > 6 * 3600 else "")
+    return f"{label} timer set for {when}" if extra and label != "Timer" else f"{label} at {when}"
 
 
 def read_time(text):
@@ -1011,7 +1028,228 @@ def known_words(cmd):
     return None
 
 
+# ---- plain talk: the many ways people say the same thing, turned into the words the rest of Nox knows. No AI needed.
+# Not for messages, notes and reminders: those words are yours, so they're never changed.
+YOURS = re.compile(r"(?:(?:can|could|will|would) you )?(?:tell|text|message|dm|remind|remember|don't forget|note|take (?:a )?note|make (?:a )?note|write|say|ask|add|type|save|my hobb|learn)\b", re.I)
+FILLER_AT_START = re.compile(r"(?:(?:yo|hey|ok|okay|alright|um+|uh+|so|bro|bruh|dude|man|well|and|also|now|just|maybe|quick|real quick|please|pls|(?:can|could|would) (?:you|u))[\s,]+)+(?=\S)", re.I)
+FILLER_AT_END = re.compile(r"(?:[\s,]+(?:for me|real quick|quick|right now|rn|please|pls|now|bro|bruh|dude|man|thanks|thank you|nox|okay|ok|already|again|for a (?:sec|second|minute|bit)))+$", re.I)
+I_WANT = re.compile(r"(?:i(?:'d)? (?:want|need|wanna|gotta|have to|would like)(?: you)?(?: to)?|(?:can|could) (?:i|we)|let me|let's|lets|let us|help me|go ahead and|try to|try and)\s+(?=\S)", re.I)
+OPENERS = re.compile(r"(?:(?:open|pull|bring|fire|start|boot|load|call|throw|get)(?: me)?(?: up| out)|(?:put|throw|turn) on|(?:open|show|get|give|load|play|use|run|see|start|launch|find)(?: me| us)?|"
+                     r"(?:take|bring|get) (?:me|us) (?:to|on|into)|go (?:to|on|into|in)|hop (?:on|in|into)|jump (?:on|in|into|to)|get (?:on|in|into)|switch (?:over )?to|head to|visit)\s+(?:up\s+)?(?:the\s+|my\s+|some\s+)?(.+?)(?:\s+(?:open|up|running|going|app|website|site|page))*", re.I)
+CLOSERS = re.compile(r"(?:(?:shut|kill|exit|end|stop|terminate|x out)(?: down| out)?(?: of)?|get (?:rid|out) of|turn off|close(?: out)?(?: of| down| up)?|quit(?: out)?(?: of)?|i'm done with|im done with|done with|no more)\s+(?:the\s+|my\s+)?(.+?)(?:\s+(?:app|down|off|window|website))*", re.I)
+SAME_AS = [(re.compile(p, re.I), to) for p, to in (
+    # sound
+    (r"(?:(?:turn|make|put|crank|bump) )?(?:it|the (?:volume|sound|music|audio|song)|this|that)? ?(?:up )?(?:a (?:little|bit|lot)(?: bit)? )?(?:louder|higher|up a (?:little|bit|lot)(?: bit)?)(?: a (?:little|bit))?|(?:it's|its|this is|that's|the (?:music|sound|volume)(?: is|'s)) (?:way )?too (?:quiet|low|soft)|i can(?:'t|not) hear (?:it|anything|this|that|the music)|more volume|crank it(?: up)?|pump it up", "turn it up"),
+    (r"(?:(?:turn|make|put) )?(?:it|the (?:volume|sound|music|audio|song)|this|that)? ?(?:down )?(?:a (?:little|bit|lot)(?: bit)? )?(?:quieter|softer|lower|down a (?:little|bit|lot)(?: bit)?)(?: a (?:little|bit))?|(?:it's|its|this is|that's|the (?:music|sound|volume)(?: is|'s)) (?:way )?too (?:loud|high)|(?:that|this|it) hurts my ears|less volume", "turn it down"),
+    (r"(?:turn (?:off )?(?:the |my )?(?:sound|volume|audio)(?: off)?|sound off|no sound|kill the sound|make it (?:silent|quiet)|silence(?: my (?:mac|computer))?)", "mute"),
+    (r"(?:turn (?:on )?(?:the |my )?(?:sound|volume|audio)(?: back)?(?: on)?|sound (?:back )?on|(?:turn|put) the sound back on|un ?mute(?: it| the (?:mac|sound|volume))?)", "unmute"),
+    (r"(?:volume|sound) (\d+)|(?:turn|put|make) (?:it|the sound|the music) (?:up |down )?to (\d+)(?: percent|%)?", r"volume \1"),
+    # screen
+    (r"(?:it's|its|(?:my|the) screen(?: is|'s)) (?:way )?too bright|(?:make|turn) it (?:darker|dimmer)|(?:make|turn) (?:my screen|the screen|the brightness|my brightness) (?:darker|dimmer|down)|(?:that|this|it|the screen) (?:hurts|is hurting) my eyes|less bright", "dimmer"),
+    (r"(?:it's|its|(?:my|the) screen(?: is|'s)) (?:way )?too (?:dark|dim)|i can(?:'t|not) see (?:the screen|anything|my screen)|(?:make|turn) it brighter|(?:make|turn) (?:my screen|the screen|the brightness|my brightness) (?:brighter|up)|more bright(?:ness)?", "brighter"),
+    (r"(?:take |get |grab |snap )?(?:a )?(?:screen ?shot|screen ?grab)(?: of)?(?: (?:this|that|it|my screen|the screen|what's on my screen|the page))?|(?:take |get |snap )(?:a )?(?:picture|photo|pic) of (?:this|that|it|my screen|the screen|what's on my screen|the page)|screen ?shot (?:this|that|it)|capture (?:my |the |this )?screen", "take a screenshot"),
+    # music
+    (r"pause(?: (?:it|this|that))?|(?:pause|stop|quit|cut|kill|turn off|shut off)(?: playing)?(?: (?:this|the|my))? (?:music|songs?|track|tunes|playlist)|stop playing", "pause the music"),
+    (r"(?:play|resume|unpause|keep (?:playing|going)|continue)(?: (?:it|the|my|some|again))*(?: (?:music|song|songs|tunes|playlist))?|(?:put|throw) (?:on )?(?:some |my )?(?:music|tunes|songs)(?: on)?|i want (?:some )?music|music(?: please)?", "play music"),
+    (r"(?:skip|next)(?: (?:it|this|that|one|the|to the next|to))*(?: (?:song|one|track))?|play (?:the )?next (?:song|one)|i (?:don't|do not|dont) like this (?:song|one)|(?:change|switch) (?:the |this )?song|different song", "next song"),
+    (r"(?:go )?(?:back|previous|last)(?: (?:a|one|the))*(?: (?:song|track))|(?:play )?(?:the |that )?(?:last|previous) (?:song|one|track)(?: again)?|(?:play|start) (?:that|it|this song|the song) (?:over|again|from the (?:start|beginning))", "previous song"),
+    # time
+    (r"(?:the )?time(?: check)?|(?:do you know |you know |tell me |show me |got )?(?:what )?(?:the )?time(?: is it| it is)?|what time(?: is it| we got)?", "what time is it"),
+    (r"(?:what(?:'s| is) |tell me )?(?:the |today's )?(?:date|day)(?: today| is it)?|what (?:day|date)(?: is it| it is)?(?: today)?|today(?:'s date)?", "what day is it"),
+    (r"(?:(?:give|get|set|start|make|do|run|put on|put|i need|i want)(?: me)? )?(?:up )?(?:an? |the )?(\d+(?:\.\d+)?|half(?: an?)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|forty[- ]five|sixty|ninety)[ -](seconds?|secs?|minutes?|mins?|hours?|hrs?) (?:timer|countdown)", r"set a timer for \1 \2"),
+    (r"(?:time|count down|countdown)(?: me)?(?: for| from)? (\d+|\w+) (seconds?|minutes?|mins?|hours?)", r"set a timer for \1 \2"),
+    (r"(?:cancel|stop|delete|clear|end|kill|turn off|shut off|forget)(?: (?:the|my|that|this|all|all my|all the))* timers?|(?:no more|never ?mind the) timers?", "cancel my timers"),
+    (r"(?:cancel|stop|delete|clear|turn off|shut off|forget)(?: (?:the|my|that|this|all|all my|all the))* (?:alarms?|reminders?)", "cancel my reminders"),
+    (r"(?:how (?:much|many) (?:time|minutes)|how long|what)(?: is|'s| do (?:i|we) have| have (?:i|we) got)?(?: left)?(?: on)?(?: (?:the|my))? (?:timer|timers)(?: left| at)?|time left|when does (?:the|my) timer (?:end|go off|finish)", "how much time is left"),
+    (r"wake me(?: up)?(?: (?:tomorrow|in the morning))?(?: at)? (\d{1,2}(?::\d\d)?)(?: ?(am|a\.m\.?|in the morning))?(?: tomorrow)?", r"set an alarm for \1 am"),
+    (r"(?:show|read|tell)(?: me)? (?:my |the )?(?:reminders?|alarms?)|(?:what|any) reminders(?: do i have)?", "what is my next reminder"),
+    (r"(?:show|tell|give|check)(?: me)? (?:the )?(?:weather|temperature|forecast)|(?:the )?weather(?: today)?", "what is the weather"),
+    # jokes, dice and numbers
+    (r"(?:tell |give )(?:me |us )?(?:a|another|one more|something)(?: \w+)? (?:joke|funny)|(?:got|know) any jokes|(?:do you )?(?:have|know) (?:a|any) jokes?|i need a laugh|joke(?: please)?|be funny|i'm bored|im bored", "tell me a joke"),
+    (r"(?:flip|toss|throw)(?: me)? (?:a |the )?coin|coin (?:flip|toss)|heads or tails", "flip a coin"),
+    (r"(?:roll|throw)(?: me)?(?: (?:a|the|some|one))? (?:dice|die)|dice roll|roll it", "roll a die"),
+    (r"(?:pick|choose|think of|say|give me|get|tell me)(?: me)? (?:a |any |some )?(?:random )?number(?: for me)?|random number", "pick a number between 1 and 10"),
+    (r"(?:pick|choose|think of|give me|get|tell me) (?:a |any )?(?:random )?number (?:from|between) (\d+) (?:to|and|through) (\d+)|random number (?:from|between) (\d+) (?:to|and) (\d+)", r"pick a number between \1 and \2"),
+    # the web
+    (r"(?:google|search google for|look up|search up|search(?: the (?:web|internet))?(?: for)?|look for|find(?: me)?|look) (?!.*\bon (?:youtube|google|amazon|ebay|roblox|wikipedia|reddit|twitch|spotify)\b)(.+?)(?: on (?:the )?(?:web|internet|google)| online)", r"search google for \1"),
+    (r"google (?!chrome\b|docs\b|drive\b|maps\b|slides\b|sheets\b|calendar\b|classroom\b|translate\b|photos\b|earth\b|meet\b)(.+)", r"search google for \1"),
+    (r"(?:look up|search up|search for|search the (?:web|internet) for) (?!.*\bon (?:youtube|google|amazon|ebay|roblox|wikipedia|reddit|twitch|spotify)\b)(.+)", r"search google for \1"),
+    (r"(?:youtube|yt) (?!studio\b|music\b|kids\b|settings\b|shorts\b)(.{3,})|(?:watch|play|show me|find|put on) (?:a |some |the )?(.+?) videos?(?: on youtube)?", r"search youtube for \1"),
+    # the Mac
+    (r"(?:turn|switch) (?:on |off )?(?:the |my )?(?:wi-?fi|internet)(?: on| off)?|(?:connect|disconnect)(?: (?:to|from))?(?: the| my)? (?:wi-?fi|internet)|wi-?fi", "open wifi settings"),
+    (r"(?:turn|switch) (?:on |off )?(?:the |my )?bluetooth(?: on| off)?|(?:connect|pair) (?:my )?(?:headphones|airpods|earbuds|speaker|controller|mouse|keyboard)|bluetooth", "open bluetooth settings"),
+    (r"(?:put (?:it|the (?:mac|computer)|my (?:mac|computer)) to sleep|sleep(?: mode)?|go to sleep|(?:make|let) (?:my |the )?(?:mac|computer) sleep)", "put the mac to sleep"),
+    (r"(?:reboot|restart)(?: (?:it|the|my|this))?(?: (?:mac|computer|pc))?", "restart my mac"),
+    (r"(?:shut ?down|turn off|power off|switch off)(?: (?:the|my|this))? (?:mac|computer|pc)", "shut down my mac"),
+    (r"(?:show|open|see|go to|find)(?: me)?(?: (?:the|my))? (downloads|documents|desktop|pictures|movies)(?: folder)?|(?:what's|what is) in my (downloads|documents) ?(?:folder)?", r"open my \1 folder"),
+    (r"(?:be quiet|shush|shh+|hush|stop talking|zip it|shut up|shut it|silence nox|quiet)", "stop"),
+    (r"lock(?: (?:up|down|everything|this|the mac|my mac|my computer|the screen))?", "lock my mac"),
+)]
+NOT_APPS = {"music", "it", "that", "this", "everything", "all", "me", "home", "up", "on", "off", "time", "news", "help"}
+
+
+def app_or_site(name, apps):
+    """An app or site said exactly, or almost. None if it isn't clearly one."""
+    t = re.sub(r"\s+dot\s+(com|org|net|io)$", r".\1", name.strip(), flags=re.I)
+    if t.lower() in NOT_APPS:
+        return None
+    if t.lower() != "minecraft" and site_url(t) and not find_app(t, apps):
+        return t
+    if t.lower() == "minecraft" or can_get(t):
+        return can_get(t)[0] if can_get(t) and not find_app(t, apps) else t
+    if re.fullmatch(r"[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|gov|edu|tv|gg|dev|app|ai|co)", t, re.I):
+        return t.lower()
+    hit = known_name(t, apps)
+    return hit[1] if hit and hit[0] == "open_app" else t if hit else None
+
+
+def plain_talk(text, apps=()):
+    """'yo can you pull up spotify real quick' -> 'open Spotify'. Gives the text back as it was when nothing fits."""
+    t = re.sub(r"\s+", " ", str(text)).replace("’", "'").strip(" .!?,")
+    if not t or len(t) > 160 or YOURS.match(t) or match_sequence(t):
+        return text
+    if m := re.fullmatch(r"(?:in|after) (.{2,30}?)[\s,]+(?:remind me|tell me)(?: to| about| that)? (.+)", t, re.I):
+        return f"remind me in {m[1]} to {m[2]}"
+    if m := re.fullmatch(r"(?:at|tomorrow at|tonight at) (.{1,14}?)[\s,]+(?:remind me|tell me)(?: to| about)? (.+)", t, re.I):
+        return f"remind me {'tomorrow ' if t.lower().startswith('tomorrow') else ''}at {m[1]} to {m[2]}"
+    was = t
+    t = re.sub(r"\s+dot\s+(com|org|net|io|gg|tv)\b", r".\1", t, flags=re.I)
+    if m := re.match(r"(?:would|do) you mind (open|clos|start|play|turn|mut|tak)ing\b(.*)", t, re.I):
+        t = {"clos": "close", "mut": "mute", "tak": "take"}.get(m[1].lower(), m[1]) + m[2]
+    soft, wanted = None, False
+    for _ in range(3):
+        t = FILLER_AT_START.sub("", t, count=1) if FILLER_AT_START.match(t) else t
+        t = POLITE.sub("", t)
+        if YOURS.match(t):
+            return t if t != was else text
+        t = FILLER_AT_END.sub("", t) or t
+        soft = t if soft is None or not wanted else soft         # what's left if only the "um" and "bro" are taken out
+        if I_WANT.match(t):
+            t, wanted = I_WANT.sub("", t, count=1), True
+    for words, to in SAME_AS:
+        if m := words.fullmatch(t):
+            found = iter([g for g in m.groups() if g])
+            return re.sub(r"\\\d", lambda _: next(found, ""), to).strip()
+    if m := CLOSERS.fullmatch(t):
+        if name := app_or_site(m[1], apps):
+            return f"close {name}"
+    if m := OPENERS.fullmatch(t):
+        if name := app_or_site(m[1], apps):
+            return f"open {name}"
+    if name := app_or_site(t, apps):                                # "I need Discord", or only "Discord"
+        return f"open {name}"
+    if re.search(r"\bwidget\b", t, re.I):
+        return t
+    return soft if soft and soft != was else text
+
+
+SMALL_TALK = [(re.compile(p, re.I), trick, answers) for p, trick, answers in (
+    (r"(?:thank(?:s| you)|ty|gracias|appreciate it)(?: (?:so much|a lot|nox|bro|man|dude|you))*", "happy", ["Any time", "You got it", "No problem"]),
+    (r"(?:hello|hi|hey|yo|hiya|sup|hola|what's up|whats up|wassup|howdy|good (?:afternoon|evening))(?: (?:nox|there|bro|again))*", "pose:hi", ["Hey! What do you need?", "Hi! I'm listening", "Hey there"]),
+    (r"(?:how are you|how(?:'s| is) it going|how you doing|how are you doing|you good|are you okay)(?: (?:nox|today|doing|bro))*", "happy", ["I'm good! The fire's warm", "Pretty great. You?", "Glowing, thanks"]),
+    (r"(?:i'm |im |i am )?(?:good|great|fine|doing good|doing great)(?: too)?", "happy", ["Nice", "Good to hear"]),
+    (r"(?:good|great|nice|awesome|amazing) (?:job|work|one|stuff)(?: nox)?|well done|you(?:'re| are) (?:the best|awesome|amazing|cool|great|smart|good|so cool|funny|cute)|nice|awesome|cool|perfect", "happy", ["Thanks!", "I try", "That made my night"]),
+    (r"(?:who|what) are you|what(?:'s| is) your name|(?:tell me )?about yourself|who is nox", "pose:hi", ["I'm Nox, your helper. I live on this Mac"]),
+    (r"are you (?:real|alive|human|a robot|a person|an ai|ai)", "thinking", ["I'm a helper on your Mac, not a person. A cute one, though"]),
+    (r"who made you|who (?:created|built) you", "happy", ["The person who set up this Mac, with some help from Claude"]),
+    (r"how old are you", "happy", ["I was made in December 2026, so I'm brand new"]),
+    (r"are you (?:there|listening|awake|on)|you there|can you hear me|do you hear me|testing|test|mic check", "pose:hi", ["I'm here", "Loud and clear", "Yep, listening"]),
+    (r"(?:good)?bye(?: bye)?(?: nox)?|see (?:you|ya)(?: later| tomorrow)?|later|adi[oó]s|peace(?: out)?|i(?:'m| am) (?:leaving|going)", "pose:hi", ["See you!", "Bye! I'll be here"]),
+    (r"(?:i'm |im |my bad|i am )?sorry(?: nox| about that)?|my bad", "happy", ["All good", "No worries"]),
+    (r"never ?mind(?: that| it)?|forget (?:it|that)|nothing|no(?:thing)? thanks|just kidding|jk", "", ["Okay", "No problem"]),
+    (r"(?:you(?:'re| are) (?:dumb|stupid|bad|annoying|useless|trash)|i hate you|you suck)(?: nox)?", "sad", ["Ouch. Tell me what I got wrong and I'll learn it"]),
+    (r"(?:i'm|im|i am) (?:so |really )?(?:tired|sleepy)", "sleepy", ["Go get some rest. I'll keep the fire going"]),
+    (r"(?:i'm|im|i am) (?:so |really )?hungry", "happy", ["Say “make me a widget that picks what to eat” and I'll choose for you"]),
+    (r"let'?s go+", "party", ["Let's go!", "Woo!"]),
+    (r"(?:yes|yeah|yep|no|nope|nah)", "", ["Okay. I wasn't asking anything, though", "Got it, but I wasn't asking"]),
+    (r"happy birthday(?: nox)?", "party", ["Thank you! Cake for everyone"]),
+    (r"merry christmas(?: nox)?|feliz navidad", "party", ["Merry Christmas!"]),
+    (r"happy new year(?: nox)?", "party", ["Happy New Year!"]),
+)]
+
+
+def small_talk(text):
+    """Hello, thanks, how are you. It never needs the AI, and never a setting."""
+    t = re.sub(r"\s+", " ", text).replace("’", "'").strip(" .!?,")
+    for words, trick, answers in SMALL_TALK:
+        if words.fullmatch(t):
+            if trick:
+                HOOKS["trick"](trick)
+            return random.choice(answers)
+    return None
+
+
+AGAIN = {"text": ""}
+
+
+def once_more(text):
+    """'Another one' after a joke, a coin, a die, a number or a verse."""
+    t = clean(text)
+    if re.fullmatch(r"(?:(?:tell|give|show) me )?(?:another|another one|one more|again|do it again|do that again|one more time|a different one|roll again|flip again|try again)", t, re.I):
+        return AGAIN["text"] or None
+    AGAIN["text"] = t if re.fullmatch(r"(?:tell me |say )?(?:a |another )?(?:joke|something funny)|flip a coin|roll .{1,20}|pick a number.*|(?:.* )?verse", plain_talk(t), re.I) else ""
+    return None
+
+
+LIST_ADD = re.compile(r"(?:add|put) (.+?) (?:to|on|in) (?:my |the )?(?:(.+?) )?(?:list|to-? ?do|to-? ?dos|todos)(?: list)?", re.I)
+
+
+def list_talk(text):
+    """'Add milk to my shopping list' goes on that widget, or on the to-do list. Makes one if there isn't any."""
+    m = LIST_ADD.fullmatch(clean(text))
+    if not m:
+        return None
+    items, name = [_cap(x) for x in _split(m[1])], (m[2] or "").lower().strip()
+    name = "" if name in ("to do", "to-do", "todo", "check") else name
+    with FILE_LOCK:
+        dash = load_dashboard()
+        for w in dash:
+            if w["type"] == "custom" and name:
+                spec = json.loads(w["config"].get("spec", "{}"))
+                block = next((b for b in spec.get("blocks", []) if b["kind"] == "list"), None)
+                if block and name.split()[0] in spec.get("name", "").lower():
+                    block["items"] = [*block["items"], *(i for i in items if i not in block["items"])][:14]
+                    w["config"]["spec"] = json.dumps(spec, ensure_ascii=False, separators=(",", ":"))
+                    store_dashboard(dash)
+                    return f"Added {', '.join(items)} to {spec['name']}"
+        if name:
+            put_widget("custom", "l", as_widget({"name": _cap(name) + " list", "icon": "bag" if re.search(r"shop|grocer", name) else "check", "color": "mint", "blocks": [{"kind": "list", "items": items}]})["config"])
+            return f"Made a {name} list with {', '.join(items)}"
+        todo = next((w for w in dash if w["type"] == "todo"), None)
+        if not todo:
+            todo = {"id": f"w{time.time_ns()}", "type": "todo", "size": "l", "config": {}}
+            dash.append(todo)
+        try:
+            have = json.loads(todo["config"].get("items") or "[]")
+        except ValueError:
+            have = []
+        todo["config"]["items"] = json.dumps([*have, *([i, 0] for i in items)], ensure_ascii=False)
+        store_dashboard(dash)
+    return f"Added {', '.join(items)} to your to-do list"
+
+
+def close_all():
+    names = [a for a in open_apps() if a not in ("Finder", "Nox")]
+    if not names:
+        return "Nothing's open"
+
+    def go():
+        apps = installed_apps()
+        for name in names:
+            do({"type": "close_app", "target": name}, apps)
+        return f"Closed {len(names)} apps"
+    return PENDING.ask(f"Close all {len(names)} apps?" if len(names) > 1 else f"Close {names[0]}?", ", ".join(names)[:200], go, always=True)
+
+
 def parse_one(cmd, apps):
+    """One command, in its own words first, then in plainer ones."""
+    found = parse_exact(cmd, apps)
+    if re.match(r"(?:look|search|google|find)\b.*\bhow (?:to|do|can)\b", cmd, re.I):
+        return found                                         # "look up how to install and open Blender" is one search, not two jobs
+    return found if found is not None or (easy := plain_talk(cmd, apps)) == cmd else parse_exact(easy, apps)
+
+
+def parse_exact(cmd, apps):
     """One command -> list of actions, or None if it needs the language model."""
     if known := known_words(cmd):
         return known
@@ -1044,7 +1282,7 @@ def parse_one(cmd, apps):
                          r"(?: again)?",
                          cmd, re.I):
         return [{"type": "music", "target": {"skip": "next", "next": "next", "previous": "back",
-                                             "go back a": "back"}.get(m[1].lower(), "toggle")}]
+                                             "go back a": "back", "pause": "pause"}.get(m[1].lower(), "toggle")}]
     if re.fullmatch(r"(?:open |start |show )?(?:the |my )?remote(?: control)?|"
                     r"(?:connect|pair|add) (?:my |a |an |the )?(?:ipad|phone|iphone|tablet)", cmd, re.I):
         return [{"type": "remote", "target": ""}]
@@ -1512,6 +1750,10 @@ class Knowledge:
         if re.search(r"\b(?:say|said|text|texted|wrote)\b", question, re.I):
             return None                                  # about a chat, not about this
         best, want = self.find(question, 1), self.words(question)
+        if not best or best[0][0] <= 0.74:                       # "what's my locker number" when they said "my locker is 214"
+            short = re.sub(r"\b(?:number|name|code|address|again|called)\b", " ", question, flags=re.I)
+            if self.words(short) and self.words(short) != want:
+                best, want = self.find(short, 1), self.words(short)
         if len(want) < 2 and not re.search(r"\b(?:my|our|i|mine)\b", question, re.I):
             return None
         return best[0][1]["text"] if best and best[0][0] > 0.74 and len(best[0][1]["text"]) < 240 else None
@@ -2527,6 +2769,8 @@ def just_knows(text):
     """School facts, times, jokes and emoji, from the list. None if it isn't there."""
     t = re.sub(r"\s+", " ", clean(text).lower().replace("’", "'")).strip(" ?.")
     t = re.sub(r"^(?:what's|whats)\b", "what is", t)
+    if m := re.fullmatch(r"(?:what is )?(?:the )?([a-z .'-]+?)(?:'s)? capital(?: city)?", t):
+        t = f"capital of {m[1]}"
     if m := re.fullmatch(r"(?:what is |tell me )?(?:the )?capital (?:city )?(?:of|for) (?:the )?(.+)", t):
         places = {k.lower().removeprefix("the "): (k, v) for k, v in WORDS.capitals.items()}
         states = {k.lower(): (k, v) for k, v in WORDS.states.items()}
@@ -4319,14 +4563,16 @@ def music(order):
     if app not in ("Spotify", "Music"):
         apps = installed_apps()
         player = find_app("Spotify", apps) or find_app("Music", apps)
+        if order == "pause":
+            return "Nothing's playing"
         if order == "toggle" and player:
             run(["open", apps[player]])
             return f"Opened {player}"
         raise NoxError("Open Spotify or Music first")
     run(["osascript", "-e", f'tell application "{app}" to ' +
-         {"toggle": "playpause", "next": "next track", "back": "previous track"}[order]])
+         {"toggle": "playpause", "pause": "pause", "next": "next track", "back": "previous track"}[order]])
     CACHE.pop("music", None)
-    return {"toggle": "Play or pause", "next": "Next song", "back": "Last song"}[order]
+    return {"toggle": "Play or pause", "pause": "Paused", "next": "Next song", "back": "Last song"}[order]
 
 
 def widget_setting(kind, key):
@@ -4400,7 +4646,7 @@ def next_reminder():
 
 def briefing():
     now = datetime.datetime.now()
-    hello = "Good morning" if 5 <= now.hour < 12 else "Good afternoon" if 12 <= now.hour < 18 else "Good evening"
+    hello = "Good morning" if now.hour < 12 else "Good afternoon" if 12 <= now.hour < 18 else "Good evening"
     parts = [f"{hello}. It's {nice_time(time.time())} on {now:%A, %B} {now.day}"]
     if city := widget_setting("weather", "city"):
         w = weather(city)
@@ -4447,6 +4693,31 @@ def quick_answer(text):
         HOOKS["commands"]()
         return ("I can open apps, sites and files, run your sequences, set reminders, take notes, play Minecraft, "
                 "control music, do math, and lock the Mac. In heavy mode I answer questions too")
+    if m := re.fullmatch(r"(?:what is |what's )?(?:the )?square root of (\d+(?:\.\d+)?)", t):
+        return f"{float(m[1]) ** .5:.4g}"
+    if m := re.fullmatch(r"(?:what is )?(\d+(?:\.\d+)?) (?:(squared|cubed)|to the (?:power of )?(\d{1,2})(?:st|nd|rd|th)?(?: power)?)", t):
+        return f"{float(m[1]) ** (2 if m[2] == 'squared' else 3 if m[2] else int(m[3])):,.10g}"
+    if m := re.fullmatch(r"(?:what is )?(?:(half)|a (third|quarter|fourth|fifth|tenth)|double|twice|triple) (?:of )?(\d+(?:\.\d+)?)", t):
+        by = {"half": 1 / 2, "third": 1 / 3, "quarter": 1 / 4, "fourth": 1 / 4, "fifth": 1 / 5, "tenth": 1 / 10}.get(m[1] or m[2]) or (3 if "triple" in t else 2)
+        return f"{float(m[3]) * by:.6g}"
+    if re.fullmatch(r"what is (?:the|my) volume(?: at| on)?|how loud is it", t):
+        return f"Volume is {mac_state()['volume']}"
+    if re.fullmatch(r"roll (?:two|2|a pair of) (?:dice|die)s?", t):
+        a, b = random.randint(1, 6), random.randint(1, 6)
+        return f"{a} and {b}, so {a + b}"
+    if re.fullmatch(r"what is (?:playing|this song|the song|on)|what song is (?:this|it|playing|on)|(?:who sings|who is) this(?: song)?|what(?: am| are) (?:i|we) listening to", t):
+        song = now_playing()
+        return f"{song['track']} by {song['artist']}" if song.get("track") else "Nothing's playing"
+    if m := re.fullmatch(r"(?:what day is|when is|what day of the week is|what day is it on) (.+)", t):
+        day = due_date({"christmas": "12/25", "new year": "1/1", "new years": "1/1", "halloween": "10/31", "valentine's day": "2/14", "christmas eve": "12/24"}.get(m[1], m[1]))
+        if day:
+            return f"{day:%A, %B} {day.day}"
+    if re.fullmatch(r"(?:what is my |how much |how is my |check (?:my |the )?)?battery(?: (?:level|life|percent|percentage|do i have|is left|left))*", t):
+        import psutil
+        b = psutil.sensors_battery()
+        return f"{b.percent:.0f} percent" + (", and it's charging" if b.power_plugged else "") if b else "This Mac has no battery. It's always plugged in"
+    if re.fullmatch(r"(?:is it (?:gonna|going to) (?:rain|snow|be (?:hot|cold|sunny|nice))|will it (?:rain|snow)|is it (?:raining|snowing|hot|cold|sunny)|do i need (?:a jacket|an umbrella|a coat)|how (?:hot|cold) is it)(?: (?:today|outside|out|tomorrow|right now))*", t):
+        t = "what is the weather"
     if (sum_ := calculate(t)) is not None:
         return sum_
     if re.search(r"\b(?:weather|temperature)\b", t) and QUESTION.match(t):
@@ -5055,7 +5326,7 @@ MAKE_WIDGET = re.compile(r"(?:please |can you |could you |nox,? )*(make|create|b
 
 def widget_talk(text):
     """'Make me a widget that counts my push-ups.' None if it's something else."""
-    m = MAKE_WIDGET.fullmatch(clean(text))
+    m = MAKE_WIDGET.fullmatch(clean(text)) or MAKE_WIDGET.fullmatch(text.strip(" .!?"))
     if not m:
         return None
     before, after = m[2].strip(), re.sub(r"^(?:that|which|to|for|with|called|where i can|so i can|and it)\s+(?=\S)", "", m[3].strip(), flags=re.I)
@@ -5647,7 +5918,7 @@ def do(action, apps):
     if kind == "note":
         return take_note(target)
     if kind == "music":
-        return music(target if target in ("toggle", "next", "back") else "toggle")
+        return music(target if target in ("toggle", "pause", "next", "back") else "toggle")
     if kind == "minecraft_new_world":
         return minecraft(True, target, action.get("mode") or "survival")
     if kind == "reminder":
@@ -5749,6 +6020,14 @@ def try_twice(action, apps):
         return do(action, apps)
 
 
+def talk(text):
+    """Everything Nox can answer without opening or running anything through the parser. None if it isn't one of those."""
+    return (secret_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
+            or video_talk(text) or about_talk(text) or verse_talk(text) or widget_talk(text) or school_talk(text, installed_apps()) or quick_tool(text)
+            or just_knows(text) or password_talk(text) or knowledge_talk(text) or quick_answer(text)
+            or (KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None))
+
+
 def handle(text, early=()):
     """early: what real time already opened from this same sentence."""
     text = settle(text)
@@ -5763,11 +6042,21 @@ def handle(text, early=()):
             raise NoxError("I don't keep card numbers or codes like that. Don't say them out loud")
         HOOKS["passwords"](do="save", name=whose_password(text))
         return "Type it up top, so it's exactly right. I didn't keep what you said"
-    if answer := secret_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text) or video_talk(text) or about_talk(text) or verse_talk(text) or widget_talk(text) or school_talk(text, installed_apps()) or quick_tool(text) or just_knows(text):
+    if answer := secret_talk(text) or small_talk(text) or list_talk(text):
         return answer
-    if answer := password_talk(text) or knowledge_talk(text) or quick_answer(text) or (
-            KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None):
+    if re.fullmatch(r"(?:close|quit|exit|kill|shut)(?: down)? (?:all(?: of)?(?: (?:my|the))?(?: (?:apps|windows|open apps))?|everything|every app)", clean(text), re.I):
+        return close_all()
+    text = once_more(text) or text
+    if clean(text).lower() == "pause" and not autopilot_running():
+        text = "pause the music"
+    if answer := talk(text):
         return answer
+    if len(SPLIT.split(clean(text))) == 1:                   # one thing said: if those words mean nothing, try plainer ones
+        apps = installed_apps()
+        if quick_parse(text, apps) is None and (easy := plain_talk(text, apps)) != text:
+            text = easy
+            if answer := talk(text):
+                return answer
     if m := NOTE.match(clean(text)):
         return take_note(m[1])
     if NOX_FOLDER.fullmatch(clean(text)):

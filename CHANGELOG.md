@@ -2,6 +2,24 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.24.0
+
+**New**
+- Nox understands about 300 more ways to say things, with no AI: "yo pull up Spotify", "kill Discord", "it's too loud", "10 minute timer", "google cute cats", or only "YouTube". He tries your exact words first
+- Hello, thanks, how are you: he answers now, and he does a little move
+- "Another one" after a joke, a coin or a die. "Add milk to my shopping list" puts it on that widget, or makes one. "Close all my apps" asks first
+- "Tonight", "after school", "in the morning" and "tomorrow" work in reminders. Square roots, half of 90, two dice, what's playing, and is it going to rain
+
+**Changed**
+- Settings are in groups, with a search box and switches you can see
+- On a phone, every page but Home has a small top, so there's twice the room. Small buttons are easier to hit
+
+**Fixed**
+- "Cancel the timer" didn't work, and "cancel my timers" also deleted your reminders
+- "Pause the song" opened Spotify when nothing was playing
+- "What's my locker number" couldn't find it if you'd said "my locker is 214"
+- A widget could keep its old verse setting if you tapped at the wrong moment
+
 ## 0.23.1
 
 **New**
