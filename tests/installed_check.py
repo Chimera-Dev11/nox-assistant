@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path.home() / "Nox"))
 import nox  # noqa: E402
 
-for f in ("nox.py", "ui.html", "lock.html", "pair.html", "icon.png", "icons/app.png", "whisper/config.json"):
+for f in ("nox.py", "ui.html", "lock.html", "drop.html", "pair.html", "icon.png", "icons/app.png", "whisper/config.json"):
     assert (nox.BASE / f).exists(), f
 import AppKit, cryptography, Quartz, WebKit, mlx_whisper, nbtlib, psutil, rumps, segno, sounddevice  # noqa: E401,E402,F401
 print("ok    files and packages")

@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path(tempfile.mkdtemp())
 shutil.copytree(ROOT / "icons", HOME / "icons")
-for f in ("nox.py", "ui.html", "lock.html", "pair.html", "icon.png"):
+for f in ("nox.py", "ui.html", "lock.html", "drop.html", "pair.html", "icon.png"):
     shutil.copy(ROOT / f, HOME / f)
 sys.path.insert(0, str(HOME))
 from PyObjCTools import AppHelper  # noqa: E402
@@ -126,6 +126,8 @@ for name in ("Overlay", "Rain", "Bubble"):
 shield_maker = nox.make_shield
 window_maker = nox.make_window
 nox.make_window = lambda n: app.setdefault("window", window_maker(n))
+drop_maker = nox.make_drop
+nox.make_drop = lambda n: app.setdefault("drop", drop_maker(n))
 nox.make_shield = lambda lock: app.setdefault("shield", shield_maker(lock))
 
 
@@ -184,6 +186,17 @@ def poke():
         n.voice.stop()
 
         check("open apps can be saved as a mode", isinstance(nox.open_apps(), list), str(nox.open_apps()))
+        n.want_passwords("save", "Roblox")
+        time.sleep(2.5)
+        check("password panel slides down and asks", app["drop"].panel is not None and any('"drop"' in m for m in n.calls))
+        shot("7-password-panel")
+        n.ui_drop_close()
+        time.sleep(1)
+        check("password panel goes away", app["drop"].panel is None)
+        check("the Keychain keeps a key", len(nox.mac_key(make=True) or b"") == 32 and nox.mac_key() == nox.mac_key(make=True))
+        nox.copy_secret("test")
+        check("copying works", subprocess.run(["pbpaste"], capture_output=True, text=True).stdout == "test")
+
         icons = n.ui_app_icons(["Calculator", "Safari", "Notes"])
         check("real app icons", len(icons) == 3 and all(len(v) > 1500 for v in icons.values()), str({k: len(v) for k, v in icons.items()}))
         check("lists every app", len(n.ui_apps()) > 20, str(len(n.ui_apps())))

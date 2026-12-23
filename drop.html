@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Nox</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+:root,:host{--night:#1d2450;--deep:#141938;--rise:#2a3269;--line:#3c4585;--moon:#f6e7b4;--text:#eceefb;--soft:#aab2de;--stop:#ff8d7d;--good:#93dcbc;--round:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;--spring:cubic-bezier(.22,1.35,.36,1)}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+.drop,.drop *{box-sizing:border-box}
+.drop{width:min(460px,calc(100vw - 20px));margin:0 auto;background:var(--night);color:var(--text);font:15px/1.45 -apple-system,system-ui,sans-serif;border-radius:0 0 34px 34px;box-shadow:0 14px 34px #05071866;transform:translateY(-110%);transition:transform .55s var(--spring);cursor:default;position:relative}
+.drop::before{content:"";position:absolute;inset:-60px 0 100%;height:61px;background:var(--night)}
+.drop.in{transform:none}.drop.out{transform:translateY(-115%);transition:transform .34s cubic-bezier(.5,0,.8,.4)}
+.drop .fit{overflow:hidden;transition:height .42s var(--spring)}
+.drop .step{padding:20px 26px 24px;animation:step .38s var(--spring) both}
+@keyframes step{from{opacity:0;transform:translateY(14px) scale(.98)}}
+.drop .top{display:flex;align-items:center;gap:15px;margin-bottom:16px}
+.drop .moon{width:46px;height:46px;flex:none;animation:rise .8s .12s var(--spring) both}
+@keyframes rise{from{transform:translateY(-34px) rotate(-60deg) scale(.4);opacity:0}}
+.drop h1{font:700 22px/1.2 var(--round);margin:0}.drop p{margin:2px 0 0;color:var(--soft);font-size:14px}
+.drop label{display:block;font-weight:600;font-size:14px;margin-top:12px}
+.drop input{display:block;width:100%;margin-top:5px;background:var(--deep);color:var(--text);border:2px solid transparent;border-radius:14px;padding:12px 15px;font:600 17px var(--round);outline:0;transition:border-color .18s,background-color .18s}
+.drop input:focus{border-color:var(--moon)}.drop input.pw{font-family:ui-monospace,Menlo,monospace;font-weight:500}
+.drop .line{position:relative}.drop .line .eye{position:absolute;right:7px;bottom:7px}
+.drop button{font:600 15px var(--round);color:inherit;background:var(--rise);border:0;border-radius:13px;padding:11px 14px;white-space:nowrap;cursor:pointer;transition:transform .16s var(--spring),background-color .16s}
+.drop button:hover{background:#354080}.drop button:active{transform:scale(.94)}.drop button:focus-visible{outline:2px solid var(--moon);outline-offset:2px}
+.drop button.go{background:var(--moon);color:#2a2410}.drop button.go:hover{background:#fff3c9}.drop button.eye{padding:7px 12px;font-size:13px;border-radius:10px}
+.drop .row{display:flex;gap:9px;margin-top:16px;align-items:center}.drop .row .end{margin-left:auto;background:none;color:var(--soft)}
+.drop .bad{color:var(--stop);min-height:21px;margin-top:9px;font-size:14px}.drop .shake{animation:shake .4s}@keyframes shake{20%{transform:translateX(-11px)}45%{transform:translateX(9px)}70%{transform:translateX(-5px)}}
+.drop .pin{position:relative;display:flex;gap:10px;justify-content:center;margin:20px 0 4px}.drop .pin input{position:absolute;inset:0;height:100%;margin:0;opacity:0;cursor:pointer}
+.drop .pin i{width:48px;height:58px;border-radius:16px;background:var(--deep);display:grid;place-items:center;border:2px solid transparent;transition:border-color .16s,transform .22s var(--spring)}
+.drop .pin i::after{content:"";width:15px;height:15px;border-radius:50%;background:var(--moon);transform:scale(0);transition:transform .26s var(--spring)}
+.drop .pin i.on::after{transform:none}.drop .pin i.next{border-color:var(--moon);transform:translateY(-3px)}
+.drop .pick{display:grid;gap:10px}.drop .pick button{text-align:left;white-space:normal;padding:15px 18px;border-radius:18px}.drop .pick b{display:block;font-size:17px}.drop .pick span{font:400 13.5px/1.4 -apple-system,system-ui,sans-serif;color:var(--soft)}
+.drop .done{display:grid;justify-items:center;gap:12px;padding:30px 26px 32px;text-align:center}.drop .done svg{width:76px;height:76px}
+.drop .done circle{animation:pop .5s var(--spring) both;transform-origin:50% 50%}@keyframes pop{from{transform:scale(0)}}
+.drop .done path{stroke-dasharray:60;stroke-dashoffset:60;animation:draw .4s .22s ease-out forwards}@keyframes draw{to{stroke-dashoffset:0}}
+@media(max-width:430px){.drop .pin{gap:7px}.drop .pin i{width:42px;height:54px}.drop .step{padding:18px 18px 22px}.drop input{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.drop,.drop *,.drop *::after{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
+</style></head><body><div id="root"></div>
+<script>
+"use strict";
+// The panel that slides down from the top. call(method, ...args) talks to Nox.
+async function startDrop(root,call){
+ const el=(t,p={},...k)=>{const n=document.createElement(t);for(const[a,v]of Object.entries(p))a.startsWith("on")||a in n?n[a]=v:n.setAttribute(a,v);n.append(...k.filter(x=>x!=null));return n};
+ const box=el("div",{className:"drop",role:"dialog"}),fit=el("div",{className:"fit"});box.append(fit);root.append(box);
+ let idle,gone=false;const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+ const close=()=>{if(gone)return;gone=true;clearTimeout(idle);box.querySelectorAll("input").forEach(i=>i.value="");box.classList.remove("in");box.classList.add("out");setTimeout(()=>call("drop_close"),calm?20:340)};
+ const wake=()=>{clearTimeout(idle);idle=setTimeout(close,120000)};box.addEventListener("input",wake);box.addEventListener("keydown",e=>{wake();if(e.key==="Escape"){e.stopPropagation();close()}});
+ const grow=()=>{const h=fit.firstChild.offsetHeight;if(h)fit.style.height=h+"px"};
+ const show=(...kids)=>{const s=el("div",{className:"step"},...kids);box.querySelectorAll("input").forEach(i=>i.value="");fit.replaceChildren(s);grow();const f=s.querySelector("[data-first]")||s.querySelector("input");if(f)f.focus({preventScroll:true});wake();return s};
+ const head=(title,sub)=>{const m=el("div",{className:"moon"});m.innerHTML='<svg viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="22" fill="#f6e7b4"/><g fill="#e3d093"><circle cx="15" cy="16" r="4.6"/><circle cx="30" cy="29" r="6.2"/><circle cx="29" cy="12" r="2.6"/><circle cx="14" cy="32" r="3"/></g></svg>';box.setAttribute("aria-label",title);return el("div",{className:"top"},m,el("div",{},el("h1",{textContent:title}),sub?el("p",{textContent:sub}):null))};
+ const oops=(s,msg,text)=>{msg.textContent=text;s.classList.remove("shake");void s.offsetWidth;s.classList.add("shake");grow()};
+ const later=t=>el("button",{type:"button",className:"end",textContent:t||"Cancel",onclick:close});
+ // six dots that fill in as you type
+ const pin=(done,label)=>{const dots=Array.from({length:6},()=>el("i")),i=el("input",{type:"password",inputMode:"numeric",autocomplete:"off",maxLength:6,"aria-label":label}),paint=()=>dots.forEach((d,k)=>{d.className=k<i.value.length?"on":k===i.value.length?"next":""});i.oninput=()=>{i.value=i.value.replace(/\D/g,"");paint();if(i.value.length===6){const v=i.value;setTimeout(()=>done(v,()=>{i.value="";paint();i.focus()}),170)}};paint();return el("div",{className:"pin"},...dots,i)};
+ const secret=(label,first)=>{const i=el("input",{type:"password",className:"pw",autocomplete:"off",spellcheck:false,maxLength:1000,style:"padding-right:76px"}),eye=el("button",{type:"button",className:"eye",textContent:"Show",onclick:()=>{const on=i.type==="password";i.type=on?"text":"password";eye.textContent=on?"Hide":"Show";i.focus()}});if(first)i.dataset.first="1";return[i,el("label",{className:"line"},label,i,eye)]};
+ const finish=text=>{show(el("div",{className:"done"}));const d=fit.querySelector(".done");d.innerHTML='<svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="36" fill="#93dcbc"/><path d="M23 39l11 11 20-23" fill="none" stroke="#0c3324" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';d.append(el("h1",{textContent:text,role:"status"}));fit.firstChild.style.padding="0";grow();setTimeout(close,1500)};
+ let want=await call("drop");
+ async function next(){want=await call("drop");if(!want.made)return choose();if(!want.open)return unlock();if(want.do==="copy")try{await call("drop_copy");return finish("Copied for 30 seconds")}catch(e){return show(head(e.message),el("div",{className:"row"},later("Close")))}save()}
+ function choose(){show(head("First, lock your vault","Everything you save goes behind this lock."),el("div",{className:"pick"},el("button",{type:"button",onclick:()=>newPin()},el("b",{textContent:"6-digit PIN"}),el("span",{textContent:"Quick to type. Less protection, and it only opens on this Mac."})),el("button",{type:"button",onclick:newMaster},el("b",{textContent:"Master password"}),el("span",{textContent:"The strongest. Four random words works great."}))),el("div",{className:"row"},later("Not now")))}
+ function newPin(first){const msg=el("p",{className:"bad",role:"alert"}),s=show(head(first?"Type it once more":"Pick 6 digits",first?"Just to be sure.":"If you forget it, nobody can get your passwords back. Write it down somewhere safe."),pin(async(v,clear)=>{if(!first)return newPin(v);if(v!==first){oops(s,msg,"Those didn't match. Start again");setTimeout(()=>newPin(),900);return}try{await call("vault_make",v,"pin");next()}catch(e){oops(s,msg,e.message);clear();setTimeout(()=>choose(),1800)}},"6-digit PIN"),msg,el("div",{className:"row"},el("button",{type:"button",textContent:"Back",onclick:choose}),later()))}
+ function newMaster(){const[a,al]=secret("Master password",true),[b,bl]=secret("Type it again"),msg=el("p",{className:"bad",role:"alert"}),go=el("button",{className:"go",textContent:"Lock it"});let s;const f=el("form",{onsubmit:async e=>{e.preventDefault();if(a.value!==b.value)return oops(s,msg,"Those two don't match");go.disabled=true;try{await call("vault_make",a.value,"master");next()}catch(x){oops(s,msg,x.message);go.disabled=false}}},al,bl,msg,el("div",{className:"row"},go,el("button",{type:"button",textContent:"Back",onclick:choose}),later()));s=show(head("Make a master password","If you forget it, nobody can get your passwords back. Write it down somewhere safe."),f)}
+ function unlock(){const msg=el("p",{className:"bad",role:"alert"}),sub=want.do==="copy"?`Then I'll copy your ${want.name} password.`:"Then you can type the new one.";let s;
+  if(want.kind==="pin"){s=show(head("What's your PIN?",sub),pin(async(v,clear)=>{try{await call("vault_open",v);next()}catch(e){oops(s,msg,e.message);clear()}},"PIN"),msg,el("div",{className:"row"},later()));return}
+  const[a,al]=secret("Master password",true),go=el("button",{className:"go",textContent:"Unlock"});s=show(head("Unlock your vault",sub),el("form",{onsubmit:async e=>{e.preventDefault();go.disabled=true;try{await call("vault_open",a.value);next()}catch(x){oops(s,msg,x.message);go.disabled=false;a.select()}}},al,msg,el("div",{className:"row"},go,later())))}
+ function save(){const name=el("input",{value:want.name||"",placeholder:"Roblox",maxLength:60,autocomplete:"off",spellcheck:false}),[pw,line]=secret("Password",!!want.name),msg=el("p",{className:"bad",role:"alert"}),go=el("button",{className:"go",textContent:"Save"});let s;
+  const make=el("button",{type:"button",textContent:"Make a strong one",onclick:async()=>{pw.value=await call("vault_invent",20);pw.type="text";line.querySelector(".eye").textContent="Hide"}});
+  s=show(head(want.name?`What's the ${want.name} password?`:"What's the password?",want.id?"This replaces the one you saved before.":"Type it exactly, with the capitals and spaces."),el("form",{onsubmit:async e=>{e.preventDefault();if(!name.value.trim()){oops(s,msg,"What's it for?");name.focus();return}if(!pw.value){oops(s,msg,"Type the password first");pw.focus();return}go.disabled=true;try{const old=want.id?await call("vault_item",want.id):{};await call("vault_save",{...old,name:name.value,password:pw.value});pw.value="";finish("Saved and locked up")}catch(x){oops(s,msg,x.message);go.disabled=false}}},want.name?null:el("label",{},"What's it for?",name),line,msg,el("div",{className:"row"},go,make,later())))}
+ await next();requestAnimationFrame(()=>requestAnimationFrame(()=>{grow();box.classList.add("in")}));
+}
+</script><script>
+{let n=0;const wait={};window.noxReply=r=>{const w=wait[r.id];if(!w)return;delete wait[r.id];r.error?w[1](new Error(r.error)):w[0](r.result)};
+startDrop(document.getElementById("root"),(method,...args)=>new Promise((ok,no)=>{const id="d"+ ++n;wait[id]=[ok,no];window.webkit.messageHandlers.nox.postMessage(JSON.stringify({id,method,args}))}))}
+</script></body></html>

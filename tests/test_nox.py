@@ -1209,8 +1209,9 @@ def test_knowledge_doesnt_butt_in(ran):
 
 
 def test_no_passwords_in_knowledge(ran):
+    assert "Type it up top" in nox.handle("remember that my email password is hunter2")
     with pytest.raises(nox.NoxError, match="Passwords tab"):
-        nox.handle("remember that my email password is hunter2")
+        nox.KNOWLEDGE.add("my email password is hunter2")
     assert nox.KNOWLEDGE.load() == []
 
 
@@ -1362,8 +1363,7 @@ def test_copying_by_voice_never_says_it(vault):
     got = nox.handle("copy my roblox password")
     assert got.startswith("Copied your Roblox") and vault.copied == ["Xk9!secret-value"] and "Xk9" not in got
     vault.lock()
-    with pytest.raises(nox.NoxError, match="locked"):
-        nox.handle("what's my roblox password?")
+    assert "Unlock it" in nox.handle("what's my roblox password?")
     assert len(vault.copied) == 1
 
 
@@ -1403,17 +1403,113 @@ def test_old_leaks_are_gone_from_the_file_itself():
 
 
 @pytest.mark.parametrize("said", ["take a note my wifi password is hunter22", "tell Marco the server password is hunter22",
-                                  "ask Claude to write that my password: hunter22", "type my card number is 4111 1111",
+                                  "ask Claude to write that my password: hunter22", "oh Nox my roblox password hunter22", "type my card number is 4111 1111",
                                   "remind me in 5 minutes that my password is hunter22"])
 def test_no_other_way_out(said, monkeypatch):
     monkeypatch.setattr(nox, "ask_model", lambda *a: pytest.fail("went to the language model"))
     app = nox.Nox()
     app.ui_command(said)
     finish(app)
-    assert "out loud" in nox.read_history()["rows"][0]["did"]
+    assert re.search("out loud|didn't keep", nox.read_history()["rows"][0]["did"])
     assert not any(b"hunter22" in f.read_bytes() for f in nox.BASE.rglob("*") if f.is_file())
 
 
 def test_ordinary_talk_isnt_blocked():
-    for said in ("the LED pin is 13", "how do I make a strong password", "copy my roblox password", "my locker number is 2143"):
+    for said in ("the LED pin is 13", "how do I make a strong password", "copy my roblox password", "my locker number is 2143", "save my Discord password",
+                 "I forgot my password again", "open my passwords", "my password isn't working"):
         assert nox.private(said) == said
+
+
+@pytest.fixture
+def keychain(monkeypatch):
+    """A pretend Mac Keychain."""
+    kept = {}
+
+    def mac_key(make=False):
+        if make and "key" not in kept:
+            kept["key"] = os.urandom(32)
+        return kept.get("key")
+    monkeypatch.setattr(nox, "mac_key", mac_key)
+    monkeypatch.setattr(nox.Vault, "COST", 2 ** 14)
+    return kept
+
+
+def test_pin_vault_only_opens_on_this_mac(keychain):
+    v = nox.Vault()
+    v.create("482916", "pin")
+    v.store({"name": "Roblox", "password": "Montrose Way 585"})
+    v.lock()
+    assert v.lock_kind() == "pin" and b"482916" not in v.file().read_bytes()
+    with pytest.raises(nox.NoxError, match="Wrong PIN"):
+        v.unlock("482917")
+    v.unlock("482916")
+    assert v.get(v.names()[0]["id"])["password"] == "Montrose Way 585"
+    v.lock()
+    real = keychain.pop("key")
+    with pytest.raises(nox.NoxError, match="different Mac"):
+        v.unlock("482916")
+    keychain["key"] = os.urandom(32)                                  # the file on someone else's Mac, with the right PIN
+    with pytest.raises(nox.NoxError, match="Wrong PIN"):
+        v.unlock("482916")
+    keychain["key"] = real
+    v.unlock("482916")
+    v.change_master("482916", "purple otter lamp Tuesday", "master")
+    v.lock()
+    keychain.clear()
+    v.unlock("purple otter lamp Tuesday")
+    assert len(v.names()) == 1
+
+
+@pytest.mark.parametrize("bad", ["123456", "654321", "111111", "121212", "123123", "12345", "abcdef", "1234567"])
+def test_easy_pins_are_refused(keychain, bad):
+    with pytest.raises(nox.NoxError):
+        nox.Vault().create(bad, "pin")
+
+
+def test_no_keychain_means_no_pin(monkeypatch):
+    monkeypatch.setattr(nox, "mac_key", lambda make=False: None)
+    with pytest.raises(nox.NoxError, match="Keychain"):
+        nox.Vault().create("482916", "pin")
+    assert not nox.Vault().made()
+
+
+def test_quitting_doesnt_give_new_guesses(keychain):
+    nox.Vault().create("482916", "pin")
+    for _ in range(5):
+        with pytest.raises(nox.NoxError):
+            nox.Vault().unlock("000001")                              # a new Vault each time, like restarting Nox
+    with pytest.raises(nox.NoxError, match="Wait"):
+        nox.Vault().unlock("482916")
+
+
+def test_vaults_from_the_version_before_still_open(vault):
+    assert "kind" not in json.loads(vault.file().read_text())
+    vault.lock()
+    vault.unlock(MASTER)
+
+
+@pytest.mark.parametrize("said,name", [
+    ("my roblox password is Montrose Way 585", "Roblox"), ("oh Nox my password is blah blah blah", ""),
+    ("remember that the password for my wifi is hunter22", "Wifi"), ("save my Discord password", "Discord"),
+    ("add a password", ""), ("my school email password is hey", "School email")])
+def test_saying_a_password_asks_you_to_type_it(said, name, vault):
+    app = nox.Nox()
+    app.ui_command(said)
+    finish(app)
+    got = app.ui_drop()
+    assert (got["do"], got["name"]) == ("save", name) and got["open"]
+    assert "585" not in json.dumps([app.drop, got, nox.read_history()["rows"]])
+    app.ui_drop_close()
+    assert app.drop is None
+
+
+def test_the_panel_copies_after_unlocking(vault):
+    app = nox.Nox()
+    vault.lock()
+    nox.handle("copy my roblox password")
+    assert app.ui_drop()["do"] == "copy" and not app.ui_drop()["open"]
+    app.ui_vault_open(MASTER)
+    app.ui_drop_copy()
+    assert vault.copied == ["Xk9!secret-value"]
+    for method in ("drop", "drop_copy", "drop_close"):
+        assert method not in app.remote.ALLOWED

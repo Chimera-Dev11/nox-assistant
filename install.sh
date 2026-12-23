@@ -13,7 +13,7 @@ command -v ollama >/dev/null || brew install ollama
 
 mkdir -p "$HOME/Nox" "$HOME/Applications"
 # Macs ignore capitals in folder names, so a clone at ~/nox IS ~/Nox: nothing to copy then
-[ "$SRC" -ef "$HOME/Nox" ] || cp "$SRC/nox.py" "$SRC/ui.html" "$SRC/lock.html" "$SRC/pair.html" "$SRC/icon.png" "$HOME/Nox/"
+[ "$SRC" -ef "$HOME/Nox" ] || cp "$SRC/nox.py" "$SRC/ui.html" "$SRC/lock.html" "$SRC/drop.html" "$SRC/pair.html" "$SRC/icon.png" "$HOME/Nox/"
 [ "$SRC" -ef "$HOME/Nox" ] || { mkdir -p "$HOME/Nox/icons"; cp "$SRC"/icons/*.png "$HOME/Nox/icons/"; }
 cd "$HOME/Nox"
 

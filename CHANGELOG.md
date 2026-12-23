@@ -2,6 +2,19 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.13.0
+
+**New**
+- Say "my Roblox password" and a panel slides down from the top of the screen: "What's the Roblox password?" You type it, so capitals and spaces are right. What you said out loud isn't kept
+- Lock the vault with a 6-digit PIN or a master password. The hello screen asks which one
+- "Copy my Roblox password" while it's locked slides down, asks for your PIN, then copies it
+- Smoother steps, dots that pop in as you type your PIN, and a check mark when it's saved
+
+**Safer**
+- A PIN is mixed with a random key in this Mac's Keychain, so a copied vault file can't be opened somewhere else
+- Wrong tries make you wait longer each time, even after quitting Nox
+- Saying "my password blah blah" with no "is" isn't written down either, and it doesn't show on screen
+
 ## 0.12.0
 
 **New**
