@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.28.0"
+VERSION = "0.29.0"
 
 
 class NoxError(Exception):
@@ -2092,6 +2092,136 @@ def unstutter(text):
     return re.sub(r"\s+,", ",", re.sub(r"\s+", " ", t)).strip(" ,") or text
 
 
+# ---- when they mess up the sentence and fix it: "open, close, bad, oh sorry, open Discord"
+FIX_WORD = (r"(?:oh |oops |ah |um |no |wait |yeah )*(?:no+,? wait(?:,? no)?|wait,? no+|no,? no(?:,? no)*|no,? not that(?: one)?|not that(?: one)?|no,? sorry|(?:i'm |im )?(?:so )?sorry(?:,? sorry)*(?: about that)?|my bad|oops|whoops|"
+            r"i mean(?:t)?(?: to say)?|i said|or rather|scratch that|that's (?:wrong|not (?:it|right))|(?:wait,? )?let me (?:start (?:over|again)|try (?:that )?again|say (?:it|that) again|think)|start(?:ing)? over|hold on|wait wait(?: wait)*|"
+            r"never ?mind(?: that)?|forget (?:that|it)|cancel that|perd[oó]n|no,? espera|espera,? no|digo|mejor dicho|(?:ugh|argh|dang|darn|shoot)\b)")
+WEAK = r"(?:no+|bad|wrong|wait|actually|well|okay|ok|hmm+|ay|ah+|oh)"          # only when it stands alone between commas
+NOT_NO = r"(?! (?:one|more|hands|cap|sound|problem|way|idea|longer|limit|internet|matter)\b)"
+FIX = re.compile(rf"(?:(?<=[,.!?])|^|(?<=\s))\s*(?:{FIX_WORD}\b|{WEAK}(?=\s*[,.!?])(?<=[a-z])|(?<=\s)no+{NOT_NO}(?=\s+\S)|(?<=\s)(?:actually|wait)(?=\s+(?:{VERB}|no|not)\b))", re.I)
+OWN_WORDS = re.compile(r"\b(?:tell|text|message|dm|say|said|write|type|note|remember|don't forget|search|google|look up|essay|translate|spell|meme|knock|reply|ask|called|named|about)\b", re.I)
+DROP_IT = re.compile(r"\b(?:never ?mind|forget (?:that|it)|cancel that|scratch that|no+|wait)\b[\s,.!]*$", re.I)
+ALL_OVER = re.compile(r"\bstart(?:ing)? (?:over|again)|\btry (?:that )?again|\bsay (?:it|that) again", re.I)
+HALF = r"(?:open|close|launch|start|put|turn|set|go|go to|make|add|remind me|find|show|show me|can you|could you|i want(?: you)?(?: to)?|please|quit|pull up|set a|put on|turn on|turn off|the|to|a|and|then)"
+SPEECH_FILL = re.compile(r"(?:(?<=[\s,])|(?<=^))(?:how do you say(?: it)?|what(?:'s| is) it called|what do you call it|what was it|what's the word|let me think|i don't know|i forgot(?: the name)?|"
+                         r"you know(?: what i mean)?|the thing|that thing|the one|whatchamacallit|hmm+|like)[\s,.]+(?=(?:the |my |to |and |like |you know )*\S)", re.I)
+TIME_BIT = r"(?:(?:in|at|for|after) )?(?:about )?\d+(?::\d\d)?(?: ?(?:seconds?|minutes?|mins?|hours?|days?|percent|%|a\.?m\.?|p\.?m\.?|o'?clock))?"
+FRESH = (rf"(?:(?:can|could|will|would) you |please |i (?:want|need)(?: you)? to |i wanna |let's )*(?:{VERB}|take|check|explain|translate|(?:volume|brightness|what|what's|who|who's|when|where|how|why|"
+         r"mute|unmute|dark mode|light mode|hands ?free|(?:next|previous) (?:song|track))|(?:in|after|at) \d[\w: ]{0,14}?,? (?:open|close|put|play|pause|turn|lock|mute|start|remind))\b")      # a whole new command
+FLIP = [{"up", "down"}, {"on", "off"}, {"louder", "quieter"}, {"brighter", "darker", "dimmer"}, {"next", "previous", "back"}, {"dark mode", "light mode"}, {"left", "right"}]
+
+
+def half_words(text):
+    """'open Dis Discord', 'op open' -> the whole word. Only when the bit isn't a word people really say there."""
+    words, out = text.split(" "), []
+    for i, w in enumerate(words):
+        bare, after = w.strip(",.").lower(), words[i + 1].strip(",.").lower() if i + 1 < len(words) else ""
+        before = words[i - 1].strip(",.").lower() if i else ""
+        if (bare, after) == ("you", "youtube") or (bare, after) in (("no", "notes"), ("no", "notion")) and before in ("and", "the", "my", "open", "close", "put", "to", "minimize"):
+            continue                                                             # "Spotify and No Notes", but not "Spotify, no, Notes"
+        if 1 <= len(bare) < len(after) and after.startswith(bare) and bare.isalpha() and bare not in OFTEN | {"no", "so", "do", "be", "he", "over", "up", "every", "some", "any", "we", "she", "book", "time", "note", "face"}:
+            continue
+        out.append(w)
+    return " ".join(out)
+
+
+def swap(old, new):
+    """The sentence so far with its last bit changed: ("set a timer for 5", "10 minutes") -> "set a timer for 10 minutes"."""
+    clauses = [c for c in SPLIT.split(old) if c.strip(" ,")]
+    head, last = clauses[:-1], clauses[-1].strip(" ,.!?") if clauses else ""
+    whole = lambda x: ", ".join([*head, x]) if x else ", ".join(head)
+    if re.match(r"(?:don'?t|do not|stop that)\b", new, re.I):
+        return whole("")
+    if re.match(r"(?:and|also|then|plus)\b", new, re.I):                        # "open Spotify, sorry, and Discord"
+        return f"{old.rstrip(' ,')} {new}"
+    if re.match(FRESH, new, re.I) or not clauses or re.fullmatch(HALF, last, re.I):
+        head = [c for c in head if not re.fullmatch(HALF, c.strip(" ,."), re.I)]
+        return ", ".join([*head, new])
+    if m := re.match(TIME_BIT + r"(?=$|[\s,])", new, re.I):
+        spots = list(re.finditer(r"\b" + TIME_BIT + r"(?=$|[\s,])", last, re.I))
+        if spots:
+            was, bit = spots[-1], m[0]
+            if not re.match(r"(?:in|at|for|after) ", bit, re.I) and (word := re.match(r"(?:in|at|for|after) ", was[0], re.I)):
+                bit = word[0] + bit
+            if re.fullmatch(r"(?:(?:in|at|for|after) )?\d+", bit, re.I) and (unit := re.search(r"\d( ?[a-z%].*)$", was[0], re.I)):
+                bit += unit[1]                                                  # "5 minutes, no, 10"
+            rest = new[m.end():].strip(" ,") or last[was.end():].strip(" ,")
+            return whole(f"{last[:was.start()]}{bit} {rest}".strip())
+    for pair in FLIP:
+        if new.lower() in pair and (m := re.search(rf"\b(?:{'|'.join(pair - {new.lower()})})\b(?=[^a-z]*(?:\w+)?$|.*$)", last, re.I)):
+            return whole(last[:m.start()] + new + last[m.end():])
+    if m := re.match(r"(on|in|to|with|for|from|at) ", new, re.I):
+        if spots := list(re.finditer(rf"\b{m[1]}\b ", last, re.I)):
+            return whole(last[:spots[-1].start()] + new)
+        return whole(f"{last} {new}")
+    if m := re.match(rf"((?:(?:can|could|will|would) you |please |i (?:want|need)(?: you)? to |i wanna )*{VERB}(?: (?:up|on|off|me|a|the|my|to)\b)*)\s*(.*)", last, re.I):
+        things, many = m[2], r"\s*,\s*(?:and\s+)?|\s+and\s+"
+        names = [x for x in re.split(many, things) if x]
+        if len(names) > 1 and len(re.split(many, new)) == 1:                    # a list, and only the last one was wrong
+            return whole(f"{m[1]} {' and '.join([*names[:-1], new])}")
+        return whole(f"{m[1]} {new}")
+    if m := re.match(r"((?:what|who|when|where|how|why)\b.*\b(?:of|is|in|about|are|was|does|for)\s|(?:what's|who's|where's)\s)", last, re.I):
+        return whole(m[1] + new)
+    return new
+
+
+def take_back(text):
+    """What they meant to say, after all the "no wait" and "oh sorry". "" means they changed their mind and want nothing."""
+    t = re.sub(r"\s+", " ", text.replace("\u2019", "'")).strip()
+    runs = []
+    for m in FIX.finditer(t):
+        if not m[0].strip():
+            continue
+        if runs and not t[runs[-1][1]:m.start()].strip(" ,.!?"):
+            runs[-1][1] = m.end()                                                # "bad, bad, oh sorry" is one big oops
+        else:
+            runs.append([m.start(), m.end()])
+    if not runs or OWN_WORDS.search(t[:runs[0][0]]):                             # "tell Leo sorry I'm late" is what they want to say
+        return text
+    if not t[:runs[0][0]].strip(" ,.!?"):
+        if len(runs) == 1 and not re.match(r"[\s,]*(?:oh|oops|whoops|(?:i'm )?(?:so )?sorry|my bad|bad|hold on|let me|ugh|dang|perd)", t, re.I):
+            return text                                                          # "no, I meant YouTube" fixes the last command, not this one
+        if len(runs) == 1 and not t[runs[0][1]:].strip(" ,.!?"):
+            return text
+    said, at = t[:runs[0][0]].strip(" ,.!?"), 0
+    for i, (a, b) in enumerate(runs):
+        oops, new = t[a:b], t[b:runs[i + 1][0] if i + 1 < len(runs) else len(t)].strip(" ,.!?")
+        new = re.sub(r"^(?:i (?:meant|mean|said)|it's|its|make (?:it|that))\s+(?=\S)", "", new, flags=re.I) if said else new
+        if ALL_OVER.search(oops):
+            said = new or ""
+        elif not new:
+            if i == len(runs) - 1 and DROP_IT.search(oops):
+                return ""
+        elif re.fullmatch(HALF, new, re.I) and i < len(runs) - 1:                # another false start
+            continue
+        else:
+            said = swap(said, new) if said else new
+    return said
+
+
+def false_starts(text):
+    """'open, close, open Discord' -> 'open Discord'. Half a command with nothing after it."""
+    was = None
+    while was != text:
+        was, text = text, re.sub(rf"^(?:{HALF})\s*[,.]+\s*(?=(?:can you |could you |please )*(?:{VERB})\b)", "", text, flags=re.I)
+    return text
+
+
+def untangle(text):
+    """Everything above, in order. What somebody meant, from what came out."""
+    t = re.sub(rf"^(?:(?:ok|okay|so|well|alright|um+|uh+|hey|yo)[\s,]+)+(?={FRESH})", "", unstutter(text), flags=re.I)
+    if not re.match(r"\s*(?:how do you say|what do you call|do you know)", t, re.I):
+        filled = SPEECH_FILL.sub(" ", " " + t).strip(" ,")
+        first = filled.split(",")[0]
+        if OWN_WORDS.search(first) and not FIX.search(first):                    # a note, a message, a search: their words stay
+            return unstutter(text)
+        t = filled
+    t = unstutter(half_words(t))
+    if not (t := take_back(t)):
+        return ""
+    return unstutter(false_starts(t)) or text
+
+
 ES_NUMBERS = {"una": "1", "un": "1", "uno": "1", "dos": "2", "tres": "3", "cuatro": "4", "cinco": "5", "seis": "6", "siete": "7", "ocho": "8", "nueve": "9", "diez": "10",
               "once": "11", "doce": "12", "quince": "15", "veinte": "20", "treinta": "30", "cuarenta": "40", "cincuenta": "50", "sesenta": "60", "cien": "100"}
 ES_THINGS = {"hierro": "iron", "diamante": "diamonds", "diamantes": "diamonds", "oro": "gold", "carbon": "coal", "madera": "wood", "piedra": "stone", "descargas": "downloads folder",
@@ -2154,7 +2284,7 @@ def from_spanish(text):
 
 def settle(text):
     """What was said, without the stutters, and with Spanish commands in the words Nox works with."""
-    return from_spanish(unstutter(text))
+    return from_spanish(untangle(text))
 
 
 SECRETS = [(re.compile(p, re.I), trick, answers) for p, trick, answers in (
@@ -4502,12 +4632,13 @@ class Live:
         """The words so far -> things to open right now."""
         self.text = command
         body = re.sub(r"[.…]+$", "", command.strip())
-        if CONDITION.search(body):
+        if CONDITION.search(body) or FIX.search(" " + body) or re.search(r"[\s,](?:no+|oh|wait|sorry|bad|wrong|oops|actually|i|i mean|my|never|ugh|hold|let|scratch|not)[\s,.]*$", body, re.I):     # they're fixing what they said: wait for the end
             return []
+        body = unstutter(half_words(body))
         clauses, now, tail = SPLIT.split(clean(body)), [], None
         for i, clause in enumerate(clauses):
             m = re.match(r"(?:open up|open|launch|start|go to|pull up)\s+(.+)", clean(clause), re.I)
-            finished = i < len(clauses) - 1 or bool(re.search(r"(?:,|\band)\s*$", body))
+            finished = i < len(clauses) - 1 or bool(re.search(r"\band\s*$", body))
             if learned := self.learned(clause):
                 new = [h for h in learned if h not in self.done and h not in now]
                 if finished:
@@ -6745,6 +6876,8 @@ def talk(text):
 def handle(text, early=()):
     """early: what real time already opened from this same sentence."""
     text = smooth(settle(re.sub(r"^\s*(?:hey|hi|ok|okay|yo)[\s,]+k?nox\b[\s,.!]*(?=\w)", "", text, flags=re.I)))      # typed on an iPad
+    if not text:
+        return "Okay, never mind"
     if reply := answer_pending(text):
         return reply
     short = text.strip(" .!?,")

@@ -13,6 +13,7 @@ import pytest
 from nbtlib import Byte, Compound, File, Int, Long, String
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent))
 import nox
 
 APPS = {a: f"/Applications/{a}.app" for a in
@@ -2752,3 +2753,39 @@ def test_clicking_by_number(monkeypatch):
     nox.handle("number 1")
     assert pressed == ["b", "a"] and nox.HANDS.tags                 # the numbers come back by themselves
     assert nox.handle("hands free off") == "Numbers are off" and not nox.HANDS.tags
+
+
+# ---------------------------------------------------------------- people who mess up what they're saying
+@pytest.mark.parametrize("said, meant", [
+    ("open, close, bad, bad, oh sorry, open Discord", "open Discord"), ("open Spotify, no wait, open Discord", "open Discord"),
+    ("open Spotify oh sorry Discord", "open Discord"), ("close, no, open, uh, open Spotify", "open Spotify"),
+    ("set a timer for 5 no 10 minutes", "set a timer for 10 minutes"), ("remind me in 5, no wait, in 10 minutes to feed the dog", "remind me in 10 minutes to feed the dog"),
+    ("remind me at 5 to eat, sorry, at 6", "remind me at 6 to eat"), ("open op open Dis Discord", "open Discord"), ("turn it up no down", "turn it down"),
+    ("open Spotify and Notes, I mean Discord", "open Spotify and Discord"), ("open Spotify, sorry, and Discord", "open Spotify and Discord"),
+    ("open Dis, bad, sorry, let me start over, open Spotify and Notes", "open Spotify and Notes"), ("what's the capital of Peru, no, Chile", "what's the capital of Chile"),
+    ("open Discord, then close Notes, no wait, close Safari", "open Discord, close Safari"),
+    ("open Spotify, never mind", ""), ("close Discord, wait no don't close it", "")])
+def test_what_they_meant(said, meant):
+    assert nox.untangle(said) == meant
+
+
+@pytest.mark.parametrize("said", ["tell Leo on Discord sorry I'm late", "take a note oh sorry mom", "remember that sorry is a song", "text mom no wait for me", "search how to say sorry",
+                                  "never mind", "no", "stop", "wait 5 seconds", "open Bad Apple", "how do you say hello in Spanish", "there's no sound", "wrong", "no, I meant YouTube", "sorry", "actually"])
+def test_their_own_words_stay(said):
+    assert nox.untangle(said) == said
+
+
+def test_changing_your_mind_does_nothing(desk):
+    assert nox.handle("open Spotify, never mind") == "Okay, never mind" and desk == []
+
+
+def test_it_waits_when_they_are_fixing_it():
+    live = nox.Live({"Spotify": "", "Discord": ""})
+    for so_far in ("open Spotify,", "open Spotify, no", "open Spotify, no wait,", "open Spotify, no wait, open Discord"):
+        assert live.feed(so_far) == []                       # nothing opens early and then turns out wrong
+
+
+@pytest.mark.parametrize("number", range(10))
+def test_ten_messy_rounds_in_a_row(number):
+    import messy
+    assert messy.one_round(number * 7919, 300) == []

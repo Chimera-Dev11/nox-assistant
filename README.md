@@ -15,13 +15,14 @@ No account. No subscription. Your voice stays on your computer.
 
 ## Talk like you talk
 
-Nox gets it, even when you don't say it perfectly.
+Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and start again. He'll do what you meant.
 
 | You say | Nox does it |
 | :-- | :-- |
 | "Yo, pull up Discord and turn it down a little" | Opens Discord, lowers the sound |
 | "Remind me after school to feed the dog" | Sets it for 4 PM |
 | "Whisper mode" | You talk, he types, in any app |
+| "Open, close, no, sorry, open Spotify" | Just opens Spotify |
 | "Make me a widget that counts my push-ups" | It's on your home screen |
 | "Read this to me", "explain this simply" | Reads your screen out loud, and nothing leaves your Mac |
 | "Mine 20 iron" | Plays Minecraft for you |

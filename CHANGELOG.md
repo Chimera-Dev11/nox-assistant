@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.29.0
+
+**New**
+- He understands people who mess up what they're saying: "open, close, bad, bad, oh sorry, open Discord" just opens Discord. Restarts, half words, "um", "no wait" and "let me start over" all work, with no AI
+- Fix only one part: "set a timer for 5, no, 10 minutes". Or change your mind: "open Spotify, never mind"
+- Messages and notes keep your words, so "tell Leo sorry I'm late" still says sorry
+- `tests/messy.py` is a pretend person who keeps messing up. Every version has to understand it 10 rounds in a row
+
+**Fixed**
+- He doesn't open an app early anymore when you're about to say "no"
+
 ## 0.28.0
 
 **New**
