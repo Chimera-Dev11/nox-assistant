@@ -1,6 +1,11 @@
 #!/bin/bash
 # Installs Nox into ~/Nox and ~/Applications/Nox.app
 set -euo pipefail
+
+echo "This is the PREVIEW version of Nox. It has ideas that aren't fully tested, so things can break."
+echo "It replaces the normal Nox on this Mac. Your settings and notes stay."
+read -r -p "Type yes to install it: " answer
+[ "$answer" = "yes" ] || { echo "Nothing was installed."; exit 1; }
 SRC="$(cd "$(dirname "$0")" && pwd)"
 [ "$(uname -sm)" = "Darwin arm64" ] || { echo "Nox needs an Apple silicon Mac."; exit 1; }
 BREW=$(command -v brew || echo /opt/homebrew/bin/brew)
