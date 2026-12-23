@@ -2,6 +2,23 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.11.0
+
+**New**
+- Knowledge: "remember that my locker number is 214", then ask "what's my locker number?" It answers with no AI. Add text files too, and search or delete anything
+- Answers in heavy mode use what you told it, and can look back at old commands
+- Mac tools, by voice, in sequences or from a widget: volume, mute, dark mode, screenshot, screen off, stay awake, hide everything, empty trash, sleep, restart, shut down. The big ones always ask
+- 14 more widgets: Mac controls, Privacy button, Ask box, Do it again, Knowledge, Streak, Important dates, Spinner, Flashcards, 2048, Matching game, Metronome, Year in dots, Sticker
+- Year progress can also show the month, week, day or your own dates
+- Customize: main color, widget size, corners, letters, see-through widgets, and which tabs show. Any color for any widget
+- Undo after removing a widget
+
+**Better**
+- Big widgets use their space: text, dice, rings and buttons grow with them
+- Fixed cramped small widgets, and buttons too small for a finger
+- Empty widgets say what to do, and one tap sets them up
+- History and Files moved inside Memory, so there are fewer tabs
+
 ## 0.10.0
 
 **New**

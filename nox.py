@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 
 
 class NoxError(Exception):
@@ -60,7 +60,7 @@ DEFAULTS = {"language": "en", "hotkey": "option", "max_ram": 8, "max_storage": 2
             "save_audio": False, "minecraft_instance": "", "servers": "",
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
-            "claude": "ask", "live": True, "name": "Nox", "person": "", "welcomed": False, "danger": False}
+            "claude": "ask", "live": True, "name": "Nox", "person": "", "welcomed": False, "danger": False, "look": ""}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off")}
@@ -344,7 +344,7 @@ def open_path(p):
 
 # ================================================================ sequences
 STEP_KINDS = {"open_app", "close_app", "open_site", "open_file", "web_search", "reminder", "autopilot",
-              "minecraft_new_world", "wait", "command", "nox_off", "speak", "privacy", "music", "click", "type_text"}
+              "minecraft_new_world", "wait", "command", "nox_off", "speak", "privacy", "music", "click", "type_text", "mac", "note"}
 
 
 def seq(name, phrase, *steps):
@@ -836,6 +836,8 @@ def parse_one(cmd, apps):
         return [{"type": "wallpaper", "target": m[1].lower()}]
     if hit := match_sequence(cmd):
         return [{"type": "sequence", "target": hit[0]["id"], "words": hit[1]}]
+    if mac_order(cmd):
+        return [{"type": "mac", "target": cmd}]
     if re.fullmatch(r"(?:stop|cancel)(?:\s+(?:everything|it|that|all))?", cmd, re.I):
         return [{"type": "stop", "target": ""}]
     if NEW_WORLD.search(cmd):
@@ -1216,6 +1218,208 @@ class Habits:
 
 
 HABITS = Habits()
+
+
+class Knowledge:
+    """Things you told Nox to remember, and text you gave it. Kept until you delete it, in knowledge.json.
+    Finding things is plain word matching: rare words count more than common ones."""
+    KEEP, LONGEST = 3000, 1500
+    COMMON = Habits.SMALL | set("what whats who whose when where which why how is are was were do does did it that this there "
+                                "tell know remember said say about you your much many have has had name called".split())
+    SECRET = re.compile(r"\b(?:password|passcode|pass code|contraseña|credit card|card number|social security|ssn)\b", re.I)
+
+    @staticmethod
+    def file():
+        return BASE / "knowledge.json"
+
+    def load(self):
+        try:
+            return json.loads(self.file().read_text())
+        except (OSError, ValueError):
+            return []
+
+    def save(self, facts):
+        write_json(self.file(), facts)
+        self.file().chmod(0o600)
+
+    def add(self, text, source=""):
+        """One fact, or a whole page cut into paragraphs. Returns how many were saved."""
+        parts = []
+        for block in re.split(r"\n\s*\n" if source else r"\n{2,}", str(text)):
+            block = re.sub(r"[ \t]+", " ", block).strip()
+            while len(block) > self.LONGEST:
+                cut = max(block.rfind(". ", 0, self.LONGEST), block.rfind("\n", 0, self.LONGEST)) + 1 or self.LONGEST
+                parts.append(block[:cut].strip())
+                block = block[cut:].strip()
+            if block:
+                parts.append(block)
+        if not parts:
+            raise NoxError("There's nothing to remember there")
+        if not source and self.SECRET.search(str(text)):
+            raise NoxError("I don't keep passwords or card numbers. The Passwords app on your Mac is made for that")
+        with FILE_LOCK:
+            facts = self.load()
+            have = {plain(f["text"]) for f in facts}
+            new = [{"id": secrets.token_hex(6), "text": p, "source": str(source)[:60], "ts": time.time()}
+                   for p in parts if plain(p) and plain(p) not in have]
+            if len(facts) + len(new) > self.KEEP:
+                raise NoxError("My knowledge is full. Delete something you don't need first")
+            self.save([*new, *facts])
+        return len(new)
+
+    def forget(self, key):
+        """An id, or "source:name" for everything that came from one file."""
+        with FILE_LOCK:
+            facts = self.load()
+            kept = [f for f in facts if f["id"] != key and f"source:{f['source']}" != key or key == "source:"]
+            self.save(kept)
+            return len(facts) - len(kept)
+
+    def words(self, text):
+        return {re.sub(r"(?:ing|ed|s)$", "", w) if len(w) > 4 else w for w in plain(text.replace("'", "")).split()} - self.COMMON
+
+    def find(self, question, n=6):
+        """[(how much of the question it covers, fact)], best first."""
+        want, facts = self.words(question), [(self.words(f["text"]), f) for f in self.load()]
+        if not want or not facts:
+            return []
+        rare = {w: 1 / (1 + sum(w in have for have, _ in facts)) for w in want}
+        total = sum(rare.values())
+        scored = [(sum(rare[w] for w in want & have) / total, -len(have), f["ts"], f) for have, f in facts if want & have]
+        return [(score, f) for score, _, _, f in sorted(scored, key=lambda x: x[:3], reverse=True)[:n]]
+
+    def answer(self, question):
+        """The fact itself, when it clearly is the answer. No language model needed."""
+        if re.search(r"\b(?:say|said|text|texted|wrote)\b", question, re.I):
+            return None                                  # about a chat, not about this
+        best, want = self.find(question, 1), self.words(question)
+        if len(want) < 2 and not re.search(r"\b(?:my|our|i|mine)\b", question, re.I):
+            return None
+        return best[0][1]["text"] if best and best[0][0] > 0.74 and len(best[0][1]["text"]) < 240 else None
+
+
+KNOWLEDGE = Knowledge()
+KNOW = re.compile(r"(?:(?:remember|don't forget|keep in mind|learn|save)(?: this)?\s*(?:that\b|:|,)|"
+                  r"(?:remember|don't forget|keep in mind)(?=\s+(?:my|i|our|the)\b))\s*(.+)", re.I | re.S)
+UNKNOW = re.compile(r"forget (?:that|what i (?:said|told you) about|about|everything about) (.+)", re.I)
+RECALL = re.compile(r"(?:what do you (?:know|remember) about|what did i (?:say|tell you) about|tell me what you know about) (.+)", re.I)
+
+
+def knowledge_talk(text):
+    """"Remember that...", "what do you know about...", or a question it was told the answer to. None if it's not one."""
+    t = text.strip(" .!?")
+    if m := KNOW.fullmatch(t):
+        KNOWLEDGE.add(m[1][0].upper() + m[1][1:])
+        return "Got it, I'll remember that"
+    if m := UNKNOW.fullmatch(t):
+        hits = [f for score, f in KNOWLEDGE.find(m[1], 3) if score > 0.74 and not f["source"]]
+        if hits:
+            KNOWLEDGE.forget(hits[0]["id"])
+            return f"Forgot: {hits[0]['text'][:80]}"
+        return None
+    if m := RECALL.fullmatch(t):
+        hits = [f["text"] for score, f in KNOWLEDGE.find(m[1], 3) if score > 0.5]
+        return ". ".join(h[:200].rstrip(".") for h in hits) if hits else f"You haven't told me about {m[1][:40]} yet"
+    return None
+
+
+# ================================================================ tools for the Mac itself
+AWAKE = {"proc": None}
+MAC_WORDS = [
+    (re.compile(r"(?:(?:set|turn|change|put) )?(?:the |my )?(?:volume|sound)(?: (?:to|at))? (\d{1,3})(?: ?%| percent)?|"
+                r"(?:turn|set) (?:it|the volume) to (\d{1,3})(?: ?%| percent)?"), "volume"),
+    (re.compile(r"(?:turn (?:it |the volume |the sound )?up(?: the volume)?|volume up|louder|make it louder)(?: a (?:bit|little))?"), "louder"),
+    (re.compile(r"(?:turn (?:it |the volume |the sound )?down(?: the volume)?|volume down|quieter|make it quieter)(?: a (?:bit|little))?"), "quieter"),
+    (re.compile(r"mute(?: (?:it|the (?:mac|sound|volume)|my mac))?"), "mute"),
+    (re.compile(r"unmute(?: (?:it|the (?:mac|sound|volume)|my mac))?"), "unmute"),
+    (re.compile(r"(?:(?:turn on|switch to|go) )?dark mode(?: on)?"), "dark"),
+    (re.compile(r"(?:(?:turn on|switch to|go) )?light mode(?: on)?|(?:turn off dark mode|dark mode off)"), "light"),
+    (re.compile(r"(?:take |get )?(?:a |me a )?(?:screenshot|screen shot)(?: of (?:this|my screen|the screen))?"), "screenshot"),
+    (re.compile(r"(?:sleep|turn off) (?:the |my )?(?:screen|display|monitor)|screen off"), "screen off"),
+    (re.compile(r"keep (?:the |my )?(?:mac|computer|screen|it)?\s*awake|don't (?:let it |go to )?sleep|stay awake"), "stay awake"),
+    (re.compile(r"(?:let (?:the |my )?(?:mac|computer|it) sleep(?: again)?|stop staying awake|stay awake off)"), "sleep again"),
+    (re.compile(r"(?:hide (?:everything|all(?: my)? (?:windows|apps))|show (?:me )?(?:the |my )?desktop)"), "hide"),
+    (re.compile(r"(?:empty|clear) (?:the |my )?(?:trash|bin)"), "empty trash"),
+    (re.compile(r"(?:put (?:the |my )?(?:mac|computer) to sleep|sleep (?:the |my )?(?:mac|computer))"), "sleep"),
+    (re.compile(r"restart (?:the |my )?(?:mac|computer)"), "restart"),
+    (re.compile(r"(?:shut ?down|turn off) (?:the |my )?(?:mac|computer)"), "shut down")]
+
+
+def mac_order(words):
+    """'volume 30' -> ('volume', 30), 'take a screenshot' -> ('screenshot', None), or None."""
+    t = clean(words).lower()
+    for pattern, tool in MAC_WORDS:
+        if m := pattern.fullmatch(t):
+            number = next((g for g in m.groups() if g), None)
+            return tool, min(100, int(number)) if number else None
+    return next(((tool, None) for _, tool in MAC_WORDS if tool == t and tool != "volume"), None)
+
+
+def osa(script):
+    out = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=10)
+    if out.returncode:
+        raise NoxError("Your Mac said no. Look in System Settings, Privacy and Security, Automation, and allow Nox")
+    return out.stdout.strip()
+
+
+def mac_state():
+    found = {"volume": None, "awake": bool(AWAKE["proc"] and AWAKE["proc"].poll() is None)}
+    try:
+        volume, muted = osa("set v to get volume settings\nreturn (output volume of v as text) & \",\" & (output muted of v as text)").split(",")
+        found |= {"volume": int(volume), "muted": muted == "true"}
+        found["dark"] = "Dark" in subprocess.run(["defaults", "read", "-g", "AppleInterfaceStyle"], capture_output=True, text=True, timeout=5).stdout
+    except (NoxError, OSError, ValueError, subprocess.TimeoutExpired):
+        pass
+    return found
+
+
+def mac_tool(words):
+    tool, number = mac_order(words) or (None, None)
+    CACHE.pop("macctl", None)
+    if tool == "volume":
+        osa(f"set volume output volume {number} without output muted")
+        return f"Volume {number}"
+    if tool in ("louder", "quieter"):
+        now = mac_state()["volume"]
+        if now is None:
+            raise NoxError("Can't change the volume of this speaker")
+        return mac_tool(f"volume {max(0, min(100, now + (12 if tool == 'louder' else -12)))}")
+    if tool in ("mute", "unmute"):
+        osa(f"set volume {'with' if tool == 'mute' else 'without'} output muted")
+        return "Muted" if tool == "mute" else "Sound is on"
+    if tool in ("dark", "light"):
+        osa(f'tell application "System Events" to tell appearance preferences to set dark mode to {str(tool == "dark").lower()}')
+        return f"{tool.title()} mode is on"
+    if tool == "screenshot":
+        path = HOME / "Desktop" / f"Screenshot {time.strftime('%Y-%m-%d at %H.%M.%S')}.png"
+        subprocess.run(["screencapture", "-x", str(path)], timeout=15)
+        if not path.exists():
+            raise NoxError("Allow Nox in System Settings, Privacy and Security, Screen Recording first")
+        return "Screenshot is on your desktop"
+    if tool == "screen off":
+        run(["pmset", "displaysleepnow"])
+        return "Screen off"
+    if tool == "stay awake":
+        if not mac_state()["awake"]:
+            AWAKE["proc"] = subprocess.Popen(["caffeinate", "-di", "-w", str(os.getpid())])
+        return "Your Mac will stay awake while I'm open"
+    if tool == "sleep again":
+        if AWAKE["proc"]:
+            AWAKE["proc"].terminate()
+        AWAKE["proc"] = None
+        return "Your Mac can sleep again"
+    if tool == "hide":
+        osa('tell application "Finder" to activate\ndelay 0.2\ntell application "System Events" to set visible of '
+            '(every process whose visible is true and name is not "Finder") to false')
+        return "Hid everything"
+    ask = {"empty trash": ("Empty the trash?", "Those files are gone for good.", 'tell application "Finder" to empty trash', "Trash is empty"),
+           "sleep": ("Put your Mac to sleep?", "I can't hear you while it sleeps.", 'tell application "System Events" to sleep', "Good night"),
+           "restart": ("Restart your Mac?", "Save your work first.", 'tell application "System Events" to restart', "Restarting"),
+           "shut down": ("Shut down your Mac?", "Save your work first.", 'tell application "System Events" to shut down', "Shutting down")}.get(tool)
+    if ask:
+        title, body, script, done = ask
+        return PENDING.ask(title, body, lambda: osa(script) and done or done, always=True)
+    raise NoxError("Try volume 30, mute, dark mode, screenshot, screen off, stay awake, hide everything or empty trash")
 WRONG = re.compile(r"(?:no[\s,]+)*(?:nox[\s,]+)?(?:(?:that|this|it)(?:'s| is| was)? |you got (?:that|it) )?(?:wrong|not (?:right|it|what i "
                    r"(?:meant|said|asked(?: for)?|wanted))|(?:that )?isn'?t what i (?:meant|said|asked(?: for)?|wanted))", re.I)
 MEANT = re.compile(r"(?:no[\s,]+)?(?:nox[\s,]+)?i (?:meant|mean|said|wanted)(?: to say| you to)?[\s,:]+(.+)", re.I)
@@ -2150,7 +2354,7 @@ def calculate(text):
     return f"{round(value, 4):,}".removesuffix(".0") if isinstance(value, float) else f"{value:,}"
 
 
-NOTE = re.compile(r"^(?:(?:make|take|add|write)\s+(?:me\s+)?(?:a\s+)?note|note|write down)"
+NOTE = re.compile(r"^(?:(?:make|take|add|write|put)\s+(?:me\s+)?(?:a\s+)?note|note|write down)"
                   r"(?:\s+(?:that|to|saying|down))?\s*[:,]?\s+(.+)$", re.I)
 
 
@@ -2248,6 +2452,11 @@ CHAT = collections.deque(maxlen=8)       # the last few things said, so follow-u
 def chat(text):
     """Heavy mode's own answers, from the language model on this Mac."""
     now = datetime.datetime.now()
+    facts = [f["text"][:500] for score, f in KNOWLEDGE.find(text, 5) if score > 0.3]
+    before = KNOWLEDGE.words(text)
+    past = [f'{time.strftime("%B %d", time.localtime(x["ts"]))}: "{x["heard"][:120]}" and Nox: {x["did"][:80]}'
+            for x in (read_history(limit=2000)["rows"] if before and PAST.search(text) else ())
+            if x["how"] in ("voice", "typed") and before & KNOWLEDGE.words(x["heard"])][:6]
     system = (f"You are {load_settings()['name']}, a friendly voice assistant living on this Mac. "
               + (f"The person's name is {load_settings()['person']}. " if load_settings()["person"] else "") +
               f"It is {now:%A %B %d %Y, %I:%M %p}. "
@@ -2255,7 +2464,9 @@ def chat(text):
               "You have no internet, so if asked for news, scores, prices or anything recent, say you can't look "
               "it up. If you aren't sure, say so. Never claim you opened, changed or did something. If someone "
               "sounds hurt, unsafe or really down, be kind and tell them to talk to someone they trust or call "
-              "emergency services right now.\nWhat they did before, in case they ask about it:\n" + MEMORY.text())
+              "emergency services right now.\nWhat they did before, in case they ask about it:\n" + MEMORY.text()
+              + ("\nThings they told you to remember. Use them if they answer the question:\n- " + "\n- ".join(facts) if facts else "")
+              + ("\nOlder things they asked for:\n" + "\n".join(past) if past else ""))
     reply = post("/api/chat", {"model": MODEL, "stream": False, "keep_alive": -1,
                                "options": {"temperature": 0.6, "num_ctx": CONTEXT, "num_predict": 180},
                                "messages": [{"role": "system", "content": system}, *CHAT,
@@ -2492,7 +2703,12 @@ WIDGETS = {
     "counter": ("s", "counter"), "photo": ("l", "photo"), "draw": ("l", "drawing pad"), "piano": ("m", "piano"),
     "sounds": ("m", "sounds"), "breathe": ("s", "breathe"), "dice": ("s", "dice"), "oracle": ("s", "yes or no"),
     "snake": ("l", "snake"), "tictactoe": ("l", "tic tac toe"), "reaction": ("s", "reaction test"),
-    "ember": ("s", "ember"), "calculator": ("l", "calculator")}
+    "ember": ("s", "ember"), "calculator": ("l", "calculator"),
+    "macctl": ("m", "mac controls"), "privacy": ("s", "privacy button"), "dots": ("m", "year in dots"),
+    "knowledge": ("m", "knowledge"), "ask": ("m", "ask box"), "recent": ("m", "do it again"),
+    "streak": ("m", "streak"), "spinner": ("l", "spinner"), "cards": ("m", "flashcards"), "g2048": ("l", "2048"),
+    "sticker": ("s", "sticker"), "dates": ("m", "important dates"), "match": ("l", "matching game"),
+    "metronome": ("s", "metronome")}
 WALLPAPERS = ("night", "sunset", "ocean", "forest", "aurora", "city", "desert", "snow", "chess", "space", "plain")
 
 
@@ -2617,6 +2833,19 @@ def widget_data(w):
         return now_playing()
     if kind == "mac":
         return cached("mac", 2, mac_stats)
+    if kind == "macctl":
+        return cached("macctl", 3, mac_state)
+    if kind == "knowledge":
+        facts = KNOWLEDGE.load()
+        return {"total": len(facts), "fact": facts[int(time.time() // 1800) % len(facts)]["text"][:300] if facts else ""}
+    if kind == "recent":
+        seen, out = set(), []
+        for row in read_history()["rows"]:
+            if row["ok"] and row["how"] in ("voice", "typed") and plain(row["heard"]) not in seen \
+                    and plain(row["heard"]) not in ("hey nox", "yes", "no", "send it"):
+                seen.add(plain(row["heard"]))
+                out.append(row["heard"][:90])
+        return {"said": out[:6]}
     if kind == "history":
         midnight = datetime.datetime.now().replace(hour=0, minute=0, second=0).timestamp()
         with history_db() as db:
@@ -3078,6 +3307,10 @@ def do(action, apps):
         JOB.spoke = True
         HOOKS["speak"](target)
         return target
+    if kind == "mac":
+        return mac_tool(target)
+    if kind == "note":
+        return take_note(target)
     if kind == "music":
         return music(target if target in ("toggle", "next", "back") else "toggle")
     if kind == "minecraft_new_world":
@@ -3183,7 +3416,8 @@ def handle(text, early=()):
     """early: what real time already opened from this same sentence."""
     if reply := answer_pending(text):
         return reply
-    if answer := quick_answer(text):
+    if answer := knowledge_talk(text) or quick_answer(text) or (
+            KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None):
         return answer
     if m := NOTE.match(clean(text)):
         return take_note(m[1])
@@ -3968,6 +4202,23 @@ class Nox:
         set_app_look(str(app), name, emoji)
         return app_list()
 
+    def ui_knowledge(self, search=""):
+        facts = [f for _, f in KNOWLEDGE.find(str(search), 200)] if str(search).strip() else KNOWLEDGE.load()
+        every = KNOWLEDGE.load()
+        return {"facts": facts[:300], "total": len(every),
+                "sources": dict(collections.Counter(f["source"] for f in every if f["source"]))}
+
+    def ui_know(self, text, source=""):
+        return KNOWLEDGE.add(str(text)[:1_000_000], source)
+
+    def ui_unknow(self, key):
+        return KNOWLEDGE.forget(str(key))
+
+    def ui_mac(self, words):
+        if not mac_order(words):
+            raise NoxError("I don't know that one")
+        self.start(lambda: mac_tool(str(words)), "button", str(words)[:60])
+
     def ui_app_icons(self, names):
         apps, found = installed_apps(), {}
         for name in names[:30]:
@@ -4362,7 +4613,7 @@ class Remote:
                "run_sequence", "autopilot", "new_world", "add_reminder", "cancel_reminder", "history",
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
-               "apps", "app_look", "app_icons"}
+               "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()
@@ -4450,7 +4701,7 @@ class Remote:
     def call(self, message):
         ask = json.loads(message)
         method, args = ask["method"], ask.get("args", [])
-        if method not in self.ALLOWED or (method == "settings" and set(args[0]) - {"heavy", "wallpaper", "motion"}):
+        if method not in self.ALLOWED or (method == "settings" and set(args[0]) - {"heavy", "wallpaper", "motion", "look"}):
             return {"id": ask["id"], "error": "Do that one on the Mac"}
         return self.nox.call(message)
 

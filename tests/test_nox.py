@@ -1186,3 +1186,87 @@ def test_tapping_never_asks(ran):
     app.ui_open("open_site", "example.org")
     finish(app)
     assert ran == [["open", "https://example.org"]]
+
+
+# ---------------------------------------------------------------- knowledge and Mac tools
+def test_knowledge_is_kept_and_answers_without_ai(ran):
+    assert nox.handle("remember that my locker number is 214") == "Got it, I'll remember that"
+    nox.handle("Remember my printer needs PLA at 210 degrees")
+    assert nox.handle("what's my locker number?") == "My locker number is 214"
+    assert "210" in nox.handle("what do you know about the printer")
+    assert "haven't told me" in nox.handle("what do you know about dinosaurs")
+    assert nox.handle("forget about my locker number").startswith("Forgot") and len(nox.KNOWLEDGE.load()) == 1
+    assert nox.handle("what time is it").startswith("It's")
+
+
+def test_knowledge_doesnt_butt_in(ran):
+    nox.KNOWLEDGE.add("The space heater is in the garage")
+    nox.KNOWLEDGE.add("Marco's Discord is where we plan games")
+    assert nox.KNOWLEDGE.answer("what did Marco say on Discord") is None
+    assert "gigabytes" in nox.handle("how much space do I have")
+    assert nox.knowledge_talk("save my homework workspace") is None
+    assert nox.knowledge_talk("remind me in 5 minutes to stretch") is None
+
+
+def test_no_passwords_in_knowledge(ran):
+    with pytest.raises(nox.NoxError, match="Passwords app"):
+        nox.handle("remember that my email password is hunter2")
+    assert nox.KNOWLEDGE.load() == []
+
+
+def test_a_whole_page_is_cut_up_and_can_be_removed():
+    app = nox.Nox()
+    page = "Volcanoes form at plate edges.\n\nMagma is melted rock. " + "It moves slowly under the crust. " * 80
+    n = app.ui_know(page, "science.txt")
+    got = app.ui_knowledge("magma")
+    assert n >= 3 and got["total"] == n and "Magma" in got["facts"][0]["text"] and got["sources"] == {"science.txt": n}
+    assert app.ui_know(page, "science.txt") == 0                      # the same page twice adds nothing
+    app.ui_know("My team is blue")
+    assert app.ui_unknow("source:science.txt") == n and app.ui_knowledge()["total"] == 1
+    assert app.ui_unknow("source:") == 0
+
+
+def test_chat_gets_what_it_was_told(monkeypatch):
+    sent = []
+    monkeypatch.setattr(nox, "post", lambda path, body, **k: sent.append(body) or {"message": {"content": "Blue"}})
+    nox.KNOWLEDGE.add("Our science team color is blue")
+    nox.chat("what color should the science poster be")
+    assert "team color is blue" in sent[0]["messages"][0]["content"]
+
+
+@pytest.mark.parametrize("said,tool", [
+    ("volume 30", ("volume", 30)), ("set the volume to 80 percent", ("volume", 80)), ("volume 400", ("volume", 100)),
+    ("turn it up", ("louder", None)), ("mute", ("mute", None)), ("dark mode", ("dark", None)),
+    ("take a screenshot please", ("screenshot", None)), ("turn off the screen", ("screen off", None)),
+    ("empty the trash", ("empty trash", None)), ("shut down my mac", ("shut down", None)),
+    ("mute Marco", None), ("open dark mode settings", None)])
+def test_mac_words(said, tool):
+    assert nox.mac_order(said) == tool
+    if tool:
+        assert nox.quick_parse(said, APPS)[0]["type"] == "mac"
+
+
+def test_mac_tools_do_their_thing_and_big_ones_always_ask(monkeypatch):
+    did = []
+    monkeypatch.setattr(nox, "osa", lambda script: did.append(script) or "40,false")
+    assert nox.handle("turn it up") == "Volume 52" and "52" in did[-1]
+    nox.save_settings({"danger": True})
+    before = len(did)
+    assert nox.handle("shut down my mac") == "Shut down your Mac?" and len(did) == before
+    nox.PENDING.clear()
+
+
+def test_do_it_again_widget_lists_real_commands():
+    for heard, how, ok in (("open Discord", "voice", True), ("Hey Nox", "voice", True), ("open Discord", "typed", True),
+                           ("bad one", "voice", False), ("tap", "button", True), ("mute", "typed", True)):
+        nox.add_history(how, heard, "x", ok)
+    got = nox.widget_data({"type": "recent", "config": {}})["said"]
+    assert sorted(got) == ["mute", "open Discord"]
+
+
+def test_what_you_pick_at_the_start_is_still_there_next_time():
+    nox.Nox().ui_settings({"name": "Luna", "person": "Ana", "voice": "am_puck", "heavy": True, "welcomed": True,
+                           "look": '{"accent":"#ffb3d1"}'})
+    again = nox.Nox().ui_state()["settings"]
+    assert (again["name"], again["person"], again["voice"], again["heavy"], again["welcomed"]) == ("Luna", "Ana", "am_puck", True, True)
+    assert json.loads(again["look"]) == {"accent": "#ffb3d1"}
