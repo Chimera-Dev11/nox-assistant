@@ -30,6 +30,8 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Who invented the telephone?" | Looks it up and tells you the short answer |
 | "Make a TikTok mode" | Opens it at your usual volume and brightness from then on |
 | "Learn my routines" | He guesses your next move and offers modes. Off until you say so |
+| "Learn how I talk" | Read eight short lines, and he gets better at hearing you |
+| "It's spelled C H I M E R A" | Remembers how to write a name |
 | "Rainfall" | Rain puts the fire out, and he turns off |
 | "Put the moon on my desktop" | A widget you click to turn him on or off |
 | "Daylight" | Full brightness, and Night Shift off |
