@@ -2268,19 +2268,28 @@ def bible(monkeypatch):
     (nox.BASE / "verses.txt").write_text(shutil_copy)
 
 
-def test_reset_and_undo(monkeypatch):
+def test_start_over_and_clear_are_separate():
     app = nox.Nox()
-    nox.save_settings({"person": "Sam", "wallpaper": "ocean", "danger": True, "welcomed": True})
+    mine = {"person": "Sam", "wallpaper": "ocean", "danger": True, "welcomed": True}
+    nox.save_settings(mine)
     nox.store_dashboard([{"id": "n", "type": "note", "size": "s", "config": {"text": "hi"}}])
-    nox.KNOWLEDGE.file().write_text("[]")
+    nox.handle("remember that my locker is 214")
+    nox.add_history("typed", "open Discord", "Opened Discord", True)
+    nox.CLIPS.mkdir(exist_ok=True)
+    (nox.CLIPS / "a.wav").write_bytes(b"x" * 5000)
     (nox.BASE / "vault.json").write_text("locked")
-    assert app.ui_reset()["person"] == "" and nox.load_dashboard() == nox.default_dashboard() and not nox.load_settings()["danger"]
-    assert nox.KNOWLEDGE.file().exists()                                  # only goes if you ask
+    remembers = lambda: (len(nox.KNOWLEDGE.load()), len(nox.read_history()["rows"]), (nox.CLIPS / "a.wav").exists())
+    got = app.ui_reset()                                                  # start over
+    assert got["person"] == "" and not got["welcomed"] and not got["danger"] and nox.load_dashboard() == nox.default_dashboard()
+    assert remembers() == (1, 1, True)
     app.ui_unreset()
     assert nox.load_settings()["person"] == "Sam" and nox.load_dashboard()[0]["type"] == "note"
-    app.ui_reset(True, True)
-    assert not nox.KNOWLEDGE.file().exists() and (nox.BASE / "vault.json").read_text() == "locked"
-    assert "reset" not in nox.Remote.ALLOWED and "unreset" not in nox.Remote.ALLOWED
+    app.ui_clear(False, True)                                             # only memory
+    assert remembers() == (0, 1, True)
+    assert app.ui_clear(True, False) >= 5000                              # only the cache
+    assert remembers() == (0, 0, False)
+    assert nox.load_settings()["person"] == "Sam" and nox.load_dashboard()[0]["type"] == "note" and (nox.BASE / "vault.json").read_text() == "locked"
+    assert not {"reset", "unreset", "clear"} & nox.Remote.ALLOWED
 
 
 def test_a_new_verse_every_hour(bible):

@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.24.1"
+VERSION = "0.25.0"
 
 
 class NoxError(Exception):
@@ -7354,8 +7354,9 @@ class Nox:
             self.engine.order("language " + after["language"])
         return after
 
-    def ui_reset(self, sequences=False, memory=False):
-        """Back to how Nox came. Passwords, the privacy code, reminders, files and connected devices are never touched."""
+    def ui_reset(self, sequences=False):
+        """Start over: settings and the home screen, like the first day. What Nox remembers, history, recordings, passwords,
+        the privacy code, reminders, files and connected devices all stay."""
         files = [SETTINGS, DASHBOARD, BASE / "apps.json", *([SEQUENCES, BASE / "modes.json"] if sequences else [])]
         with FILE_LOCK:
             self.before_reset = {p: p.read_text() for p in files if p.exists()}
@@ -7363,14 +7364,34 @@ class Nox:
             self.ui_settings({**DEFAULTS, "remote": keep})
             for p in files[1:]:
                 p.unlink(missing_ok=True)
+        return load_settings()
+
+    def ui_cache_size(self):
+        used = {w["config"].get("photo") for w in load_dashboard()} | {load_settings()["wallpaper"].removeprefix("img:")}
+        spare = sum(p.stat().st_size for p in IMAGES.glob("*.jpg") if p.stem not in used)
+        return folder_size(CLIPS) + spare + (HISTORY.stat().st_size if HISTORY.exists() else 0)
+
+    def ui_clear(self, cache=False, memory=False):
+        """The other button. Settings, the home screen, sequences, passwords and reminders stay. Returns the bytes it freed."""
+        before = self.ui_cache_size()
+        if cache:
+            remove_history()
+            for p in CLIPS.glob("*"):
+                if p.is_file():
+                    p.unlink(missing_ok=True)
+            used = {w["config"].get("photo") for w in load_dashboard()} | {load_settings()["wallpaper"].removeprefix("img:")}
+            for p in IMAGES.glob("*.jpg"):
+                if p.stem not in used:
+                    p.unlink(missing_ok=True)
+            with contextlib.closing(sqlite3.connect(HISTORY)) as db:
+                db.execute("vacuum")
         if memory:
             self.ui_forget()
             KNOWLEDGE.file().unlink(missing_ok=True)
-            remove_history()
-        return load_settings()
+        return max(0, before - self.ui_cache_size())
 
     def ui_unreset(self):
-        """Undo, right after a reset. What Nox remembered can't come back."""
+        """Undo, right after starting over."""
         saved, self.before_reset = getattr(self, "before_reset", None), None
         if not saved:
             raise NoxError("There's nothing to undo")

@@ -2,6 +2,11 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.25.0
+
+**Changed**
+- Reset Nox is two buttons now, in Settings under Start fresh. Start over takes you back to the first hello screen and keeps everything Nox remembers, and you can undo it. Clear cache and memory deletes history, recordings and what he remembers, and keeps your settings
+
 ## 0.24.1
 
 **Fixed**

@@ -43,7 +43,7 @@ tcss=re.search(r"<style>(.*?)</style>",TAB,re.S)[1].replace("html,body{margin:0;
 tfn=re.search(r"(function makeTab.*?\n)window\.tab=null",TAB,re.S)[1]
 words=json.loads(open(R+"words.json").read()); words.pop("emoji")
 J=lambda x:json.dumps(x,ensure_ascii=False,separators=(",",":")).replace("</","<\\/")
-fn+="\nconst TAB_CSS="+J(tcss)+";\n"+tfn+"\nconst WORDS="+J(words)+",GETS="+J({**nox.GET_APPS,**{a:nox.GET_APPS[b] for a,b in nox.GET_ALSO.items()}})+",SAYS="+J({"same":[[p.pattern,re.sub(r"\\(\d)",r"$\1",t)] for p,t in nox.SAME_AS],"small":[[p.pattern,m,a] for p,m,a in nox.SMALL_TALK],"yours":nox.YOURS.pattern,"start":nox.FILLER_AT_START.pattern,"end":nox.FILLER_AT_END.pattern,"want":nox.I_WANT.pattern,"open":nox.OPENERS.pattern,"close":nox.CLOSERS.pattern})+",VERSES="+J(open(R+"verses.txt").read())+",COMMANDS="+J(nox.Nox.ui_commands(None))+";\n"
+fn+="\nconst TAB_CSS="+J(tcss)+";\n"+tfn+"\nconst WORDS="+J(words)+",GETS="+J({**nox.GET_APPS,**{a:nox.GET_APPS[b] for a,b in nox.GET_ALSO.items()}})+",SAYS="+J({"same":[[p.pattern,re.sub(r"\\(\d)",r"$\1",t)] for p,t in nox.SAME_AS],"small":[[p.pattern,m,a] for p,m,a in nox.SMALL_TALK],"yours":nox.YOURS.pattern,"start":nox.FILLER_AT_START.pattern,"end":nox.FILLER_AT_END.pattern,"want":nox.I_WANT.pattern,"open":nox.OPENERS.pattern,"close":nox.CLOSERS.pattern})+",VERSION="+J(nox.VERSION)+",VERSES="+J(open(R+"verses.txt").read())+",COMMANDS="+J(nox.Nox.ui_commands(None))+";\n"
 s=s.replace('<div id="d-drop"></div>','<div id="d-drop"></div><div id="d-tab"></div>',1)
 s=s.replace("#d-rain{","#d-tab{position:fixed;inset:0 0 auto;z-index:71;pointer-events:none}#d-rain{",1)
 s=s.replace("// The pretend Mac:","const DROP_CSS="+json.dumps(css)+";\n"+fn+"\n// The pretend Mac:",1)

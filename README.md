@@ -41,7 +41,7 @@ cd nox-assistant
 ./install.sh
 ```
 
-Allow the microphone when it asks. To update, run `git pull` and `./install.sh` again. To start over, use Reset Nox at the bottom of Settings. Your settings stay, because Nox keeps its own things in `~/Nox`.
+Allow the microphone when it asks. To update, run `git pull` and `./install.sh` again. To start over, use Start over at the bottom of Settings. It keeps what Nox remembers; Clear cache and memory is the button next to it. Your settings stay, because Nox keeps its own things in `~/Nox`.
 
 ## What it does
 
