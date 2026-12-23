@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install pytest nbtlib numpy psutil
+      - run: pip install pytest nbtlib numpy psutil cryptography
       - run: pytest -q
   real-mac:
     if: github.event_name == 'workflow_dispatch'     # Mac time is expensive on a private repo: start it by hand
@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices psutil segno nbtlib numpy pytest pillow
+      - run: pip install rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices psutil segno nbtlib numpy pytest pillow cryptography
       - run: pytest -q
       - run: python tests/mac_smoke.py shots
       - uses: actions/upload-artifact@v4

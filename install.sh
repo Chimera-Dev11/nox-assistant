@@ -20,7 +20,7 @@ cd "$HOME/Nox"
 echo "== Installing Python packages"
 [ -x venv/bin/python ] || "$(brew --prefix python@3.12)/bin/python3.12" -m venv venv
 venv/bin/pip install -q --upgrade pip
-venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices psutil segno "nbtlib==2.0.4" "kokoro-onnx==0.6.1"
+venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices psutil segno "nbtlib==2.0.4" "kokoro-onnx==0.6.1" cryptography
 
 echo "== Downloading the speech model"
 venv/bin/python -c 'from huggingface_hub import snapshot_download as d; d("mlx-community/whisper-small-mlx", local_dir="whisper")'

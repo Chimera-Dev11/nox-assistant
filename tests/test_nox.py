@@ -1209,7 +1209,7 @@ def test_knowledge_doesnt_butt_in(ran):
 
 
 def test_no_passwords_in_knowledge(ran):
-    with pytest.raises(nox.NoxError, match="Passwords app"):
+    with pytest.raises(nox.NoxError, match="Passwords tab"):
         nox.handle("remember that my email password is hunter2")
     assert nox.KNOWLEDGE.load() == []
 
@@ -1270,3 +1270,150 @@ def test_what_you_pick_at_the_start_is_still_there_next_time():
     again = nox.Nox().ui_state()["settings"]
     assert (again["name"], again["person"], again["voice"], again["heavy"], again["welcomed"]) == ("Luna", "Ana", "am_puck", True, True)
     assert json.loads(again["look"]) == {"accent": "#ffb3d1"}
+
+
+# ---------------------------------------------------------------- passwords
+MASTER = "purple otter lamp Tuesday"
+
+
+@pytest.fixture
+def vault(monkeypatch):
+    monkeypatch.setattr(nox.Vault, "COST", 2 ** 14)
+    fresh, copied = nox.Vault(), []
+    monkeypatch.setattr(nox, "VAULT", fresh)
+    monkeypatch.setattr(nox, "copy_secret", copied.append)
+    fresh.copied = copied
+    fresh.create(MASTER)
+    fresh.store({"name": "Roblox", "user": "jose_test", "site": "roblox.com", "password": "Xk9!secret-value"})
+    return fresh
+
+
+def test_nothing_readable_is_on_the_disk(vault):
+    raw = vault.file().read_bytes()
+    for word in (b"Xk9", b"Roblox", b"roblox", b"jose_test", MASTER.encode()):
+        assert word not in raw
+    assert vault.file().stat().st_mode & 0o077 == 0
+    assert not list(nox.BASE.glob("*.tmp"))
+
+
+def test_vault_needs_the_right_master_password(vault):
+    vault.lock()
+    with pytest.raises(nox.NoxError, match="locked"):
+        vault.names()
+    with pytest.raises(nox.NoxError, match="not your master"):
+        vault.unlock("purple otter lamp Monday")
+    vault.unlock(MASTER)
+    assert vault.names() == [{"id": vault.items[0]["id"], "name": "Roblox", "user": "jose_test", "site": "roblox.com"}]
+
+
+def test_guessing_gets_slower(vault):
+    vault.lock()
+    for _ in range(5):
+        with pytest.raises(nox.NoxError):
+            vault.unlock("wrong wrong wrong")
+    with pytest.raises(nox.NoxError, match="Wait"):
+        vault.unlock(MASTER)
+
+
+def test_a_changed_vault_file_is_refused(vault):
+    d = json.loads(vault.file().read_text())
+    d["sealed"] = ("A" if d["sealed"][5] != "A" else "B").join((d["sealed"][:5], d["sealed"][6:]))
+    vault.file().write_text(json.dumps(d))
+    vault.lock()
+    with pytest.raises(nox.NoxError):
+        vault.unlock(MASTER)
+
+
+def test_every_save_uses_a_new_nonce_and_master_can_change(vault):
+    first = json.loads(vault.file().read_text())["nonce"]
+    vault.store({"name": "Two", "password": "x"})
+    assert json.loads(vault.file().read_text())["nonce"] != first
+    vault.change_master(MASTER, "green teapot river seven")
+    vault.lock()
+    with pytest.raises(nox.NoxError):
+        vault.unlock(MASTER)
+    vault.unlock("green teapot river seven")
+    assert len(vault.names()) == 2
+
+
+def test_it_locks_by_itself_and_with_privacy_mode(vault):
+    vault.until = 0
+    vault.tick()
+    assert vault.key is None and vault.items is None
+    vault.unlock(MASTER)
+    app = nox.Nox()
+    app.ui_set_code("2468")
+    app.privacy()
+    assert vault.key is None
+
+
+@pytest.mark.parametrize("bad", ["short", "aaaaaaaaaaaaaa", "mypassword99", "qwertyuiop1"])
+def test_weak_master_passwords(bad):
+    with pytest.raises(nox.NoxError):
+        nox.Vault().create(bad)
+
+
+def test_made_up_passwords():
+    made = {nox.Vault.invent() for _ in range(50)}
+    assert len(made) == 50 and all(len(x) == 20 for x in made)
+
+
+def test_copying_by_voice_never_says_it(vault):
+    got = nox.handle("copy my roblox password")
+    assert got.startswith("Copied your Roblox") and vault.copied == ["Xk9!secret-value"] and "Xk9" not in got
+    vault.lock()
+    with pytest.raises(nox.NoxError, match="locked"):
+        nox.handle("what's my roblox password?")
+    assert len(vault.copied) == 1
+
+
+def test_the_remote_cant_touch_passwords(vault):
+    app = nox.Nox()
+    for method in [m[3:] for m in dir(app) if m.startswith("ui_vault")]:
+        assert method not in app.remote.ALLOWED
+        assert "error" in app.remote.call(json.dumps({"id": 1, "method": method, "args": []}))
+
+
+def test_said_passwords_are_never_written_down(monkeypatch):
+    monkeypatch.setattr(nox, "ask_model", lambda *a: pytest.fail("a password went to the language model"))
+    app = nox.Nox()
+    nox.CLIPS.mkdir(exist_ok=True)
+    (nox.CLIPS / "a.wav").write_bytes(b"x")
+    app.start(lambda: nox.handle("remember that my roblox password is hunter22"), "voice",
+              "remember that my roblox password is hunter22", "a.wav")
+    finish(app)
+    everything = b"".join(f.read_bytes() for f in nox.BASE.rglob("*") if f.is_file())
+    assert b"hunter22" not in everything and not (nox.CLIPS / "a.wav").exists()
+
+
+def test_old_leaks_are_cleaned_up():
+    nox.add_history("voice", "my password is hunter22", "ok")
+    nox.add_history("voice", "how do I reset a password", "ok")
+    nox.MEMORY.add("remember my password is hunter22", "no")
+    nox.scrub()
+    assert sorted(r["heard"] for r in nox.read_history()["rows"]) == sorted([nox.HIDDEN, "how do I reset a password"])
+    assert nox.MEMORY.load()["prompts"] == []
+
+
+def test_old_leaks_are_gone_from_the_file_itself():
+    nox.add_history("voice", "my password is hunter22", "ok")
+    assert b"hunter22" in nox.HISTORY.read_bytes()
+    nox.scrub()
+    assert b"hunter22" not in nox.HISTORY.read_bytes()                # not even in its empty space
+
+
+@pytest.mark.parametrize("said", ["take a note my wifi password is hunter22", "tell Marco the server password is hunter22",
+                                  "ask Claude to write that my password: hunter22", "type my card number is 4111 1111",
+                                  "remind me in 5 minutes that my password is hunter22"])
+def test_no_other_way_out(said, monkeypatch):
+    monkeypatch.setattr(nox, "ask_model", lambda *a: pytest.fail("went to the language model"))
+    app = nox.Nox()
+    app.ui_command(said)
+    finish(app)
+    assert "out loud" in nox.read_history()["rows"][0]["did"]
+    assert not any(b"hunter22" in f.read_bytes() for f in nox.BASE.rglob("*") if f.is_file())
+
+
+def test_ordinary_talk_isnt_blocked():
+    for said in ("the LED pin is 13", "how do I make a strong password", "copy my roblox password", "my locker number is 2143"):
+        assert nox.private(said) == said

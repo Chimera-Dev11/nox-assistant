@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.11.0"
+VERSION = "0.12.0"
 
 
 class NoxError(Exception):
@@ -121,7 +121,7 @@ def save_settings(changes):
 # ================================================================ jobs
 JOB = threading.local()          # .cancel: an Event that Stop sets; .depth: sequences in sequences
 HOOKS = {"stop": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
-         "remote": lambda: None,
+         "remote": lambda: None, "passwords": lambda: None,
          "step": lambda text: None, "speak": lambda text: None}
 
 
@@ -548,6 +548,44 @@ def history_db():
         db.commit()
     finally:
         db.close()
+
+
+SECRET = re.compile(r"\b(?:passwords?|passcode|pass code|pass ?phrase|pin (?:code|number)|contraseñas?|clave|credit card|card number|"
+                    r"cvv|social security|ssn)\b", re.I)
+TELLS = re.compile(r"\b(?:is|are|was|to|es|son)\b\s*\S|[:=]\s*\S|\d{4,}", re.I)
+HIDDEN = "Something about a password (not saved)"
+
+
+def private(text):
+    """What may be written down. Words that seem to give a password away are never kept."""
+    m = SECRET.search(text)
+    return HIDDEN if m and TELLS.search(text[m.start():]) else text
+
+
+def scrub():
+    """Clears passwords that older versions of Nox wrote into History, Memory and learned phrases."""
+    dirty = False
+    with history_db() as db:
+        db.execute("pragma secure_delete=on")                     # overwrite, don't just unlink
+        for row, heard, clip in db.execute("select id, heard, clip from history").fetchall():
+            if private(heard) != heard:
+                dirty = True
+                db.execute("update history set heard=?, did='', clip=null where id=?", (HIDDEN, row))
+                if clip:
+                    (CLIPS / Path(clip).name).unlink(missing_ok=True)
+    if dirty:
+        db = sqlite3.connect(HISTORY, timeout=10, isolation_level=None)
+        db.execute("vacuum")
+        db.close()
+    with FILE_LOCK:
+        d = MEMORY.load()
+        kept = [x for x in d["prompts"] if private(x["you"]) == x["you"]]
+        if len(kept) != len(d["prompts"]):
+            MEMORY.save({**d, "prompts": kept})
+        learned = HABITS.load()
+        safe = {k: h for k, h in learned.items() if private(h["you"]) == h["you"]}
+        if len(safe) != len(learned):
+            HABITS.save(safe)
 
 
 def add_history(how, heard, did, ok=True, clip=None, ts=None):
@@ -1226,7 +1264,6 @@ class Knowledge:
     KEEP, LONGEST = 3000, 1500
     COMMON = Habits.SMALL | set("what whats who whose when where which why how is are was were do does did it that this there "
                                 "tell know remember said say about you your much many have has had name called".split())
-    SECRET = re.compile(r"\b(?:password|passcode|pass code|contraseña|credit card|card number|social security|ssn)\b", re.I)
 
     @staticmethod
     def file():
@@ -1255,8 +1292,9 @@ class Knowledge:
                 parts.append(block)
         if not parts:
             raise NoxError("There's nothing to remember there")
-        if not source and self.SECRET.search(str(text)):
-            raise NoxError("I don't keep passwords or card numbers. The Passwords app on your Mac is made for that")
+        if not source and private(str(text)) != str(text):
+            HOOKS["passwords"]()
+            raise NoxError("Don't say passwords out loud. Type it in the Passwords tab, where it's locked")
         with FILE_LOCK:
             facts = self.load()
             have = {plain(f["text"]) for f in facts}
@@ -1321,6 +1359,212 @@ def knowledge_talk(text):
         hits = [f["text"] for score, f in KNOWLEDGE.find(m[1], 3) if score > 0.5]
         return ". ".join(h[:200].rstrip(".") for h in hits) if hits else f"You haven't told me about {m[1][:40]} yet"
     return None
+
+
+# ================================================================ passwords
+class Vault:
+    """Your passwords, in vault.json. The whole list, names included, is one encrypted block:
+    AES-256-GCM, with a key made from your master password by scrypt. The master password isn't saved anywhere,
+    so nobody can open it without it, and nobody can bring it back if you forget it.
+    Passwords never go to the language model, the voice, History, Memory or the iPad remote."""
+    COST = 2 ** 17                         # about 128 MB and a third of a second for each guess
+    OPEN_FOR, CLEAR_AFTER = 300, 30
+
+    def __init__(self):
+        self.key, self.items, self.until, self.wrong, self.wait_until = None, None, 0, 0, 0
+        self.lock_ = threading.RLock()
+
+    @staticmethod
+    def file():
+        return BASE / "vault.json"
+
+    def made(self):
+        return self.file().exists()
+
+    @staticmethod
+    def make_key(master, salt, cost):
+        master = unicodedata.normalize("NFC", master).encode()
+        return hashlib.scrypt(master, salt=salt, n=cost, r=8, p=1, dklen=32, maxmem=300 * cost * 8)
+
+    def write(self, key=None, salt=None):
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        key, salt = key or self.key, salt or self.salt
+        head = {"v": 1, "salt": salt.hex(), "cost": self.COST}
+        nonce = os.urandom(12)                                  # a fresh one for every save
+        sealed = AESGCM(key).encrypt(nonce, json.dumps(self.items).encode(), json.dumps(head).encode())
+        tmp = self.file().with_suffix(".tmp")
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+            json.dump({**head, "nonce": nonce.hex(), "sealed": base64.b64encode(sealed).decode()}, f)
+        tmp.replace(self.file())
+        self.key, self.salt = key, salt
+
+    @staticmethod
+    def check_master(master):
+        if len(master) < 10:
+            raise NoxError("Use at least 10 characters. A few random words is easy to remember and hard to guess")
+        if len(set(master.lower())) < 5 or re.search(r"password|contraseña|12345|qwerty", master, re.I):
+            raise NoxError("That one's too easy to guess. Try four random words")
+
+    def create(self, master):
+        with self.lock_:
+            if self.made():
+                raise NoxError("You already have a vault")
+            self.check_master(master)
+            salt = os.urandom(16)
+            self.items = []
+            self.write(self.make_key(master, salt, self.COST), salt)
+            self.touch()
+
+    def read(self, master):
+        """(key, salt, items) with the right master password, or NoxError."""
+        from cryptography.exceptions import InvalidTag
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        d = json.loads(self.file().read_text())
+        cost, salt = int(d["cost"]), bytes.fromhex(d["salt"])
+        if not 2 ** 14 <= cost <= 2 ** 20:
+            raise NoxError("The vault file is damaged")
+        key = self.make_key(master, salt, cost)
+        try:
+            plain_ = AESGCM(key).decrypt(bytes.fromhex(d["nonce"]), base64.b64decode(d["sealed"]),
+                                         json.dumps({k: d[k] for k in ("v", "salt", "cost")}).encode())
+        except InvalidTag:
+            raise NoxError("That's not your master password")
+        return key, salt, json.loads(plain_)
+
+    def unlock(self, master):
+        with self.lock_:
+            if not self.made():
+                raise NoxError("Make a vault first")
+            if (wait := self.wait_until - time.time()) > 0:
+                raise NoxError(f"Too many wrong tries. Wait {int(wait) + 1} seconds")
+            try:
+                self.key, self.salt, self.items = self.read(master)
+            except NoxError:
+                self.wrong += 1
+                if self.wrong >= 5:
+                    self.wait_until = time.time() + min(300, 15 * 2 ** (self.wrong - 5))
+                raise
+            self.wrong = 0
+            self.touch()
+
+    def change_master(self, old, new):
+        with self.lock_:
+            self.unlock(old)
+            self.check_master(new)
+            salt = os.urandom(16)
+            self.write(self.make_key(new, salt, self.COST), salt)
+
+    def touch(self):
+        self.until = time.time() + self.OPEN_FOR
+
+    def lock(self):
+        with self.lock_:
+            self.key = self.items = None
+
+    def tick(self):
+        if self.key and time.time() > self.until:
+            self.lock()
+
+    def open_items(self):
+        self.tick()
+        if not self.key:
+            raise NoxError("Your passwords are locked")
+        self.touch()
+        return self.items
+
+    def names(self):
+        return [{k: x[k] for k in ("id", "name", "user", "site")} for x in
+                sorted(self.open_items(), key=lambda x: x["name"].lower())]
+
+    def get(self, item):
+        with self.lock_:
+            return next((x for x in self.open_items() if x["id"] == item), None) or self.gone()
+
+    @staticmethod
+    def gone():
+        raise NoxError("That password was deleted")
+
+    def store(self, data):
+        with self.lock_:
+            items = self.open_items()
+            new = {k: str(data.get(k, "")).strip()[:300] for k in ("name", "user", "site")}
+            new["password"], new["note"] = str(data.get("password", ""))[:1000], str(data.get("note", ""))[:2000]
+            if not new["name"] or not new["password"]:
+                raise NoxError("It needs a name and a password")
+            old = next((x for x in items if x["id"] == data.get("id")), None)
+            new |= {"id": old["id"] if old else secrets.token_hex(6), "changed": time.time()}
+            self.items = [*(x for x in items if x is not old), new]
+            self.write()
+            return new["id"]
+
+    def delete(self, item):
+        with self.lock_:
+            self.items = [x for x in self.open_items() if x["id"] != item]
+            self.write()
+
+    def find(self, said):
+        names = {}
+        for x in self.open_items():
+            names |= {plain(x["name"]): x, plain(x["site"].split(".")[0]) or plain(x["name"]): x}
+        hit = difflib.get_close_matches(plain(said), names, n=1, cutoff=0.72)
+        return names[hit[0]] if hit else None
+
+    @staticmethod
+    def invent(length=20):
+        """A random password: letters, numbers and symbols, without look-alikes such as l and 1."""
+        sets = ("abcdefghijkmnpqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", "!@#$%*-_=+?")
+        length = max(12, min(64, int(length)))
+        while True:
+            made = "".join(secrets.choice("".join(sets)) for _ in range(length))
+            if all(set(made) & set(x) for x in sets):
+                return made
+
+
+VAULT = Vault()
+
+
+def copy_secret(text):
+    """Puts a password on the clipboard and takes it back off. Marked secret, so clipboard apps skip it,
+    and kept on this Mac, so it doesn't jump to your phone."""
+    import AppKit as A
+    board = A.NSPasteboard.generalPasteboard()
+    board.prepareForNewContentsWithOptions_(1)
+    board.setString_forType_(text, "public.utf8-plain-text")
+    board.setString_forType_("", "org.nspasteboard.ConcealedType")
+    mine = board.changeCount()
+
+    def clear():
+        if board.changeCount() == mine:
+            board.clearContents()
+    t = threading.Timer(Vault.CLEAR_AFTER, clear)
+    t.daemon = True
+    t.start()
+
+
+COPY_PASSWORD = re.compile(r"(?:copy|get|give me|find|show(?: me)?|what is|what's|tell me|i need)\s+(?:my |the )?(.+?)\s+(?:password|passcode)", re.I)
+OPEN_PASSWORDS = re.compile(r"(?:open|show(?: me)?|unlock) (?:my |the )?passwords?", re.I)
+
+
+def password_talk(text):
+    """Finding a password by voice. It's copied, never said or shown. None if it's about something else."""
+    t = clean(text)
+    if OPEN_PASSWORDS.fullmatch(t):
+        HOOKS["passwords"]()
+        return "Here are your passwords"
+    if re.fullmatch(r"lock (?:my |the )?passwords?", t, re.I):
+        VAULT.lock()
+        return "Passwords locked"
+    if not (m := COPY_PASSWORD.fullmatch(t.rstrip("?"))):
+        return None
+    try:
+        hit = VAULT.find(m[1])
+    except NoxError:
+        HOOKS["passwords"]()
+        raise NoxError("Your passwords are locked. Type your master password first")
+    if not hit:
+        raise NoxError(f"No password saved for {m[1][:30]}")
+    copy_secret(hit["password"])
+    return f"Copied your {hit['name']} password. It clears in {Vault.CLEAR_AFTER} seconds"
 
 
 # ================================================================ tools for the Mac itself
@@ -3416,7 +3660,10 @@ def handle(text, early=()):
     """early: what real time already opened from this same sentence."""
     if reply := answer_pending(text):
         return reply
-    if answer := knowledge_talk(text) or quick_answer(text) or (
+    if private(text) != text:                            # not to notes, messages, Claude or the language model
+        HOOKS["passwords"]()
+        raise NoxError("Don't say passwords out loud. Type it in the Passwords tab, where it's locked")
+    if answer := password_talk(text) or knowledge_talk(text) or quick_answer(text) or (
             KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None):
         return answer
     if m := NOTE.match(clean(text)):
@@ -3894,6 +4141,8 @@ class Nox:
         self.live, self.early = None, []
         self.stops, self.rain = 0, False             # rain: the main thread should draw it now
         HOOKS["remote"] = lambda: setattr(self, "remote_asked", time.time())
+        self.vault_asked = 0
+        HOOKS["passwords"] = lambda: setattr(self, "vault_asked", time.time())
         self.glow = ("", 0)                          # the last thing done and when, for the glow
         HOOKS["step"] = self.set_step
         HOOKS["speak"] = self.voice.speak_and_wait
@@ -3917,6 +4166,7 @@ class Nox:
             self.engine.order(word)
 
     def privacy(self):
+        VAULT.lock()
         self.lock_screen.lock()
         self.voice.stop()
         self.engine.order("mute")
@@ -3930,6 +4180,10 @@ class Nox:
         if self.lock_screen.on:
             return
         cancel = threading.Event()
+        if (safe := private(heard)) != heard:
+            if clip:
+                (CLIPS / Path(clip).name).unlink(missing_ok=True)
+            heard, clip = safe, None
         row = add_history(how, heard, "Working on it", True, clip, ts)
 
         def job():
@@ -4119,6 +4373,7 @@ class Nox:
                 "has_code": bool(self.lock_screen.saved()), "stops": self.stops,
                 "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
                 "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
+                "ask_passwords": time.time() - self.vault_asked < 3,
                 "minecraft": {"running": bool(log), "baritone": has_baritone(game),
                               "server": current_server(log) if log else None,
                               "template": (game / "saves" / TEMPLATE_WORLD / "level.dat").exists(),
@@ -4201,6 +4456,38 @@ class Nox:
     def ui_app_look(self, app, name="", emoji=""):
         set_app_look(str(app), name, emoji)
         return app_list()
+
+    # ---- passwords. None of these are in Remote.ALLOWED, so they only work in the window on this Mac.
+    def ui_vault(self):
+        VAULT.tick()
+        return {"made": VAULT.made(), "open": bool(VAULT.key), "items": VAULT.names() if VAULT.key else []}
+
+    def ui_vault_make(self, master):
+        VAULT.create(str(master))
+
+    def ui_vault_open(self, master):
+        VAULT.unlock(str(master))
+
+    def ui_vault_lock(self):
+        VAULT.lock()
+
+    def ui_vault_master(self, old, new):
+        VAULT.change_master(str(old), str(new))
+
+    def ui_vault_item(self, item):
+        return VAULT.get(str(item))
+
+    def ui_vault_save(self, data):
+        return VAULT.store(data)
+
+    def ui_vault_delete(self, item):
+        VAULT.delete(str(item))
+
+    def ui_vault_copy(self, item):
+        copy_secret(VAULT.get(str(item))["password"])
+
+    def ui_vault_invent(self, length=20):
+        return VAULT.invent(length)
 
     def ui_knowledge(self, search=""):
         facts = [f for _, f in KNOWLEDGE.find(str(search), 200)] if str(search).strip() else KNOWLEDGE.load()
@@ -4860,6 +5147,7 @@ def main():
     NSApplication.sharedApplication().setActivationPolicy_(1)   # menu bar only, no Dock icon
 
     retire_starters()
+    scrub()
     nox, bubble = Nox(), Bubble()
     window, overlay, shield = make_window(nox), Overlay(), make_shield(nox.lock_screen)
     rain, asked = Rain(), [0]
@@ -4903,8 +5191,9 @@ def main():
             if not locked and load_settings()["glow"]:
                 rain.start()
         rain.tick()
-        if nox.remote_asked != asked[0]:
-            asked[0] = nox.remote_asked
+        VAULT.tick()
+        if max(nox.remote_asked, nox.vault_asked) != asked[0]:
+            asked[0] = max(nox.remote_asked, nox.vault_asked)
             window.show()
         overlay.tick(nox.glow_text() if not locked and load_settings()["glow"] else "")
         if overlay.shown and not glide.is_alive():

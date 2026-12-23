@@ -2,6 +2,23 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.12.0
+
+**New**
+- Passwords tab: an encrypted vault with one master password. Only in the window on your Mac, never on the iPad remote
+- Say "copy my Roblox password" and it's copied, never said out loud. It clears after 30 seconds
+- Makes strong passwords for you
+- Locks by itself after 5 minutes, and right away with privacy mode
+
+**Fixed**
+- A password said out loud was refused but still written in History and Memory. Now it's never written down, and old ones are wiped the first time you open this version
+- Spoken passwords can't go into notes, messages, Claude or the AI either
+
+**How it's locked**
+- AES-256-GCM, with a key made from your master password by scrypt. The names of the accounts are encrypted too
+- Nobody can open it if you forget the master password. There's no reset
+- It hasn't been checked by a security expert. Keep bank and email passwords in Apple's Passwords app
+
 ## 0.11.0
 
 **New**

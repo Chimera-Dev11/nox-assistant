@@ -42,6 +42,7 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 | "Hey Nox, make me an essay about sharks" | Asks your Claude app and catches the file in a Nox Files folder |
 | "Hey Nox, mining trip" | Runs a sequence of steps. Make your own in Sequences |
 | "Remember that my locker number is 214" | Keeps it in Knowledge. Ask "what's my locker number?" any time |
+| "Copy my Roblox password" | Copies it from the locked Passwords tab, never says it, and clears it after 30 seconds |
 | "Volume 30", "dark mode", "take a screenshot" | Controls the Mac |
 | "Hey Nox, open YouTube on Chrome" | Does it, and uses Chrome for YouTube from then on |
 | "No, I meant open YouTube on Chrome" | Fixes a mistake and learns it, so next time it's right and instant |

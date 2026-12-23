@@ -12,7 +12,7 @@ import nox  # noqa: E402
 
 for f in ("nox.py", "ui.html", "lock.html", "pair.html", "icon.png", "icons/app.png", "whisper/config.json"):
     assert (nox.BASE / f).exists(), f
-import AppKit, Quartz, WebKit, mlx_whisper, nbtlib, psutil, rumps, segno, sounddevice  # noqa: E401,E402,F401
+import AppKit, cryptography, Quartz, WebKit, mlx_whisper, nbtlib, psutil, rumps, segno, sounddevice  # noqa: E401,E402,F401
 print("ok    files and packages")
 
 # the natural voice: does it load, how fast does it start talking, and does the RAM come back?
