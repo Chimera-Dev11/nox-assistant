@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.25.2"
+VERSION = "0.25.3"
 
 
 class NoxError(Exception):
@@ -1785,7 +1785,26 @@ def knowledge_talk(text):
     if m := RECALL.fullmatch(t):
         hits = [f["text"] for score, f in KNOWLEDGE.find(m[1], 3) if score > 0.5]
         return ". ".join(h[:200].rstrip(".") for h in hits) if hits else f"You haven't told me about {m[1][:40]} yet"
-    return None
+    return who_is(t)
+
+
+def who_is(text):
+    """'who is Jason': what you told it, or an honest "I don't know". A small AI would make somebody up."""
+    m = re.fullmatch(r"(?:hey |do you know )?who(?:'s| is|s) (?:my (?:friend|cousin|teacher|classmate) )?([^\W\d_]{2,20})", text.replace("\u2019", "'").strip(" .!?"), re.I)
+    if not m:
+        return None
+    name = m[1].lower()
+    if name == load_settings()["person"].lower():
+        return "That's you"
+    if name != "json" and name not in WORDS.names:
+        return None                                      # maybe somebody famous
+    said = "json|jason" if name == "json" else re.escape(name)
+    known = [f["text"] for f in KNOWLEDGE.load() if re.search(rf"\b(?:{said})\b", f["text"], re.I)][-3:]
+    if known:
+        return ". ".join(k[:200].rstrip(".") for k in known)
+    real = "Jason" if name == "json" else m[1].capitalize()
+    first = "JSON is a way to save information as text. If you mean a person, " if name == "json" else ""
+    return first + f"I don't know {'a' if real[0] not in 'AEIOU' else 'an'} {real} yet. You can tell me, like: remember that {real} is my friend"
 
 
 # ================================================================ school
@@ -4742,6 +4761,7 @@ def quick_answer(text):
     return None
 
 
+ABOUT_THEM = re.compile(r"\b(?:i|i'm|me|my|mine|we|our|did|yo|mi|mis)\b", re.I)      # otherwise old notes would end up in the answer
 CHAT = collections.deque(maxlen=8)       # the last few things said, so follow-up questions work
 
 
@@ -4760,13 +4780,14 @@ def chat(text):
               f"It is {now:%A %B %d %Y, %I:%M %p}. "
               "Answer in the language they just used. Your answer is read out loud: " + size + ", in plain words, no lists, symbols or emoji. "
               "You have no internet, so if asked for news, scores, prices or anything recent, say you can't look "
-              "it up. If you aren't sure, say so. Never claim you opened, changed or did something. If someone "
+              "it up. Answer only what they asked. Never guess or make things up. If you don't know a person, a name or a thing, just say you don't know it. Never claim you opened, changed or did something. If someone "
               "sounds hurt, unsafe or really down, be kind and tell them to talk to someone they trust or call "
-              "emergency services right now." + ABOUT.text() + "\nWhat they did before, in case they ask about it:\n" + MEMORY.text()
+              "emergency services right now." + ABOUT.text()
+              + ("\nWhat they did before, in case they ask about it:\n" + MEMORY.text() if ABOUT_THEM.search(text) else "")
               + ("\nThings they told you to remember. Use them if they answer the question:\n- " + "\n- ".join(facts) if facts else "")
               + ("\nOlder things they asked for:\n" + "\n".join(past) if past else ""))
     reply = post("/api/chat", {"model": MODEL, "stream": False, "keep_alive": -1,
-                               "options": {"temperature": 0.6, "num_ctx": CONTEXT, "num_predict": 520 if wants_long else 180},
+                               "options": {"temperature": 0.3, "num_ctx": CONTEXT, "num_predict": 520 if wants_long else 180},
                                "messages": [{"role": "system", "content": system}, *CHAT,
                                             {"role": "user", "content": text}]})["message"]["content"]
     check_stop()

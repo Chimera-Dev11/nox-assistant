@@ -2,6 +2,13 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.25.3
+
+**Fixed**
+- In the demo, most questions answered with a computer error. That came in with 0.25.1
+- "Who is Jason?" made things up. Now Nox tells you what you told him about that person, or says he doesn't know them yet
+- Your old notes don't get mixed into answers about other things
+
 ## 0.25.2
 
 **Changed**

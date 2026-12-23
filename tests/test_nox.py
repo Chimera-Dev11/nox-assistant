@@ -2516,3 +2516,24 @@ def test_the_voice_stops_before_it_learns_yours(monkeypatch):
         time.sleep(0.2)
         assert quiet_soon()
     app.ui_teach(False)
+
+
+def test_people_it_does_not_know(monkeypatch):
+    monkeypatch.setattr(nox, "post", lambda *a, **k: pytest.fail("asked the AI"))
+    assert nox.handle("who is Jason?").startswith("I don't know a Jason yet")
+    assert "save information as text" in nox.handle("who is json?")
+    nox.handle("remember that Jason is my cousin")
+    assert nox.handle("who's Jason") == "Jason is my cousin"
+    assert nox.handle("who is json") == "Jason is my cousin"
+    nox.handle("remember that Leo's birthday is March 9")
+    assert nox.handle("who is Leo") == "Leo's birthday is March 9"
+    for famous in ("who is Mozart", "who is Jesus", "who is Albert Einstein"):
+        assert nox.who_is(famous) is None
+
+
+def test_old_notes_stay_out_of_other_answers(monkeypatch):
+    seen = []
+    monkeypatch.setattr(nox, "post", lambda path, body, **k: seen.append(body["messages"][0]["content"]) or {"message": {"content": "ok"}})
+    nox.chat("why is the sky blue")
+    nox.chat("what did I do yesterday")
+    assert "What they did before" not in seen[0] and "What they did before" in seen[1]
