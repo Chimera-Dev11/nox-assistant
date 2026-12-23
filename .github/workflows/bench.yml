@@ -1,0 +1,26 @@
+name: Voice speed
+on: push
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q kokoro-onnx==0.6.1
+      - run: |
+          B=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
+          for f in kokoro-v1.0.onnx kokoro-v1.0.fp16.onnx kokoro-v1.0.int8.onnx voices-v1.0.bin; do curl -sfL -O $B/$f; done; ls -la *.onnx
+          cat > b.py <<'P'
+          import sys,time,resource
+          t=time.time()
+          from kokoro_onnx import Kokoro
+          k=Kokoro(sys.argv[1],"voices-v1.0.bin"); print(sys.argv[1],"load",round(time.time()-t,2))
+          for s in ("Opened Discord.","I opened Discord for you, and your chess timer is done.")*2:
+              t=time.time(); x,r=k.create(s,voice="af_heart",lang="en-us"); print("  audio",round(len(x)/r,2),"made in",round(time.time()-t,2))
+          print("  RAM MB",resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//2**20)
+          P
+          for f in *.onnx; do python b.py $f; done
