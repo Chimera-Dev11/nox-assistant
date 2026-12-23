@@ -22,12 +22,15 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Yo, pull up Discord and turn it down a little" | Opens Discord, lowers the sound |
 | "Remind me after school to feed the dog" | Sets it for 4 PM |
 | "Whisper mode" | You talk, he types, in any app |
+| "Take notes", then just talk | Sorts your ideas into notes when you're done |
 | "Open, close, no, sorry, open Spotify" | Just opens Spotify |
 | "Make me a widget that counts my push-ups" | It's on your home screen |
 | "Read this to me", "explain this simply" | Reads your screen out loud, and nothing leaves your Mac |
 | "Mine 20 iron" | Plays Minecraft for you |
 | "Who invented the telephone?" | Looks it up and tells you the short answer |
-| "Rainfall" | Rains over your whole screen, just because it's nice |
+| "Rainfall" | Rain puts the fire out, and he turns off |
+| "Put the moon on my desktop" | A widget you click to turn him on or off |
+| "Daylight" | Full brightness, and Night Shift off |
 | "Be cool" | Puts on his sunglasses |
 
 Over 1,000 commands work without the AI, so they're instant. For the hard ones, he thinks, and he can do 20 steps from one sentence.
@@ -118,7 +121,7 @@ He asks before he sends anything.
 
 ## Install
 
-Nox is made with the Mac mini M6 in mind, and it's for any Mac with an Apple chip (M1 or newer). **A Windows version is coming later.** You also need [Homebrew](https://brew.sh), a microphone and about 5 GB of space. Nox uses about 4 GB of RAM while he's on.
+Nox is made with the Mac mini M6 in mind, and it's for any Mac with an Apple chip (M1 or newer). **A Windows version is coming later.** You also need [Homebrew](https://brew.sh), a microphone, and 2 to 8 GB of space, depending on the AI you pick.
 
 ```sh
 git clone https://github.com/Chimera-Dev11/nox-assistant.git
@@ -127,8 +130,19 @@ cd nox-assistant
 ```
 
 1. Open **Nox** from the Applications folder in your home folder.
-2. Allow the microphone when your Mac asks.
+2. Pick how smart he is, and allow the two things he asks for: the microphone and Accessibility.
 3. Say "hey Nox".
+
+They're all free, and you can switch any time in Settings.
+
+| AI | Download | RAM while he's on | Good for |
+| :-- | :-- | :-- | :-- |
+| No AI | Nothing | About 1.5 GB | Over 1,000 commands, whisper mode, looking things up |
+| Small | 1.4 GB | About 3 GB | Short answers |
+| Normal | 2.5 GB | About 4.5 GB | Most people |
+| Big | 5.2 GB | About 8 GB | The best answers. Needs a Mac with 16 GB |
+
+**Lightweight mode** only wakes the AI when he needs it.
 
 To update, run `git pull` and `./install.sh` again. Your settings stay.
 
@@ -284,7 +298,7 @@ Build your own sequences, step by step.
 | `demo/` | A pretend Mac, to try Nox in a browser. Open `demo/index.html` |
 | `tests/` | Logic tests, and checks for a real Mac |
 
-He hears with Whisper small through MLX. He thinks with Qwen3 4B through Ollama. He talks with Kokoro, which adds about 300 MB of RAM while he's talking.
+He hears with Whisper small through MLX. He thinks with Qwen3 through Ollama, in the size you pick. He talks with Kokoro, which adds about 300 MB of RAM while he's talking.
 
 To run the logic tests on any computer:
 

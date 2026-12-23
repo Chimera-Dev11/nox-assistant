@@ -2,6 +2,18 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.31.0
+
+**New**
+- Pick how smart he is: No AI, Small, Normal or Big. Each one says what it can do and what you lose, and they're all free. A bar shows the download: "Nox is at 40%"
+- The AI isn't part of the install anymore, so installing is much faster. He already does his commands while it downloads
+- Lightweight mode: the AI only wakes up when he needs it, and leaves a minute later
+- If your Mac hasn't allowed the microphone or Accessibility, a card stays on Home until it's done, with a button for each one
+- "Rainfall" now puts the fire out: it rains, he stops everything and turns off. "Stop the rain" saves him if you're quick. "Make it rain" is still only for looks
+- "Daylight" turns the screen all the way up and Night Shift off. "Turn on Night Shift" and "turn off Night Shift" work too
+- A moon for your desktop, like a Mac widget: click it to turn Nox on or off, and drag it anywhere. Turn it on in Settings, or say "put the moon on my desktop"
+- Note mode: say "take notes" or "I'm just brainstorming" and talk as long as you want. When you go quiet he asks if you're finished, sorts it into notes, saves them, and can send them to Claude
+
 ## 0.30.0
 
 **New**

@@ -1805,6 +1805,7 @@ def no_ai(monkeypatch):
 def test_a_thousand_commands_without_the_ai(bible, monkeypatch):
     """Says every command in the list to Nox. Not one may reach the language model."""
     no_ai(monkeypatch)
+    monkeypatch.setattr(nox, "night_shift", lambda on: True)
     kinds = nox.every_command()
     assert len({x for v in kinds.values() for x in v}) == sum(map(len, kinds.values())) >= 1000
     wrong = []
@@ -2878,8 +2879,168 @@ def test_a_strange_feed_is_refused(city, monkeypatch):
 
 def test_rainfall():
     app = nox.Nox()
-    for said in ("rainfall", "hey nox, rainfall", "make it rain", "start the rain"):
+    for said in ("make it rain", "hey nox, make it rain", "start the rain"):
         app.rain = False
         assert "rain" in nox.handle(said) and app.rain == 60
     assert nox.handle("stop the rain") == "The sun's back" and app.rain == "stop"
     assert nox.rain_talk("is it going to rain") is None and nox.rain_talk("rain in Los Angeles") is None
+
+
+def test_rainfall_puts_the_fire_out(monkeypatch):
+    import threading
+    timers = []
+
+    class Later:
+        def __init__(self, wait, work):
+            self.work, self.off = work, False
+            timers.append(self)
+
+        def start(self):
+            pass
+
+        def cancel(self):
+            self.off = True
+    app, off = nox.Nox(), []
+    monkeypatch.setattr(nox.threading, "Timer", Later)
+    monkeypatch.setattr(app.engine, "off", lambda *a, **k: off.append(1))
+    other = threading.Event()
+    app.jobs.add(other)
+    assert "fire out" in nox.handle("hey nox, rainfall") and app.rain == 7 and other.is_set() and not off
+    timers[-1].work()
+    assert off == [1]
+    nox.handle("rainfall")
+    nox.handle("stop the rain")                              # changed their mind
+    assert timers[-1].off
+    timers[-1].work()
+    assert off == [1]
+
+
+@pytest.mark.parametrize("shift,bright,says", [(True, True, "Good morning"), (False, True, "Control Center"), (True, False, "Night Shift is off"), (False, False, "couldn't")])
+def test_daylight(monkeypatch, shift, bright, says):
+    asked = []
+    monkeypatch.setattr(nox, "night_shift", lambda on: asked.append(on) or shift)
+
+    def tool(words):
+        if not bright:
+            raise nox.NoxError("no")
+        return "Brightness 100"
+    monkeypatch.setattr(nox, "mac_tool", tool)
+    assert says in nox.handle("hey nox, daylight") and asked == [False]
+
+
+def test_night_shift(monkeypatch):
+    asked = []
+    monkeypatch.setattr(nox, "night_shift", lambda on: asked.append(on) or True)
+    assert nox.handle("turn off night shift") == "Night Shift is off" and nox.handle("turn on night shift") == "Night Shift is on" and asked == [False, True]
+    assert nox.rain_talk("when does daylight saving start") is None
+
+
+# ---------------------------------------------------------------- which AI, the download, permissions, note mode
+def test_pick_a_brain(monkeypatch):
+    sent, here = [], {"qwen3:4b-instruct"}
+    monkeypatch.setattr(nox, "send", lambda path, body, t: sent.append(body) or {"message": {"content": "ok"}})
+    monkeypatch.setattr(nox, "brains_here", lambda: here)
+    monkeypatch.setattr(nox, "DOWNLOAD", nox.Download())
+    app = nox.Nox()
+    nox.chat("hi")
+    assert sent[-1]["model"] == "qwen3:4b-instruct" and sent[-1]["keep_alive"] == -1 and "think" not in sent[-1]
+    nox.save_settings({"light": True, "brain": "small"})
+    nox.chat("hi")
+    assert sent[-1]["model"] == "qwen3:1.7b" and sent[-1]["keep_alive"] == "1m" and sent[-1]["options"]["num_ctx"] == 4096 and sent[-1]["think"] is False
+    assert app.ui_pick_brain("none")["now"] == "none"
+    n = len(sent)
+    with pytest.raises(nox.NoxError, match="Pick one"):
+        nox.chat("hi")
+    assert len(sent) == n and "Timer" in nox.handle("set a timer for 5 minutes")         # commands don't need it
+    assert app.ui_pick_brain("normal")["now"] == "normal"
+    with pytest.raises(nox.NoxError):
+        app.ui_pick_brain("huge")
+
+
+def test_download_shows_how_far_it_is(monkeypatch):
+    import io
+    d, seen, done = nox.Download(), [], []
+    gb = 1.4e9
+    lines = [{"status": "pulling manifest"}, {"digest": "a", "total": 1000, "completed": 1000}, {"digest": "b", "total": gb, "completed": gb * .4}, {"digest": "b", "total": gb, "completed": gb * .8}, {"status": "success"}]
+
+    class Slow(io.BytesIO):
+        def __iter__(self):
+            for x in lines:
+                yield json.dumps(x).encode()
+                seen.append(d.percent)
+    monkeypatch.setattr(nox, "start_ollama", lambda: None)
+    monkeypatch.setattr(nox.urllib.request, "urlopen", lambda *a, **k: Slow())
+    d.id, d.busy = "small", True
+    d.run("small", done.append)
+    assert done == ["small"] and d.state() is None and seen[1] < 2 and seen[2] == 40 and seen[3] == 80
+    lines[:] = [{"error": "no space"}]
+    d.id, d.busy = "small", True
+    d.run("small", done.append)
+    assert done == ["small"] and "try again" in d.state()["problem"].lower() and not d.busy
+
+
+def test_permissions_stay_until_done(monkeypatch):
+    app, ok = nox.Nox(), {"mic": False, "access": False}
+    monkeypatch.setattr(nox, "permissions", lambda: ok)
+    assert app.ui_state()["needs"] == ["mic", "access"]
+    ok.update(mic=True)
+    assert app.ui_state()["needs"] == ["access"]
+    ok.update(access=None)                                   # it can't tell: don't nag
+    assert app.ui_state()["needs"] == []
+    with pytest.raises(nox.NoxError):
+        app.ui_allow("camera")
+
+
+@pytest.mark.parametrize("said", ["take notes", "hey nox, take notes of this", "take a note of this", "note mode", "brainstorm mode", "I'm just brainstorming", "write down everything I say", "listen to everything I say", "let me think out loud"])
+def test_note_mode_starts(monkeypatch, said):
+    kinds = []
+    monkeypatch.setitem(nox.HOOKS, "dictate", kinds.append)
+    assert "take the notes" in nox.handle(said) and kinds == ["notes"]
+
+
+def test_note_mode(monkeypatch):
+    w = nox.Whisper()
+    monkeypatch.setattr(nox, "WHISPER_MODE", w)
+    monkeypatch.setattr(nox, "post", lambda *a, **k: {"message": {"content": json.dumps({"notes": ["Make a shed with 2 benches", "Buy a rocket to Mars for 900 dollars", "Paint it blue"]})}})
+    w.start("notes")
+    for said in ("so I want to make a shed, um, with 2 benches", "yeah", "and paint it blue maybe", "ok so that's one idea"):
+        assert w.hear(said) is None
+    w.asked = True
+    assert w.hear("no, not yet") is None and not w.asked and len(w.parts) == 4             # still going, and that isn't a note
+    w.asked = True
+    assert w.hear("yes") == "done"
+    monkeypatch.setattr(nox, "installed_apps", lambda: {})
+    assert w.write() == "Saved 2 notes in Nox Files" and not w.on
+    text = next(nox.FILES.glob("Notes*.txt")).read_text()
+    assert "- Make a shed with 2 benches" in text and "rocket" not in text and "Everything you said" in text        # it can't make things up
+    monkeypatch.setattr(nox, "installed_apps", lambda: {"Claude": "/Applications/Claude.app"})
+    sent = []
+    monkeypatch.setattr(nox, "ask_claude", lambda t, a: sent.append(t) or "Asked Claude")
+    w.start("notes")
+    w.hear("one good idea")
+    assert w.hear("hey nox, I'm done") == "done" and "send them to Claude?" in w.write() and not sent
+    assert nox.handle("yes, send it") == "Asked Claude" and "one good idea" in sent[0].lower()
+
+
+def test_are_you_finished(monkeypatch):
+    app, w = nox.Nox(), nox.WHISPER_MODE
+    app.state = "on"
+    w.start("notes")
+    app.pump()
+    assert not w.asked                                       # nothing said yet: don't rush them
+    w.hear("my idea is a robot")
+    w.heard = time.time() - 20
+    app.pump()
+    assert w.asked and w.on
+    w.on = False
+    for gender, word in (("boy", ", sir"), ("girl", ", ma'am"), ("private", ""), ("", "")):
+        nox.save_settings({"gender": gender})
+        assert nox.sir() == word
+
+
+def test_moon_on_the_desktop():
+    assert "on your desktop" in nox.handle("hey nox, put the moon on my desktop") and nox.load_settings()["desk"] is True
+    assert "off your desktop" in nox.handle("take the moon off my desktop") and nox.load_settings()["desk"] is False
+    moon = nox.DeskMoon(nox.Nox())
+    moon.tick()                                              # off: nothing is made
+    assert moon.panel is None

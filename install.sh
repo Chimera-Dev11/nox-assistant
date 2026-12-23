@@ -21,7 +21,7 @@ cd "$HOME/Nox"
 echo "== Installing Python packages"
 [ -x venv/bin/python ] || "$(brew --prefix python@3.12)/bin/python3.12" -m venv venv
 venv/bin/pip install -q --upgrade pip
-venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices psutil segno "nbtlib==2.0.4" "kokoro-onnx==0.6.1" cryptography
+venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices pyobjc-framework-AVFoundation psutil segno "nbtlib==2.0.4" "kokoro-onnx==0.6.1" cryptography
 
 echo "== Downloading the speech model"
 venv/bin/python -c 'from huggingface_hub import snapshot_download as d; d("mlx-community/whisper-small-mlx", local_dir="whisper")'
@@ -37,15 +37,7 @@ voice_file kokoro-v1.0.int8.onnx 6e742170d309016e5891a994e1ce1559c702a2ccd0075e6
   && voice_file voices-v1.0.bin bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d \
   || { rm -f voice/*.part; echo "The voices didn't download. Nox will use the Mac's voice. Run this again later to get them."; }
 
-echo "== Downloading the language model (2.5 GB)"
-STARTED=""
-if ! curl -s http://127.0.0.1:11434/api/version >/dev/null; then
-  ollama serve >/dev/null 2>&1 & STARTED=$!
-  trap '[ -z "$STARTED" ] || kill "$STARTED" 2>/dev/null || true' EXIT
-  for _ in $(seq 40); do curl -s http://127.0.0.1:11434/api/version >/dev/null && break; sleep 0.5; done
-fi
-ollama pull qwen3:4b-instruct
-if [ -n "$STARTED" ]; then kill "$STARTED" 2>/dev/null || true; wait "$STARTED" 2>/dev/null || true; STARTED=""; fi
+# The AI is picked in the hello screen, and Nox downloads it there with a bar that shows how far it is
 
 pkill -f "$HOME/Nox/nox.py" 2>/dev/null || true   # close an older Nox before updating
 sleep 1

@@ -114,7 +114,7 @@ def remember(self):
 nox.Nox.__init__ = remember
 nox.Engine.on = lambda self: (setattr(self, "wanted", True), self.events.put({"state": "on", "problem": ""}))
 nox.Engine._stop = lambda self, why: self.events.put({"state": "off", "problem": why})
-for name in ("Overlay", "Rain", "Bubble"):
+for name in ("Overlay", "Rain", "Bubble", "DeskMoon"):
     def wrap(cls=getattr(nox, name), name=name):
         first = cls.__init__
 
