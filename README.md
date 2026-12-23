@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/fireplace.gif" width="236" alt="The Nox fireplace: moon and fire when it's on, rain when you stop it, sun when it's off">
+<img src="docs/moon.gif" width="260" alt="The little moon waving, laughing, falling in love, spinning around, putting on sunglasses and dancing">
 
 # Nox
 
@@ -9,15 +9,27 @@
 [![Tests](https://github.com/Chimera-Dev11/nox-assistant/actions/workflows/test.yml/badge.svg)](https://github.com/Chimera-Dev11/nox-assistant/actions/workflows/test.yml)
 [![Installer](https://github.com/Chimera-Dev11/nox-assistant/actions/workflows/installer.yml/badge.svg)](https://github.com/Chimera-Dev11/nox-assistant/actions/workflows/installer.yml)
 
-[Install](#install) | [What it does](#what-it-does) | [Pictures](#pictures) | [Privacy](#privacy-and-safety) | [Version log](CHANGELOG.md)
+[Meet Nox](#meet-nox) | [Install](#install) | [What it does](#what-it-does) | [Pictures](#pictures) | [Privacy](#privacy-and-safety) | [Version log](CHANGELOG.md)
 
 </div>
 
-![The Nox dashboard with a sunset wallpaper](docs/dashboard.png)
+![The Nox home screen: the little moon, a chess puzzle, two timers and a converter](docs/dashboard.png)
 
-Nox is a voice assistant that runs on your own Mac. No account and no subscription. It opens apps while you're still talking, handles 20 steps in one breath, and what you say stays on the computer unless you ask for something online.
+Nox is a voice assistant that runs on your own Mac. No account and no subscription. It opens apps while you're still talking, handles 20 steps in one breath, and what you say stays on the computer unless you ask for something that needs the internet.
 
-> "Hey Nox, open Discord and remind me in 20 minutes to check the print."
+## Meet Nox
+
+Say "hey Nox" with every window closed, and his face drops down from the top of your screen. He listens, thinks, tells you, and goes back up. Long answers stay longer, so you can finish reading.
+
+![Nox slides down, hears "what's the capital of Japan", thinks, says Tokyo and goes back up](docs/answer.gif)
+
+Say "get surprised" or "be cool" and he does it.
+
+![Nox jumping in surprise, then riding the volume slider up](docs/tricks.gif)
+
+He lives on your home screen too. Click him, spin him, throw him or pet him. He has 30 moods, watches your cursor, and gets grumpy if you poke him too much.
+
+![All the moods of the little moon](docs/faces.png)
 
 ## Install
 
@@ -33,46 +45,79 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 
 ## What it does
 
+**Talk to it**
+
 | Say or do | What happens |
 | --- | --- |
 | "Hey Nox, open Discord and Spotify" | Opens apps, websites, files and folders |
+| Tap Command twice | He comes down and listens, no "hey Nox" needed. Tap twice again to cancel |
+| "What can I say?" | Shows over 1,000 commands that work without the AI |
 | "Close that", "open it again", "the other one" | Remembers what you just did |
-| "Hey Nox, tell Leo on Discord I'll be late" | Writes it, shows you, and sends it when you say "send it" |
-| "Hey Nox, click share in Notes" | Presses buttons in your apps |
-| "Hey Nox, make me an essay about sharks" | Asks your Claude app and catches the file in a Nox Files folder |
-| "Hey Nox, mining trip" | Runs a sequence of steps. Make your own in Sequences |
-| "Remember that my locker number is 214" | Keeps it in Knowledge. Ask "what's my locker number?" any time |
-| "My Roblox password is…" | A panel slides down so you can type it. What you said isn't kept |
-| Click a password box | Slides down: "Want your Roblox password?" Only on the real site, and it warns you about copies. Turn it on in Passwords |
-| "Copy my Roblox password" | Copies it from the locked Passwords tab, never says it, and clears it after 30 seconds |
-| "Whisper mode" | You talk, it writes, in any app. Say "done" and the words go where your cursor is. It never presses send |
-| "Save this video to my USB" | Shows the title, asks, then saves it. Only for videos you made or are allowed to keep |
-| "Abre Discord y pon música" | Spanish and English at the same time. Pick it in Settings |
-| "What do you know about me?" | What you told it and what it noticed. See it and delete it in Memory |
-| "Let's do my homework" | School mode, an extra you can add: opens Schoology, shows what's due, and helps when you're stuck. You do the work |
-| "Convert 5 feet to centimeters", "spell necessary" | Answers right away |
-| "Volume 30", "dark mode", "take a screenshot" | Controls the Mac |
-| "Hey Nox, open YouTube on Chrome" | Does it, and uses Chrome for YouTube from then on |
 | "No, I meant open YouTube on Chrome" | Fixes a mistake and learns it, so next time it's right and instant |
-| Tap an app folder | Shows the apps you picked for it. You tap the one you want |
-| Hold a widget, then "Emoji and name" | Makes it yours, with about 1,850 emojis |
-| "Hey Nox, remind me in 10 minutes to stretch" | Reminders, timers and alarms |
-| "Hey Nox, add a chess widget" | Changes your dashboard |
-| "Hey Nox, heavy mode" | Answers questions out loud |
-| "Hey Nox, lock my computer" | Covers every screen until you type a code |
-| "Hey Nox, connect my iPad" | Shows a QR code so an iPad or phone can control it |
-| "Hey Nox, mine 20 iron" | Plays Minecraft for you with the [Baritone](https://github.com/cabaletta/baritone) mod |
-| Tap Command twice | A small tab slides down and listens, no "hey Nox" needed. Tap twice again to cancel. Change the key in Settings |
-| "What can I say?" | Shows over 1,000 commands that work without the AI: websites, Mac settings, shortcuts, school facts |
-| "New tab", "zoom in", "search red filament on Amazon" | Uses the app or site for you |
+| "Abre Discord y pon música" | Spanish and English at the same time. Pick it in Settings |
+| "Heavy mode", "long answers" | Answers questions out loud, short or long |
 | Press Escape twice | Emergency stop |
-| Click the moon | Turns Nox off and frees its RAM |
+
+**Get things done**
+
+| Say or do | What happens |
+| --- | --- |
+| "Whisper mode" | You talk, it writes, in any app. Say "done" and the words go where your cursor is. It never presses send |
+| "Screenshot this and send it to Claude" | Pastes your screen in your newest Claude tab. You press send |
+| "Set a pizza timer for 10 minutes" | As many timers as you want, each with a name |
+| "Remind me in 10 minutes to stretch" | Reminders and alarms |
+| "Tell Leo on Discord I'll be late" | Writes it, shows you, and sends it when you say "send it" |
+| "Make me an essay about sharks" | Asks your Claude app and catches the file in a Nox Files folder |
+| "Mining trip" | Runs a sequence of steps. Make your own in Sequences |
+| "Put the volume up", "brightness 70" | He rides a slider, and where he is on it is the real volume or brightness |
+| "Put the screen on 144 hertz" | Changes it, or tells you the most your screen can do |
+| "New tab", "dark mode", "open wifi settings" | Controls the Mac and presses shortcuts for you |
+| "Click share in Notes" | Presses buttons in your apps |
+| "Save this video to my USB" | Shows the title, asks, then saves it. Only for videos you made or are allowed to keep |
+
+**Ask it**
+
+| Say or do | What happens |
+| --- | --- |
+| "What's the capital of Japan?" | Capitals, elements, times around the world and more, right away |
+| "Convert 5 feet to centimeters" | 16 kinds of things in the converter, even Minecraft stacks |
+| "Remember that my locker number is 214" | Keeps it. Ask "what's my locker number?" any time |
+| "What do you know about me?" | What you told it and what it noticed. See it and delete it in Memory |
+
+**Play and learn**
+
+| Say or do | What happens |
+| --- | --- |
+| Open Puzzles | 1,500 chess puzzles from 600 to 2800, with no internet. They get harder as you get better |
+| "Mine 20 iron" | Plays Minecraft for you with the [Baritone](https://github.com/cabaletta/baritone) mod |
+| "Add school mode" | An extra: shows what's due and helps when you're stuck. You do the work |
+| Say something weird | There are 18 secret commands |
+
+**Keep it safe**
+
+| Say or do | What happens |
+| --- | --- |
+| "Copy my Roblox password" | Copies it from the locked Passwords tab, never says it, and clears it after 30 seconds |
+| Click a password box | Offers your password, only on the real site, and warns you about copies. Turn it on in Passwords |
+| "Lock my computer" | Covers every screen until you type a code |
+| "Connect my iPad" | Shows a QR code so an iPad or phone can control it |
+| Click the moon by the fireplace | Turns Nox off and frees its RAM |
 
 ## Pictures
 
-### 39 widgets
+### Real chess puzzles
+
+![A chess puzzle with dots showing where the queen can go](docs/puzzles.png)
+
+### 57 widgets
 
 ![Nearly all the widgets](docs/widgets.png)
+
+### Its own icons
+
+Every icon is drawn for Nox. You can switch to emojis or the Mac's own app icons.
+
+![All of the icons](docs/icons.png)
 
 ### Press and hold for the menu
 
@@ -84,19 +129,19 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 
 ### It glows while it works
 
-![A glow around the screen while study mode runs](docs/working.png)
+![A glow around the screen while a sequence runs](docs/working.png)
 
 ### It asks before it sends anything
 
 ![Nox showing a Discord message with Send and Cancel buttons](docs/ask-first.png)
 
-### Its memory shrinks into notes
+### It gets to know you
 
-![The Memory tab with a note for yesterday, last week and last month](docs/memory.png)
+![The Memory tab with things Nox noticed and a note for yesterday](docs/memory.png)
 
-### Emergency stop makes it rain
+### The fireplace
 
-![Rain over the screen after pressing stop](docs/rain.png)
+<img src="docs/fireplace.gif" width="236" alt="The fireplace: moon and fire when it's on, rain when you stop it, sun when it's off">
 
 ### Build your own sequences
 
@@ -104,7 +149,7 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 
 ### On a phone
 
-![Nox on a phone: home, widget shop, Minecraft and the lock](docs/phone.png)
+![Nox on a phone: home, a puzzle, an answer and the widget shop](docs/phone.png)
 
 ### Wallpapers
 
@@ -163,3 +208,7 @@ Found a bug? [Open an issue](https://github.com/Chimera-Dev11/nox-assistant/issu
 ## Copyright
 
 Copyright © 2026 Chimera-Dev11. All rights reserved. See [COPYRIGHT.md](COPYRIGHT.md).
+
+## Thanks
+
+The chess puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles), which is public domain.

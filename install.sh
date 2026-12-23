@@ -10,10 +10,11 @@ eval "$("$BREW" shellenv)"
 echo "== Installing Python and Ollama"
 brew list python@3.12 >/dev/null 2>&1 || brew install python@3.12
 command -v ollama >/dev/null || brew install ollama
+command -v m1ddc >/dev/null || brew install m1ddc || echo "Skipped m1ddc. Nox can still change the brightness of Apple screens."
 
 mkdir -p "$HOME/Nox" "$HOME/Applications"
 # Macs ignore capitals in folder names, so a clone at ~/nox IS ~/Nox: nothing to copy then
-[ "$SRC" -ef "$HOME/Nox" ] || cp "$SRC/nox.py" "$SRC/ui.html" "$SRC/lock.html" "$SRC/drop.html" "$SRC/tab.html" "$SRC/words.json" "$SRC/pair.html" "$SRC/icon.png" "$HOME/Nox/"
+[ "$SRC" -ef "$HOME/Nox" ] || cp "$SRC/nox.py" "$SRC/ui.html" "$SRC/lock.html" "$SRC/drop.html" "$SRC/tab.html" "$SRC/words.json" "$SRC/moon.js" "$SRC/widgets.js" "$SRC/puzzles.txt" "$SRC/pair.html" "$SRC/icon.png" "$HOME/Nox/"
 [ "$SRC" -ef "$HOME/Nox" ] || { mkdir -p "$HOME/Nox/icons"; cp "$SRC"/icons/*.png "$HOME/Nox/icons/"; }
 cd "$HOME/Nox"
 

@@ -3,43 +3,33 @@
 <style>
 html,body{margin:0;height:100%;background:transparent;overflow:hidden}
 .tab,.tab *{box-sizing:border-box}
-.tab{--night:#1d2450;--moon:#f6e7b4;--text:#eceefb;--soft:#aab2de;--spring:cubic-bezier(.22,1.35,.36,1);width:max-content;min-width:min(300px,calc(100vw - 20px));max-width:min(520px,calc(100vw - 20px));margin:0 auto;position:relative;display:flex;align-items:center;gap:16px;padding:15px 26px 17px 20px;background:var(--night);color:var(--text);border-radius:0 0 30px 30px;box-shadow:0 12px 26px #05071859;transform:translateY(-120%);transition:transform .5s var(--spring)}
+.tab{--night:#1d2450;--moon:#f6e7b4;--text:#eceefb;--soft:#aab2de;--spring:cubic-bezier(.22,1.35,.36,1);width:max-content;min-width:min(300px,calc(100vw - 20px));max-width:min(520px,calc(100vw - 20px));margin:0 auto;position:relative;display:flex;align-items:center;gap:14px;padding:12px 28px 14px 18px;background:var(--night);color:var(--text);border-radius:0 0 30px 30px;box-shadow:0 12px 26px #05071859;transform:translateY(-120%);transition:transform .5s var(--spring)}
 .tab::before{content:"";position:absolute;inset:-40px 0 100%;height:41px;background:var(--night)}
 .tab.in{transform:none}.tab.bye{transform:translateY(-130%);transition:transform .3s cubic-bezier(.5,0,.8,.4)}
-.tab .moon{width:62px;height:62px;flex:none;position:relative;transition:transform .5s var(--spring)}.tab .moon svg{width:100%;height:100%;display:block;overflow:hidden;border-radius:50%}
-.tab .m{opacity:0}.tab .m0{opacity:1}.tab .cheeks{opacity:0;transition:opacity .3s}.tab .eyes{transform-origin:32px 30px;transition:transform .25s var(--spring);animation:blink 4.2s infinite}@keyframes blink{0%,95%,100%{scale:1 1}97.5%{scale:1 .1}}
-.tab .shade{transform:translateX(66px)}
-.tab.listen .moon{transform:rotate(-9deg) translateY(3px) scale(1.07)}.tab.listen .eyes{transform:scale(1.3)}.tab.listen .m0{opacity:0}.tab.listen .m3{opacity:1}
-.tab.work .eyes{animation:look 1.5s ease-in-out infinite;transform:scaleY(.55)}@keyframes look{0%,100%{translate:-4px 0}50%{translate:4px 0}}.tab.work .m0{opacity:0}.tab.work .m4{opacity:1}
-.tab.happy .m0,.tab.party .m0,.tab.dance .m0,.tab.spin .m0,.tab.jump .m0,.tab.love .m0{opacity:0}.tab.happy .m1,.tab.party .m1,.tab.dance .m1,.tab.spin .m1,.tab.jump .m1,.tab.love .m1{opacity:1}
-.tab.happy .cheeks,.tab.love .cheeks,.tab.party .cheeks{opacity:1}.tab.happy .moon{animation:hop .55s var(--spring)}@keyframes hop{40%{transform:translateY(-7px) scale(1.06)}}
-.tab.confused .moon{transform:rotate(13deg)}.tab.confused .m0{opacity:0}.tab.confused .m2{opacity:1}.tab.confused .eye:first-child{transform:translateY(-3px)}
-.tab.ask .moon{transform:rotate(-12deg)}.tab.ask .eyes{transform:scale(1.18)}
-.tab.spin .moon{animation:roll 1s cubic-bezier(.5,0,.2,1) 2}@keyframes roll{to{transform:rotate(360deg)}}
-.tab.dance .moon{animation:sway .42s ease-in-out 12 alternate}@keyframes sway{from{transform:rotate(-17deg) translateX(-3px)}to{transform:rotate(17deg) translateX(3px)}}
-.tab.party .moon,.tab.jump .moon{animation:jump .5s cubic-bezier(.3,0,.5,1) 8 alternate}@keyframes jump{from{transform:translateY(5px) scale(1.07,.92)}to{transform:translateY(-11px)}}
-.tab.sleep .eyes{animation:none;transform:scaleY(.12)}.tab.sleep .m0{opacity:0}.tab.sleep .m3{opacity:1}.tab.sleep .moon{animation:breathe 1.8s ease-in-out infinite alternate}@keyframes breathe{to{transform:scale(1.05) rotate(5deg)}}
-.tab.scared .eyes{transform:scale(1.55)}.tab.scared .m0{opacity:0}.tab.scared .m3{opacity:1}.tab.scared .moon{animation:shake .09s linear 14 alternate}@keyframes shake{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
-.tab.eclipse .shade{animation:pass 3.4s ease-in-out both}@keyframes pass{from{transform:translateX(66px)}45%,55%{transform:none}to{transform:translateX(-66px)}}
-.tab .fx{position:absolute;inset:0;pointer-events:none}.tab .fx b{position:absolute;left:50%;top:40%;font:700 17px ui-rounded,system-ui,sans-serif;color:var(--c,var(--moon));opacity:0;animation:fly 1.6s var(--d,0s) ease-out both}@keyframes fly{12%{opacity:1}to{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r,0deg))}}
+.tab .moon{width:104px;height:96px;flex:none;margin:-4px -8px -6px -10px}
+.tab.pose .moon{width:186px;height:167px;margin:-2px -14px -8px -14px}.tab.pose p{font-size:24px}
+.tab .track{display:none}.tab.slide{--long:min(480px,calc(100vw - 20px));width:var(--long);max-width:none;display:block;height:140px;padding:0}.tab.slide .moon{position:absolute;left:18px;top:2px;margin:0;z-index:1;transform:translateX(calc((var(--long) - 140px)*var(--at,0)));transition:transform .09s linear}.tab.slide .track{display:block;position:absolute;left:70px;right:70px;top:92px;height:14px;border-radius:7px;background:#3c4585}.tab.slide .track b{display:block;height:100%;border-radius:7px;background:var(--moon);width:calc(100%*var(--at,0));transition:width .09s linear}.tab.slide .bars,.tab.slide small{display:none}.tab.slide p{position:absolute;left:0;right:0;top:110px;text-align:center;font-size:16px;font-variant-numeric:tabular-nums}
 .tab .bars{display:flex;align-items:center;gap:5px;height:36px;width:0;overflow:hidden;flex:none;margin-left:-16px;opacity:0;transition:width .35s var(--spring),margin .35s var(--spring),opacity .2s}
 .tab.listen .bars{width:50px;margin-left:0;opacity:1}
 .tab .bars i{width:6px;height:36px;border-radius:3px;background:var(--moon);transform:scaleY(.17);transition:transform .14s ease-out;flex:none}
-.tab p{margin:0;font:600 18px/1.35 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tab p{margin:0;font:600 18px/1.35 ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.tab.long{align-items:flex-start;max-width:min(600px,calc(100vw - 20px))}.tab.long p{display:block;font-size:16.5px;line-height:1.45;font-weight:500;max-height:290px;padding:8px 0;scrollbar-width:none}.tab.long .moon{position:sticky;top:0}
 .tab small{margin-left:auto;color:var(--moon);font:600 13px ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif}.tab small:empty{display:none}
 .tab p.quiet{color:var(--soft)}
 @media(prefers-reduced-motion:reduce){.tab,.tab *{transition-duration:.01s!important;animation:none!important}}
 </style></head><body><div id="root"></div>
 <script>
 "use strict";
-// The tab that slides down while Nox listens. Nox calls tab({mode, text, level}).
+/*MOON*/
+// The little moon that comes down when you say "hey Nox", just his face. Nox calls tab({mode, text, level, mood}).
 function makeTab(root){const box=document.createElement("div");box.className="tab";box.setAttribute("role","status");
- box.innerHTML='<div class="moon"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="disc" cx="32" cy="32" r="29" fill="#f6e7b4"/><g fill="#dcc987"><circle cx="15" cy="17" r="4.5"/><circle cx="46" cy="12" r="3"/><circle cx="51" cy="44" r="5"/><circle cx="17" cy="50" r="3"/></g><g class="face" fill="none" stroke="#2a2410" stroke-width="3.4" stroke-linecap="round"><g class="eyes"><ellipse class="eye" cx="22" cy="30" rx="2.6" ry="3.6" fill="#2a2410" stroke="none"/><ellipse class="eye" cx="42" cy="30" rx="2.6" ry="3.6" fill="#2a2410" stroke="none"/></g><g class="cheeks" fill="#f0a08c" stroke="none"><circle cx="15.5" cy="38" r="3.6"/><circle cx="48.5" cy="38" r="3.6"/></g><path class="m m0" d="M25 40q7 5 14 0"/><path class="m m1" d="M23 38q9 12 18 0z" fill="#2a2410"/><path class="m m2" d="M24 42q4-4 8 0t8 0"/><ellipse class="m m3" cx="32" cy="42" rx="3.6" ry="4.6"/><path class="m m4" d="M28 42h8"/></g><circle class="shade" cx="32" cy="32" r="29.6" fill="#1d2450"/></svg><div class="fx"></div></div><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p></p><small></small>';
+ box.innerHTML='<canvas class="moon"></canvas><div class="track" aria-hidden="true"><b></b></div><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p></p><small></small>';
  root.append(box);const bars=[...box.querySelectorAll("i")],p=box.querySelector("p"),tag=box.querySelector("small"),shape=[.55,.85,1,.75,.5];
- const fx=box.querySelector(".fx"),FX={sleep:["z","Z","z"],love:["♥","♥","♥","♥"],party:["■","●","▲","■","●","▲","■","●","▲","■"],dance:["♪","♫","♪","♫"]},INK=["#f6e7b4","#ff8d7d","#93dcbc","#9ecbf7","#c9b5f5"];let felt="";
- const feel=m=>{if(m===felt)return;felt=m;fx.replaceChildren(...(FX[m]||[]).map((t,i)=>{const b=document.createElement("b");b.textContent=t;const wide=m==="party";for(const[k,v]of Object.entries({"--x":(wide?Math.random()*150-55:14+i*9)+"px","--y":(wide?Math.random()*80-30:-26-i*7)+"px","--d":i*(wide?.05:.4)+"s","--r":wide?Math.random()*400+"deg":"0deg","--c":m==="love"?"#ff8d7d":wide?INK[i%5]:""}))b.style.setProperty(k,v);return b}))};
- return({mode,text,level,lang,mood})=>{tag.textContent=lang||"";const face=mode==="bye"?felt:mood||"";feel(face);const cls="tab "+(mode==="bye"?"bye":"in "+(face||mode))+(mode==="listen"&&face!=="listen"&&face?" listen":"");if(box.className!==cls)box.className=cls;
-  if(mode!=="bye"){p.textContent=text||"Listening…";p.className=/^Listening/.test(p.textContent)?"quiet":""}
+ const FACE={happy:"happy",confused:"confused",ask:"asking",spin:"spin",dance:"dancing",party:"jumping",love:"love",sleep:"asleep",scared:"scared",eclipse:"eclipse",jump:"jumping",work:"thinking"};
+ const moon=makeMoon(box.querySelector("canvas"),{face:true,play:false,glow:false,wide:270,tall:250,drop:0});let felt="",at="";
+ let scroll=0;return({mode,text,level,lang,mood,hold,slide})=>{tag.textContent=lang||"";const big=(text||"").length>120,cls="tab "+(mode==="bye"?"bye":"in "+mode)+(slide?" slide":(mood||"").startsWith("pose:")||/^(spin|dance|party|jump|love|eclipse)$/.test(mood||"")||mode==="bye"&&box.classList.contains("pose")?" pose":big&&mode!=="listen"?" long":"");
+  if(mode!==at){at=mode;if(mode!=="bye")moon.rest(mode==="listen"?"listening":mode==="work"?"thinking":"idle")}if(mood&&mood!==felt){const n=mood.replace("pose:","");moon.mood(mood.startsWith("pose:")?n:FACE[n]||"happy",6)}felt=mood||"";moon.whole(/ (pose|slide)$/.test(cls)&&!slide);if(slide){box.style.setProperty("--at",slide[1]/100);const f=slide[1]>=85?"amazed":slide[1]<=4?"asleep":"happy";if(moon.now!==f)moon.mood(f,3);text=slide[0]+" "+slide[1]}moon.level(mode==="listen"?Math.min(1,Math.sqrt((level||0)/.12)):0);
+  if(box.className!==cls)box.className=cls;
+  if(mode!=="bye"){p.textContent=text||"Listening…";p.className=/^Listening/.test(p.textContent)?"quiet":"";if(big&&mode==="say"&&scroll!==text){scroll=text;const extra=p.scrollHeight-p.clientHeight;p.scrollTop=0;if(extra>4){const all=Math.max(4,(hold||8)-5)*1000,from=performance.now()+2500,go=n=>{if(scroll!==text||!p.isConnected)return;p.scrollTop=extra*Math.max(0,Math.min(1,(n-from)/all));if(n<from+all)requestAnimationFrame(go)};requestAnimationFrame(go)}}if(mode!=="say")scroll=0}
   const loud=Math.min(1,Math.sqrt((level||0)/.12));bars.forEach((b,i)=>b.style.transform="scaleY("+Math.max(.17,loud*shape[i]*(.75+Math.random()*.5)).toFixed(2)+")")}}
 window.tab=null;requestAnimationFrame(()=>{const draw=makeTab(document.getElementById("root"));requestAnimationFrame(()=>window.tab=draw)});
 </script></body></html>

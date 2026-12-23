@@ -1,0 +1,1500 @@
+600|1k2b3/pp5p/3Qp1r1/3p4/q2P4/8/2R4P/7K b - -|b8a8 d6d8|Mate in 1|0prrr
+600|1r4k1/5ppp/5n2/8/5P2/4P1P1/1Q5P/3R2K1 b - -|b8b2 d1d8 f6e8 d8e8|Mate in 2|0KJaY
+600|1r4k1/p4pp1/1p3b1p/3Q1B2/5p2/2q4P/P4PP1/3R2K1 b - -|b8d8 d5d8 f6d8 d1d8|Mate in 2|02dPT
+600|2B2k2/pp4bp/6p1/8/5B2/P1n4P/5PP1/6K1 w - -|c8b7 c3e2 g1f1 e2f4|Fork|12neu
+600|2b3k1/7p/n1N1p1p1/pp3p2/3P1P2/6N1/PP4PP/6K1 b - -|a5a4 c6e7 g8f8 e7c8|Fork|0gq6D
+600|2k2r2/pppn2p1/3b4/6n1/3P2q1/2P5/PP2R3/RN1KQ3 b - -|g5f3 e2e8 f8e8 e1e8|Mate in 2|04gq1
+600|2r1k2r/Q4pp1/8/4p3/4b1p1/8/PP1R1PPP/K1q4R w k -|h1c1 c8c1|Mate in 1|0ukfc
+600|2r2rk1/5Rpp/p3p3/2pq4/5Q2/4P1P1/P6P/5RK1 b - -|f8f7 f4f7 g8h8 f7f8 c8f8 f1f8|Mate in 3|0mjd3
+600|3Q2kb/p2q3p/2b1p1pB/8/2B5/1P5P/P4PP1/6K1 b - -|d7d8 c4e6|Mate in 1|0nq6O
+600|3r3k/1p4pp/p2R1p2/8/1pr5/8/PPP2PPP/3R2K1 b - -|d8c8 d6d8 c8d8 d1d8|Mate in 2|0jkqi
+600|3rkr2/pp2b3/6p1/4qn2/8/7Q/PPP2PPP/4R1K1 w - -|e1e5 d8d1 e5e1 d1e1|Mate in 2|07qWo
+600|4r1k1/p1p2ppp/2p2P2/5q2/8/8/PP4PP/5Q1K w - -|f1f5 e8e1 f5f1 e1f1|Mate in 2|0MFrU
+600|4r2k/6p1/q6p/3p4/8/6N1/6PP/R6K w - -|a1a6 e8e1 g3f1 e1f1|Mate in 2|14AA7
+600|4r3/ppBk2pp/2pPr1b1/3p1p2/8/2Q5/Pq3PPP/R5K1 w - -|c3b2 e6e1 a1e1 e8e1|Mate in 2|0z20N
+600|4rk2/ppp2p2/3p3p/8/6P1/2NB4/PPP3P1/1K2q2R w - -|h1e1 e8e1 c3d1 e1d1|Mate in 2|0veGw
+600|5r1k/p7/3N4/7p/1p1q4/8/PPP5/1K1R4 w - -|d1d4 f8f1 d4d1 f1d1|Mate in 2|0UvIm
+600|6k1/5ppp/8/4rP2/1r4P1/2RK3P/8/7B b - -|b4b5 c3c8 e5e8 c8e8|Mate in 2|00dpQ
+600|8/3n3p/5N2/4p3/1p2P3/8/k1K2PPP/8 w - -|f6d7 b4b3 c2d2 b3b2|Endgame|0XlFc
+600|8/8/4b3/p4B2/P3P3/4k1Kp/8/8 b - -|e3d4 f5e6|Free piece|0nvrm
+600|r2q1k1r/p3nppp/1p1Q4/8/8/2N5/PP1B1PPP/4R1K1 w - -|d6e7 d8e7 e1e7 f8e7|Find the best move|0Y2Co
+602|6k1/1p6/p4r1p/3N2p1/1P6/2P3KP/P4PP1/8 b - -|f6f5 d5e7 g8f7 e7f5|Fork|0DBIv
+603|2b2r1k/5Bpp/3R4/p3p3/4P3/5P1P/6PK/8 b - -|f8f7 d6d8 f7f8 d8f8|Mate in 2|0ON2L
+608|6k1/5p1p/p5pB/1b1R1P2/2p5/3p4/1P2r1PP/5K2 b - -|e2b2 d5d8 b5e8 d8e8|Mate in 2|0Ps18
+608|r1b4k/ppp4p/3p4/3PPrqQ/P2p1P2/8/6PP/5R1K w - -|f4g5 f5f1|Mate in 1|0hrQB
+610|8/3q2rk/6p1/1p4Np/p7/2P3QP/PP4PK/8 b - -|h7g8 g3b8 d7c8 b8c8|Mate in 2|0RRht
+613|3r2k1/ppb3pp/2p2p2/2P5/3P4/1N2r3/PP4PP/3RR1K1 b - -|c7h2 g1h2 e3e1 d1e1|Free piece|0nXca
+614|5rk1/p5pp/1bp5/8/2b2P2/P5qP/1P3RP1/2R1Q1K1 b - -|f8f4 e1e8 f4f8 e8f8|Mate in 2|0YRV4
+624|4rk2/7p/4r1p1/P5b1/8/2P5/1P1Q1PPP/3R2K1 w - -|d2d5 e6e1 d1e1 e8e1|Mate in 2|0x0kt
+625|2r4k/pp5p/8/5n2/P6r/2NR4/1PK5/3R4 b - -|h4a4 d3d8 c8d8 d1d8|Endgame|07qNu
+626|k2r4/pb4p1/1p6/2b1QP2/2B5/q7/3R4/1R3K2 b - -|d8d2 e5e8 d2d8 e8d8 b7c8 d8c8|Mate in 3|0tqyB
+627|3r1bnr/ppk2ppp/8/4P3/2N5/P2R1N2/1Pn2PPP/1RB3K1 w - -|d3c3 d8d1 f3e1 d1e1|Mate in 2|06OHk
+629|2k1r3/ppp3p1/7p/3n4/3N4/3P4/PP4PP/5R1K w - -|f1f7 e8e1 f7f1 e1f1|Mate in 2|0VrrE
+630|6k1/2R3b1/5Bp1/3p4/7p/1P3Q2/rP3PPP/6K1 w - -|f6g7 a2a1 c7c1 a1c1 f3d1 c1d1|Mate in 3|12RCQ
+630|r5k1/5pp1/5n1p/8/8/3Rp3/5bPP/1B5K b - -|a8a1 d3d8 f6e8 d8e8|Mate in 2|0DYOM
+632|4rr1k/p5pp/2R5/8/2Q5/8/6PP/6qK w - -|h1g1 e8e1 c4f1 e1f1|Mate in 2|0QWd3
+635|3r4/8/7p/p1b5/1pB2PP1/k6P/P7/4NK2 b - -|d8d4 e1c2 a3b2 c2d4|Fork|0D2v3
+640|8/6pk/R5bp/1p6/8/1P1r4/P4PPP/4R1K1 w - -|e1e6 d3d1 e6e1 d1e1|Mate in 2|0FKOB
+642|4rr1k/p1ppq1bp/bnp5/4Ppp1/6Q1/1BN3B1/PPP2PPP/3RR1K1 w - f6|e5f6 e7e1 d1e1 e8e1|Mate in 2|0cDWl
+643|1r3rk1/1bp3pp/p4qp1/1pb4Q/3R4/2P3P1/PP1N1P1P/R5K1 w - -|h5c5 f6f2|Mate in 1|0xq6R
+643|3r3k/p5p1/R3B2p/8/1B1Npb2/7P/P4PP1/6K1 w - -|d4e2 d8d1 b4e1 d1e1|Mate in 2|03cgK
+643|3rq2k/5rp1/p2pp2p/1pp5/4P1Q1/4B2P/PPP3P1/R4RK1 w - -|g4h5 f7f1 a1f1 e8h5|Discovered attack|0bjDe
+643|6k1/1p3pp1/1q4b1/p3r1N1/6Q1/P2p3P/1P6/2n4K b - -|b6b2 g4c8 e5e8 c8e8|Mate in 2|0vTXD
+644|r2q1k1r/p3p2p/Q5p1/1B3p2/2P1b3/8/PP3bPP/R1B1R2K w - -|e1e4 d8d1 e4e1 d1e1|Mate in 2|0weGg
+645|rn4k1/1b4p1/p2p1R2/4p2Q/1p2q3/8/PPP3PP/R1B4K w - -|f6f2 e4e1 f2f1 e1f1|Mate in 2|0PZLJ
+648|2k3r1/pp6/3P4/8/r7/1N6/1P3PpP/3R2K1 b - -|c8d7 b3c5 d7c6 c5a4|Fork|0AbdF
+649|4rk2/7r/R6p/2ppn3/8/2P2P2/P1P3PP/4R1K1 w - -|f3f4 e5f3 g2f3 e8e1|Discovered attack|0qMGG
+649|r3r1k1/ppp1qpp1/7B/4n3/4p3/2P3QP/bP2NPP1/2KR3R b - -|e7e6 g3g7|Mate in 1|0nB28
+654|5k2/ppr2pp1/2pN3p/8/PnP5/1P2R1PP/5PK1/8 b - -|b7b6 e3e8|Mate in 1|0VYNz
+654|7b/1p6/8/4p1p1/1k2P1P1/2p1N3/P1K3P1/8 b - -|h8f6 e3d5 b4c4 d5f6|Fork|0ni5G
+655|2k5/1pp2p1p/p6b/4Q3/1P2P3/P5P1/4qPKP/8 b - -|h6e3 e5e8|Mate in 1|0c8V3
+655|3kr1r1/ppp2p1p/4qn1Q/3n4/3P4/BP6/2P1BPPP/R3R1K1 w - -|e2f3 e6e1 a1e1 e8e1|Mate in 2|05YPW
+655|8/1R5Q/2p1pk2/2P2p2/3P1b2/7P/q5PK/8 w - -|h2h1 a2a1 b7b1 a1b1|Mate in 2|0LrkC
+657|4R3/kp6/p6r/8/1P5p/3n3P/P5P1/4R2K w - -|e1d1 d3f2 h1h2 f2d1|Fork|0ibAq
+659|2r3k1/2q2pp1/p3p2p/1p1pP2P/2rb1PP1/2P4R/PP1Q4/1KR5 w - -|c3d4 c4c1 d2c1 c7c1|Mate in 2|0B6Kr
+664|8/7p/6p1/6P1/1Ppk1K1P/P7/P7/8 w - -|b4b5 c4c3 b5b6 c3c2 b6b7 c2c1q|Promotion|13Rq4
+665|3r3r/4b1kp/pp4p1/3R4/1P6/P3pP1b/2P1B1NP/3R2K1 b - -|d8d7 d5d7 h3d7 d1d7|Pin|0xPF7
+665|8/8/8/8/P2R4/5kp1/4r3/6K1 w - -|a4a5 e2e1|Mate in 1|0ReXO
+671|4r3/1p2r1k1/p2p4/4bpp1/3B2n1/1BP3P1/PP2R2P/4R1K1 w - -|h2h3 e5d4 c3d4 e7e2 e1e2 e8e2|Discovered attack|037Zo
+677|5R2/6pp/3kp3/8/8/p2N2PK/4q2P/8 b - -|e2d3 f8d8 d6c5 d8d3|Skewer|0vCCs
+679|2N3k1/3p3p/p1p1p1pP/4P1q1/8/b1PQ4/P1K3P1/1r3B1R w - -|c2b1 g5c1|Mate in 1|06D7Z
+679|8/8/8/p7/2p5/2P5/1k1KN3/8 w - -|e2g3 a5a4 g3e4 a4a3|Quiet move|0kPJE
+680|7k/p2b2p1/1p4Np/2p5/8/4K1P1/Pb6/4R3 b - -|h8h7 g6f8 h7g8 f8d7|Fork|0U7QE
+682|1r3r1k/2p3pp/p1p2n2/2Pp4/PP1PpPP1/4P3/5R1K/1R3N2 w - -|g4g5 f6g4 h2g3 g4f2|Fork|0F8Y6
+683|1k1q4/ppp5/4b2P/4p3/4P3/7P/6B1/5R1K b - -|d8d7 f1f8 d7c8 f8c8 b8c8 h6h7|Endgame|0bOYd
+686|4k3/1p2p3/4N3/p4P2/3p4/3p4/P2Rr2P/2r2KR1 w - -|d2d1 c1d1|Mate in 1|0jYK2
+686|r1bq4/p2n2k1/1ppNprpp/8/3P4/P3P3/1PB2QPP/R4RK1 w - -|f2h4 f6f1 a1f1 d8h4|Discovered attack|0FyKe
+688|8/6k1/8/8/5P2/2q5/1R4BP/1R2r2K w - -|b1e1 c3e1 g2f1 e1f1|Mate in 2|0Ismj
+689|1r4k1/5ppp/8/2Np4/pp1P2n1/5qP1/4QP2/4R1K1 b - -|f3f5 e2e8 b8e8 e1e8|Mate in 2|0g6mo
+697|8/8/p1k3pp/5n2/1p1p4/1P3P2/P6P/3R3K w - -|h1g2 f5e3 g2f2 e3d1|Fork|10yjb
+700|r2qkbnr/pp1b1ppp/1n2p3/1BpPP3/8/5N2/PP3PPP/RNBQK2R w KQkq -|d5e6 d7b5 e6f7 e8f7|Free piece|0iLV5
+707|r1b1r1k1/p3qppp/1p6/2n5/8/8/PPQ1BPPP/R1BR2K1 w - -|e2f3 e7e1 d1e1 e8e1|Mate in 2|0PFge
+709|1k2r3/8/1p2n3/1Pp5/2P5/4pQ2/2N1K3/8 w - -|c2e3 e6d4 e2f2 d4f3|Fork|0JlxE
+709|1k6/ppp4B/2np2p1/4p2b/1P2P3/1QP4P/PN4PK/4q3 b - -|e1e4 b3g8 c6d8 g8d8|Mate in 2|0Cri9
+709|5rk1/pp3p1p/1np3n1/4P1Q1/2p1r3/P2q1B2/1P2R1PP/5R1K w - -|e2e4 d3f1|Mate in 1|0R3Ok
+711|8/r7/8/8/4p1R1/3k2P1/8/3K4 w - -|g4g8 a7a1|Mate in 1|0etbF
+711|r2k3N/pbp1R1pp/1p6/3q2N1/3p1Q2/8/PPP2PPP/R5K1 w - -|a1e1 d5g2|Mate in 1|1153e
+715|8/8/2N5/6r1/8/k2p4/p7/K4R2 w - -|f1f3 g5g1 f3f1 g1f1|Mate in 2|0oiKA
+716|8/8/8/3k1K2/8/5p2/5P2/8 b - -|d5d4 f5f4 d4d5 f4f3|Endgame|0yOil
+716|rnbqkbnr/pppp1ppp/8/8/5p2/6P1/PPPPP2P/RNBQKBNR w KQkq -|g3f4 d8h4|Mate in 1|0jLz9
+717|3r2k1/2qnb3/p3pr1p/4ppp1/Pp6/3R1N1N/1PPQ1PPP/3R2K1 b - -|d7c5 d3d8 c7d8 d2d8 e7d8 d1d8|Find the best move|0hBLi
+717|8/5p1p/2p5/1p1kB3/5PP1/4K2P/1P6/4n3 w - -|e3d2 e1f3 d2e3 f3e5|Endgame|0X0Tg
+718|4n3/4k3/1p3p1p/1P4p1/2BPK1P1/8/6P1/8 w - -|e4f5 e8d6 f5g6 d6c4|Fork|0igTI
+721|2k4r/1q3pp1/pp2p3/2p4p/P3N3/1P1P1P2/2P4K/5RR1 b - -|g7g6 e4d6 c8c7 d6b7|Fork|0dSma
+722|6k1/5pp1/r2p1np1/6N1/1p1P4/RR5P/2P3PK/8 b - -|b4a3 b3b8 f6e8 b8e8|Mate in 2|12u4h
+723|8/8/8/7B/6p1/5Nkp/4K3/8 w - -|f3e5 h3h2 e2e3 h2h1q|Promotion|0hdmX
+724|5r1k/Q5p1/2p3p1/1B6/6b1/4P3/PPPR2PP/2K5 w - -|b5c6 f8f1 d2d1 f1d1|Mate in 2|0cC7K
+727|5r2/p7/8/1p2k3/5N2/4K1P1/P7/8 b - -|a7a5 f4g6 e5d6 g6f8|Fork|0j9vx
+728|8/5k2/4pb2/5P2/2Br2K1/1P2R3/8/8 w - -|g4h5 d4h4|Mate in 1|09t9E
+732|5k2/4n1p1/p1p4p/2P5/R3P3/8/1r3P1P/4K1R1 w - -|a4a6 b2b1 e1e2 b1g1|Skewer|0hKEa
+732|8/5pk1/8/8/3N4/4K2R/7P/r7 w - -|d4e2 a1a3 e3f2 a3h3|Skewer|13R8g
+733|2kr3r/ppp3p1/2n5/4pp2/7P/2NP3R/PP1KQ3/8 w - -|d2c2 c6d4 c2d1 d4e2|Fork|0yg5v
+733|r2r4/5k1p/p1Q5/4q3/1PP2n2/P7/5PPP/4R1K1 w - -|e1e5 d8d1 e5e1 d1e1|Mate in 2|05Fdt
+735|8/5p2/5k1p/4pp2/8/4RK2/8/8 w - -|e3d3 e5e4 f3e2 e4d3|Fork|0udE3
+735|8/8/4pk1p/6p1/4b1P1/R3p1KP/2r5/R7 w - -|a3e3 c2g2|Mate in 1|0i0xi
+735|8/p7/1b3p2/1p3Bp1/1r3kP1/8/4R1K1/8 b - -|b6d4 e2e4|Mate in 1|0V2dm
+735|k2r2nr/1p5p/RP2q1p1/3p4/5B2/2b2P2/2P2QPP/1R4K1 b - -|b7a6 b6b7|Mate in 1|0jXv4
+738|4k3/5n2/R7/6p1/2K5/8/P7/8 w - -|a6g6 f7e5 c4d5 e5g6|Fork|09Naa
+739|2rr4/6pp/4p1k1/3nBp2/2pP4/4P3/4KPPP/1Q5R w - -|g2g4 d5c3 e2f3 c3b1|Fork|0Oj8r
+739|8/8/p3bp2/1p3B1k/3p1K1P/1P6/P1P5/8 b - -|e6f5 f4f5 h5h4 f5f6|Endgame|04V7o
+740|5rk1/p5pp/2p1p1q1/1nPpPr2/2bP4/2P1RNB1/P2Q2PP/R5K1 w - -|f3h4 f5f1 a1f1 f8f1|Mate in 2|0k8Dh
+740|8/5pp1/1r5p/2pk4/P3P3/1PK2PP1/3N4/8 b - -|d5e5 d2c4 e5e6 c4b6|Fork|0Ui5v
+743|8/R3kppp/4p3/Prn5/8/7P/5PP1/6K1 b - -|b5b7 a7b7 c5b7 a5a6 b7c5 a6a7 c5d7 a7a8q|Promotion|0QdeU
+746|8/p3N3/4p1p1/2P2p2/3p3P/4k3/P7/6K1 w - -|c5c6 d4d3 g1g2 d3d2 c6c7 d2d1q|Promotion|0gJND
+749|3rr3/1pk2ppp/pp1pB3/6b1/3N4/P2P3P/1PP3P1/1K1RR3 b - -|f7e6 d4e6 e8e6 e1e6|Fork|0cfBV
+749|4b1R1/1p2r3/p2pP2k/7p/3N3P/4n1P1/P7/6K1 b - -|e3g4 d4f5 h6h7 f5e7|Fork|10fpg
+752|2b5/p5p1/1p1kp3/3pN1r1/3P4/2P3P1/PP1KB1R1/5r2 b - -|f1a1 e5f7 d6e7 f7g5|Fork|0xbof
+752|2r5/4R3/6k1/1p3Qp1/1P4P1/5NKP/6P1/6qr b - -|g6h6 f5g5|Mate in 1|050ge
+753|8/5kp1/5p1p/2N1p3/1pr5/6KP/6P1/4R3 w - -|c5b3 c4c3 g3f2 c3b3|Fork|0M0ee
+753|r5k1/3q1ppp/8/1p1pR3/1PpP4/2P3PP/5rBK/4Q3 b - -|a8a2 e5e8 d7e8 e1e8|Mate in 2|0znqC
+754|3rr2k/5ppp/p4Q2/1p1P3b/3BP3/1B3P2/P3K3/6R1 b - -|g7f6 d4f6|Mate in 1|02gEE
+755|2k4r/pp3pp1/2p1pn1p/q6P/3r1NP1/1R2QP2/PPP5/1K2R3 w - -|e3d4 a5e1 d4d1 e1d1|Mate in 2|123WF
+755|2k5/2P5/8/1N1pp2p/6pP/4K1P1/8/8 w - -|b5c3 d5d4 e3d2 d4c3|Fork|0BOHK
+755|r3qrk1/pp4pp/2p1p3/3nN3/3Pn3/P5QP/1P1B1PP1/R4RK1 w - -|g3e3 d5e3|Find the best move|0kwqv
+759|5rk1/pp3Qpp/8/2P5/3R4/7P/5RPK/q7 b - -|f8f7 d4d8 f7f8 f2f8|Mate in 2|01zxo
+761|7k/1R5p/3p4/3P1N1n/8/6PP/r4PBK/4r3 b - -|a2f2 b7b8 e1e8 b8e8|Mate in 2|0B2tB
+762|4rk2/1p3pp1/p4n1p/8/2pN2P1/2P2K1P/PP3P2/3R4 b - -|e8d8 d4e6 f7e6 d1d8|Discovered attack|0wm4M
+764|5k2/5p1p/p3bBp1/4P3/2r4P/8/2R2PP1/6K1 w - -|c2a2 c4c1 g1h2 e6a2|Discovered attack|059Mb
+764|6k1/pp3ppp/8/3rpN1P/1P6/P3KP2/6r1/7R b - -|h7h6 f5e7 g8f8 e7d5|Fork|0UtOY
+764|8/8/8/1r2Pk2/8/1p1K4/8/6R1 b - -|f5e5 g1g5 e5d6 g5b5|Skewer|0MA2h
+765|8/6R1/2k3p1/pP1p3p/2pP4/7P/3K2P1/1b6 b - -|c6b5 g7b7 b5c6 b7b1|Skewer|0mKwI
+774|2r4k/2PR2bp/p5p1/1p3p2/1P6/P7/4K1PP/8 b - -|g7e5 d7d8 h8g7 d8c8|Endgame|0yK4e
+774|8/ppk3p1/4p3/3p1n1p/1P1P4/6P1/P5P1/R4K2 w - -|a1d1 f5e3 f1e1 e3d1|Fork|11zlq
+777|1r4rk/1b2ppbp/p1p5/3p4/2PPPP1R/P6Q/3N1BPK/3q4 b - -|h7h6 h4h6 g7h6 h3h6|Mate in 2|0Z4fy
+777|k7/1p6/PK4p1/6P1/6P1/8/8/8 b - -|b7a6 b6a6 a8b8 a6b6 b8c8 b6c6 c8d8 c6d6|Defend|09iFa
+781|1k2r2r/1Pp2pb1/1n1p3p/3Pq1p1/1Q1NP3/2P2P2/P4R1P/R3K3 b Q -|g7f6 d4c6 b8b7 c6e5|Fork|01FCo
+781|2r3k1/R5n1/3r2p1/1P3p2/1p1P4/8/1P3PPP/4R1K1 w - -|e1e7 c8c1 e7e1 c1e1|Mate in 2|02fqW
+783|8/6pp/p1b5/1p3N2/1Pk1pP2/P3K1P1/7P/8 b - -|c4b3 f5d4 b3a3 d4c6|Fork|0KRad
+785|1k2r3/2p1r1p1/p2b3p/1p2n1p1/1P6/1BP1B2P/P4PP1/3RR1K1 w - -|e3d4 e5f3 g2f3 e7e1 d1e1 e8e1|Discovered attack|0E7WM
+785|8/4N3/3r1pk1/p3n2p/7P/P1R3K1/6P1/8 b - -|g6h6 e7f5 h6h7 f5d6|Fork|08bY9
+788|2R1R3/pp3ppk/8/6r1/8/5P1P/P2n1P2/6K1 w - -|g1h2 d2f3 h2h1 g5g1|Mate in 2|0aiJs
+788|q1rr2k1/1b2bpp1/p2ppn1p/8/2P1P3/P2B1N2/1B2QPPP/3RR1K1 b - -|f6e4 d3e4 b7e4 e2e4 a8e4 e1e4|Find the best move|02y4j
+791|2r3k1/2B2ppp/p5b1/3B4/N1P3P1/1P5P/P4P2/2n3K1 w - -|c7f4 c1e2 g1h2 e2f4|Fork|0GRGP
+791|4b1R1/8/3k2p1/5p2/4p3/4P2P/5KP1/3r4 b - -|e8f7 g8d8 d6e5 d8d1|Skewer|0yykC
+793|8/p4ppk/1p6/3R2P1/1P2n3/3R4/P3Nq2/3K4 b - -|e4g5 d5g5 f2f1 d1d2|Free piece|0DdGz
+794|8/p6p/k1b1p1p1/2B1P3/2KP4/4NP2/3b2PP/8 w - -|e3f1 c6b5 c4b3 b5f1|Skewer|0LOLi
+796|5r1k/p3R2p/p1p2Q2/5P2/4P3/8/P1P4q/1K4R1 b - -|f8f6 e7e8 f6f8 e8f8|Mate in 2|0WC6h
+798|6k1/6p1/7p/p4R2/r4b2/1pP4P/1P3PP1/3R2K1 w - -|d1d4 a4a1 d4d1 a1d1|Mate in 2|0nhra
+798|6k1/ppp3pp/2nqB1b1/8/3P1N2/2P5/PP3K2/3R4 b - -|g8h8 f4g6 h7g6 d1h1 d6h2 h1h2|Mate in 3|0ksYW
+800|r1bqrnk1/pp3p1p/2p2pp1/8/3PN3/2PB4/PP3PPP/R2QR1K1 b - -|f6f5 e4f6 d8f6 e1e8|Discovered attack|0zzs0
+800|r5k1/pp2qrpp/3p4/3Q2N1/8/8/Pn3bPP/RN3RK1 w - -|f1f2 e7e1 f2f1 e1f1|Mate in 2|0Rd51
+805|3qr1k1/1r1b1ppp/p7/2pP4/4RB2/1P1Q1N2/P1N2PPP/2b3K1 b - -|d7f5 e4e8 d8e8 d3f5|Discovered attack|08K4n
+805|8/6k1/1n2pr2/1R4Kp/p6P/P7/1P2R3/8 w - -|b5b6 f6f5|Mate in 1|02xnk
+807|8/4k2r/p2p4/2pPb3/P1P1Kp1P/1R6/r7/4B2R b - -|a2a4 b3b7 e7f6 b7h7|Skewer|0ksjr
+808|r5r1/n3Bk2/2ppNp2/p3pP1p/Pp2P3/1P1P4/1P1QK3/8 w - -|e7d6 g8g2 e2d1 g2d2|Skewer|0F9Ir
+810|6k1/4bppp/4pB2/p2p4/Pp1P4/1B4QP/1q3PPK/8 b - -|e7f6 g3b8 f6d8 b8d8|Mate in 2|0YJfn
+811|6k1/ppRr2pp/1B6/1p1p1bN1/8/8/PP3PPP/6K1 b - -|a7b6 c7c8 d7d8 c8d8|Mate in 2|0b5AS
+811|7r/6k1/2pp1rpn/p3p1N1/2P1P2R/1P3P2/P7/2K4R b - -|f6f8 g5e6 g7f6 e6f8|Fork|0rrKp
+811|8/N2k3p/1p6/5R2/2p2P2/6P1/r6P/6K1 b - -|a2a7 f5f7 d7c6 f7a7|Skewer|0jJTM
+818|3r4/4k3/1B4pp/8/1P6/2P1KP2/7P/8 b - -|d8d6 b6c5 e7d7 c5d6|Pin|0aGr2
+818|4r3/p2kr1p1/1pp2p1p/3p1P2/3PnNP1/1PP4P/P2K4/3RR3 w - -|d2d3 e4f2 d3d2 f2d1|Fork|0WrTi
+820|5rk1/1p5p/p5p1/3P4/8/P4P2/3Qp1PP/4Rq1K w - -|e1f1 e2f1q|Mate in 1|0ZNXU
+822|r1bq1rk1/p4pbp/5np1/4p1B1/3p4/2N5/PPPQBPPP/2R2RK1 w - -|c3e4 f6e4 g5d8 e4d2|Free piece|01YXn
+823|3k4/8/3Np2p/4q3/2p5/3n2RP/6PK/6R1 b - -|d3f2 d6f7 d8e7 f7e5|Fork|0LgWV
+826|3r4/5k2/6bp/p2P1p2/4p3/1P6/P3BP1P/R4K2 b - -|d8d5 e2c4 f7f6 c4d5|Pin|0fwIm
+827|4k3/r4p1p/4nBpP/p2RPp2/1p6/6P1/PP2KP2/8 w - -|d5b5 e6d4 e2d3 d4b5|Fork|0eFW0
+827|7k/p4pp1/4p3/q1Nb4/8/1P2PP2/P1Q3PP/6K1 w - -|e3e4 a5e1|Mate in 1|08gHY
+827|r3k1n1/ppp1qpp1/2np4/4p1p1/2BPP3/1QP2N1r/PP3P2/RN3RK1 w q -|f3g5 e7g5|Mate in 1|0BhrI
+828|2q3k1/6p1/p4pN1/1p2p2p/8/P1P3P1/1P3PKP/4R3 b - -|c8f5 g6e7 g8f7 e7f5|Fork|05BY3
+832|2r3k1/p4ppp/4p3/3p4/3Q4/q1N5/5PPP/1R4K1 w - -|c3b5 c8c1 d4d1 c1d1|Endgame|0F3Dr
+832|6R1/1p6/2p3k1/p3P1p1/P3p1p1/1PP5/5r2/3K4 b - -|g6f5 g8f8 f5e6 f8f2|Skewer|0zo8N
+834|8/P7/8/2p5/1p6/3pk3/4p3/4K3 w - -|a7a8q d3d2|Mate in 1|0FejX
+836|5k1r/q3b3/1nBp1R2/3P4/6R1/r1p4P/Pp2Q3/1K6 b - -|e7f6 e2e8|Mate in 1|0b78n
+836|5qk1/p5p1/2p5/1p6/1P2n2Q/P3P2P/2P3P1/6K1 b - -|f8f2 h4f2 e4f2 g1f2|Endgame|08Sxc
+837|rnbqr2k/pp1n2bp/2pp2p1/4ppN1/2PP1P2/1QNBP2P/PP4PB/R3K2R b KQ -|e5d4 g5f7 h8g8 f7d8|Fork|0eear
+838|5b2/8/5p2/1k1p3p/1P2P2P/1PK5/8/4B3 w - -|e4d5 f8b4 c3d3 b4e1|Skewer|0iCdU
+844|2r1k2r/p2bbppp/3p1n2/q2P4/4P3/2N1B3/PPP1QPPP/R4RK1 b k -|f6e4 c3e4|Free piece|0UFPd
+844|8/8/1p3p2/4kP2/1Pp3PP/2P2P2/R4K2/7r w - -|h4h5 h1h2 f2e3 h2a2|Skewer|0n6Rn
+845|1kb4R/2p4p/p1p2n2/Pp6/5B1P/2P3P1/6QK/3q4 w - -|g2f2 f6g4 h2g2 g4f2|Fork|0AnfX
+847|6k1/Q3qppp/1p2pn2/1N6/1P6/P3P3/2r2PPP/3R2K1 b - -|e7a7 d1d8 f6e8 d8e8|Mate in 2|0khHB
+847|r1bqr1k1/p1p1bp2/1p4pB/n2pP3/3P4/P2Q1N2/1PB2PPP/R4RK1 w - -|h6g5 e7g5 f3g5 d8g5|Find the best move|0TqoU
+851|2r1r2k/6p1/p1p2q1p/Qp1pN1P1/P2Pb3/1P2P3/6PP/2R1R1K1 b - -|f6g5 e5f7 h8h7 f7g5|Fork|0s9xO
+851|7R/1pk1N3/3r1p2/p2p2p1/2nP2P1/2P4P/2P5/K7 w - -|h8c8 c7d7 c8b8 d7e7|Endgame|0jQxs
+852|2r3k1/1R3p1p/p2rp1p1/8/3P1P2/2q5/2N2QPP/5R1K w - -|f1d1 c3c2 f2c2 c8c2|Find the best move|04rVo
+853|r4k1r/1pp1n3/4q2p/p1N1B1p1/3p4/Q7/PPP2PPP/2Kb3R b - -|e6e5 c5d7 f8g7 d7e5|Fork|0o8Gi
+854|5r1k/pQpr2p1/5q1p/4pB1b/4P3/2P5/PP4PP/R4R1K w - -|f5d7 f6f1 a1f1 f8f1|Mate in 2|0TjzF
+854|r2qrn1k/1p1b2bP/4p3/2ppP1N1/p4PP1/2PBP3/PP6/R2QK2R b KQ -|b7b5 g5f7|Mate in 1|0jAXR
+854|r3kb1r/pp1n1ppp/4p3/3p4/q7/3BBR2/PPP3PP/R4QK1 b kq -|d7e5 d3b5 a4b5 f1b5|Fork|0TNYy
+855|1r4k1/p5p1/7p/3p4/8/8/q1P1RPPP/3Q2K1 w - -|h2h3 b8b1 e2e1 b1d1|Pin|0VFrT
+856|rn1q1rk1/1bppb2p/1p2p1p1/8/3P4/pP1B1PP1/P1PQ1NP1/2KR2NR w - -|d2h6 e7g5 f3f4 g5h6|Fork|0aoLZ
+857|8/8/4k3/r3PPR1/1p6/3K4/8/8 b - -|e6e5 f5f6 e5f6 g5a5|Skewer|07z5g
+857|r1bqkb1r/pppp1ppp/2n5/3QP3/2B1n3/2p2N2/PP3PPP/RNB1K2R b KQkq -|c3b2 d5f7|Mate in 1|0OwNq
+858|5rk1/1r3p1p/5Rp1/8/2BPq3/4p2P/Q4PP1/2R3K1 w - -|f2e3 e4e3 g1h2 e3c1|Fork|0l69O
+862|r5k1/p1p3pp/1p5r/1N1Pp3/1P1bPp1q/P4B1b/2PBQ1P1/3R1R1K w - -|g2h3 h4h3 e2h2 h3h2|Mate in 2|0zBaO
+864|2k3r1/2p1R1pp/5p2/R7/5PP1/7P/1Pr5/6K1 b - -|g8d8 a5a8 c8b7 a8d8|Skewer|0ME21
+866|r5rk/1pp3p1/pn1p4/4PQ1p/3P3q/1P5P/P4PP1/RN3RK1 b - -|h4d4 f5h5|Mate in 1|0KYpd
+867|1n2r1k1/5rpp/p7/1p6/3P4/2p1KN1P/2Q4P/1R6 w - -|e3d3 f7f3|Mate in 1|0wGdi
+868|4rk2/R7/8/3b4/p6R/2b3PP/5P2/6K1 w - -|h4a4 e8e1 g1h2 e1h1|Mate in 2|02s84
+873|8/3b1k1p/5pp1/2Qp3q/2pN4/2P5/P4PPP/5K2 w - -|c5d6 h5d1|Mate in 1|11Ult
+875|1kr5/p7/1p6/2q2ppp/1pN1P3/8/P5PP/2Q1R1K1 w - -|c4e3 c5c1 e1c1 c8c1|Endgame|1038A
+875|8/8/pR6/2p1k1p1/5p2/3r1K2/PP4B1/8 w - -|f3g4 d3g3 g4h5 g3g2|Fork|0JzL5
+875|r3k2r/pq1n1ppb/4p2p/4P3/Q1N3P1/1Pp1P2P/P4P2/R4RK1 b kq -|a8b8 c4d6 e8e7 d6b7|Fork|02kXH
+877|6k1/6p1/2N4p/Pp6/2b5/8/1r4PP/R5K1 b - -|c4d5 c6e7 g8f7 e7d5|Fork|03Lzb
+877|6k1/pp3ppp/2pb1p2/8/3P1q2/2P4P/PP1Q1PP1/4N1K1 w - -|d2e2 f4h2 g1f1 h2h1|Mate in 2|0JVsE
+877|r1bq1rk1/bppp1ppp/p1n2n2/P3p1B1/1PB1P3/2PP3P/5PP1/RN1QK1NR b KQ -|a7f2 e1f2 f6e4 d3e4|Free piece|0oPIs
+877|r5k1/2q3r1/3p4/3P1Q2/2P1R3/pp6/6P1/4R2K b - -|a3a2 e4e8 a8e8 e1e8|Mate in 2|0gJe5
+879|r2q1rk1/p4ppp/1p6/3pN3/1Q2b3/2P1P3/PP4PP/3R1RK1 w - -|e5f7 f8f7 f1f7 g8f7|Find the best move|0bo1a
+881|r1bq2k1/2pp1rp1/p5Qp/1p1N4/3nP3/1B6/PP3PPP/R4RK1 w - -|d5f6 d8f6 b3f7 f6f7 g6f7 g8f7|Find the best move|0Vffg
+884|6k1/1p4p1/p3p2p/3p4/1P4q1/P2PQNn1/B7/4K3 w - -|e1d2 g3f1 d2e2 f1e3|Fork|0cuBB
+884|8/7p/1k1pppp1/1p6/3KP3/P1r4P/3N2P1/1R6 b - -|c3a3 d2c4 b6c6 c4a3|Pin|0UcFs
+887|r1bq2k1/2p2pp1/pp5p/3P4/2Bn4/P2N3P/1PP2PP1/R1B1Q1K1 w - -|e1c3 d4e2 g1h1 e2c3|Fork|0dPTw
+888|q5k1/4Qp2/1n1B1P1p/2p3p1/8/7P/5PP1/6K1 w - -|e7f8 a8f8 d6f8 g8f8|Endgame|0FOHw
+889|1r4k1/p4p1p/1q1p2p1/3P4/2B1rn2/2Q4P/PP3PP1/1R3RK1 w - -|c4b3 f4e2 g1h2 e2c3|Fork|0faYz
+890|rn2k1nr/pp2ppbp/1qpp2p1/6B1/2B1P3/2NP1b2/PPP2PPP/1R1QK2R w Kkq -|d1f3 g7c3 b2c3 b6b1 e1d2 b1h1|Skewer|0i2SA
+891|8/1p1r1k1p/pR1p2pb/4p3/2P5/5P2/PP2R1PP/6K1 w - -|e2c2 h6e3 g1f1 e3b6|Fork|0a7RM
+891|8/1p3p1b/3k3P/5PPK/8/8/8/8 b - -|d6e7 g5g6 f7g6 f5g6|Endgame|0DOU7
+898|2rq1rk1/3bbppp/p4p2/1p1p4/3QPP2/1BN2R2/PPP3PP/R5K1 w - -|c3d5 e7c5 d4c5 c8c5|Pin|0leM3
+898|r2q1rk1/pb2bpp1/3p3p/npp1pN2/6Q1/2PP2PP/PPB4R/R1B1K3 b Q -|g8h7 g4g7|Mate in 1|09kJT
+901|8/p2r4/1p2pBkp/3P2p1/2p5/2P5/P4RPP/6K1 w - -|d5e6 d7d1 f2f1 d1f1 g1f1 g6f6|Endgame|10BV0
+906|r2r2k1/pR3ppp/4p3/q7/8/2p2Q2/2P2PPP/5RK1 b - -|a8c8 f3f7 g8h8 f7g7|Mate in 2|0XDY0
+907|4r1k1/5ppp/2p1b3/2B5/2PR4/6PP/5r2/2KR4 b - -|h7h6 d4d8 e8d8 d1d8 g8h7 c5f2|Endgame|07XZ1
+909|8/1p3k1p/8/2p1n1QP/2Pb4/1P4P1/7K/8 w - -|g5h6 e5g4 h2g2 g4h6|Fork|10LaZ
+910|4Q1k1/pp3p2/7p/2pb2p1/3p4/P2P2Pq/1PP2P2/2N3K1 b - -|g8g7 e8e5 g7g6 e5d5|Fork|0nekF
+912|1k3b1r/pppQ1Rpp/8/3p4/1P1P4/P3r1P1/2P3KP/q7 b - -|a1c3 d7d8|Mate in 1|0wjFH
+912|r2q1rk1/p1p1ppb1/7p/2N3p1/1nBP2b1/4PNP1/1P3PP1/2RQ1RK1 w - -|c4f7 f8f7|Free piece|0FUNW
+913|6rk/1bq1bprp/p2ppp1Q/1p2n3/4P2R/1NNB3R/PPP2PPP/2K5 b - -|f6f5 h6h7 g7h7 h4h7|Mate in 2|0n89k
+913|r1b5/3p1p2/2p5/6p1/2PkP1P1/1R1P2K1/p2r4/R3N3 b - -|a8a7 e1f3 d4c5 f3d2|Fork|0VI0x
+914|3r4/R5p1/5pk1/1P5P/2B1PK2/3P4/8/7r b - -|h1h5 c4f7 g6h6 f7h5|Skewer|0eyjD
+915|2k5/1pp3r1/p6R/P3npB1/7P/1P3P2/2P2K2/8 w - -|f3f4 e5g4 f2f3 g4h6|Fork|0QSZV
+915|8/8/8/8/Kpk5/8/1P6/8 w - -|b2b3 c4c3 a4b5 c3b3|Defend|0jYpY
+919|r4k2/pp2prR1/2p3Q1/q2p4/3P4/2P2PK1/1P6/7R b - -|f7g7 h1h8 g7g8 h8g8|Mate in 2|0zAz5
+923|5k2/2R4p/5ppN/8/6P1/3r2KP/8/8 w - -|g3h4 g6g5 h4h5 d3h3|Mate in 2|0sbyr
+924|8/2kb4/R7/2pB2K1/3p2p1/6Pp/P3r3/3R4 w - -|d1c1 e2e5 g5f4 e5d5|Fork|0CceV
+927|8/5p2/7p/2R2Pk1/r6P/6K1/8/8 b - -|a4h4 f5f6 g5f6 g3h4|Discovered attack|0vJme
+934|4r1k1/ppp2pbp/6p1/8/8/1PPR4/P1rB1PPP/R5K1 w - -|a1c1 c2c1 d2c1 e8e1|Mate in 2|0Mf0D
+935|2r3k1/4qpp1/Qp1p3p/p2P1R2/4P3/1P5P/1P4P1/6K1 b - -|g7g6 a6c8 e7f8 c8f8|Free piece|0mBtB
+935|r4rk1/pp3ppp/4b3/q2p2N1/2P5/3QP3/P4PPP/R2R2K1 b - -|d5c4 d3h7|Mate in 1|0XUP4
+937|8/1pRR1p2/p3pkpp/2P5/8/qn3N1P/5PP1/6K1 b - -|b3c5 d7f7|Mate in 1|0PUfV
+940|1r2k2r/3q1ppp/B3p3/4P3/Q2Pn3/8/1P2NPPP/4K2R w Kk -|b2b3 d7a4 b3a4 b8b1|Find the best move|0s5km
+940|r5k1/3nrppp/bqn2b2/p2Q1N2/3P4/P3BN1P/1P3PP1/R3R1K1 b - -|a6b7 f5e7 c6e7 d5d7|Find the best move|0wMG0
+941|6k1/R4p1p/6p1/p3r1n1/Pp1p4/1B1P2P1/1PPK1P2/8 w - -|f2f4 g5f3 d2c1 e5e1|Mate in 2|12H7O
+942|8/8/8/8/2P2R2/2k5/P6r/1K6 w - -|f4g4 h2h1 g4g1 h1g1|Mate in 2|0AImD
+943|8/1r3k2/3R4/3Pp3/2P5/3BK1b1/8/8 w - -|d6h6 g3f4 e3e4 f4h6|Fork|0YkfG
+943|r4rk1/1p1qbppp/p2ppn2/4P1B1/3Q4/2N5/PPP2PPP/R3R1K1 b - -|d6e5 d4d7 f6d7 g5e7|Find the best move|0qE8z
+944|2k5/1p3p2/pq5p/2p5/n1Pp4/6B1/1PP2PPP/2K1R2R w - -|e1e8 c8d7 h1e1 b6b2|Endgame|0hBg2
+944|8/p1kP4/1p2PN1b/2p5/2B1K3/3Pr3/PPP2R2/6r1 w - -|e4d5 g1g5 f2f5 g5f5|Mate in 2|0CXo6
+945|4r1k1/1pp2ppp/4qb2/p7/P1Np4/1P6/1BbQ1PPP/3R2K1 w - -|d2c2 e6e1 d1e1 e8e1|Mate in 2|12etS
+946|r4r1k/pp4p1/2p2P1q/3p1QN1/3P4/1P2P2P/P5P1/5R1K b - -|f8f6 g5f7 f6f7 f5f7|Fork|0n9Kz
+947|r5k1/pp4p1/2p3rp/P2p1p2/1P3P2/3n2Q1/B1P2BK1/3N4 w - -|g3g6 d3f4 g2g3 f4g6|Fork|0BagY
+948|7k/p1r3p1/1pr4p/7P/4q3/1QP5/P7/K3R2R b - -|e4d3 e1e8 h8h7 b3g8|Mate in 2|0iPMh
+949|r4rk1/pp2qpp1/5n1B/4b3/2R5/1N5P/PP2QPP1/5RK1 w - -|h6g5 e5h2 g1h2 e7e2|Discovered attack|0CXAx
+950|r5k1/r2n1ppp/1pp1p3/3p4/PB1P4/2PqP3/1QB2PPP/R5K1 b - -|d3e2 c2h7 g8h7 b2e2|Discovered attack|0ILnN
+951|1r6/5ppk/4p2p/8/3RPn2/2R4P/6P1/6K1 w - -|c3f3 f4e2 g1f2 e2d4|Fork|0lMZP
+951|r2q1rk1/pp4p1/1bp4p/3pPPn1/3P4/3Q1NBP/PP3P2/R3R1K1 w - -|g3h4 g5f3 d3f3 d8h4|Discovered attack|07djI
+954|2kr3r/pp1bbpp1/q2B4/2p2PPp/2NpP1nP/3P2Q1/PPP5/R4RK1 b - -|e7d6 c4d6 a6d6 g3d6|Find the best move|0k7Ul
+954|4r1k1/5p1p/B2Bn1p1/8/5P2/4nK1P/1P6/2R5 w - -|a6b5 e6d4 f3f2 d4b5|Fork|0mGuA
+954|rn1qr2k/pp3Qpp/8/2p2b2/4p3/1BB4P/PPP2PP1/R5K1 b - -|f5g6 f7g7|Mate in 1|076ID
+957|5rk1/2p2rp1/1n2pN2/p5Q1/8/P6P/2PK4/6R1 b - -|f7f6 g5g7|Mate in 1|0Glma
+958|3r2k1/p5pp/8/4p3/N5Q1/1P6/P2qnPPP/R5K1 w - -|g1h1 d2d1 a1d1 d8d1|Mate in 2|13GPl
+958|r2qk2r/3n1pp1/p1p1p1p1/1pPpP1N1/3P2Pn/PP1Q4/3B1P1P/R3K2R w KQkq -|d3e3 h4g2 e1e2 g2e3|Fork|0PDHm
+959|r3rn1k/p1p5/3p1N1Q/1p1Pp3/2P3q1/8/PP3P2/2K5 b - -|f8h7 h6h7|Mate in 1|11uOi
+961|1Q6/3K4/2p4p/kpr5/p7/8/7P/8 w - -|b8d6 c5d5 d6d5 c6d5|Pin|0Smqw
+963|5bk1/1r4p1/5qQ1/2Rp3p/4p3/8/6PP/5R1K w - -|f1f6 b7b1 c5c1 b1c1 f6f1 c1f1|Mate in 3|0lJPq
+965|4r1k1/5pp1/pp3b1p/3R4/P7/7P/1PR2PP1/6K1 w - -|d5d6 e8e1 g1h2 f6e5 g2g3 e5d6|Fork|0ixgl
+968|1rb3k1/3pn1pp/p1n2r2/2p5/2q1BP2/B1P2Q2/P1P2KPP/R4R2 b - -|e7g6 e4d5 g8h8 d5c4|Fork|0CgdW
+969|r4rk1/p2pbppp/q1p5/4P3/N2QPn2/1PP5/PB4PP/R3K2R w KQ -|e1c1 f4e2 c1b1 e2d4|Fork|0TBcF
+970|r3r1k1/2pb1pp1/2n1pq1p/1p1P4/p7/2PQ1N2/PPB2PPP/R3R1K1 b - -|e6d5 d3h7 g8f8 h7h8|Mate in 2|0vMPC
+972|8/pp3p2/2p5/4P1k1/4nr2/4N2R/PPP1K3/8 w - -|e2d3 e4f2 d3c3 f2h3|Fork|0qNSi
+975|4Rbk1/p7/3r1PK1/1ppB4/8/8/P1P5/8 b - -|d6d5 f6f7 g8h8 e8f8|Mate in 2|0BqNv
+975|8/1pb4p/6k1/p1p5/2Pp4/nP1B2N1/5r1P/R6K b - -|g6f6 g3e4 f6e5 e4f2|Fork|0yjdD
+976|5r2/p5pk/1p1R4/4p3/1P2Pp2/PBR4p/5q2/1K6 b - -|h3h2 c3h3 f2h4 h3h4|Mate in 2|0JCi1
+976|5rk1/3P3p/6p1/8/p7/3b4/6PP/2R3K1 b - -|f8d8 c1c8 g8f8 c8d8|Pin|0kc0b
+977|3rR1k1/p2P1ppp/2B5/b6n/3P4/2p2PB1/PP4KP/8 b - -|d8e8 d7e8q|Mate in 1|10KBr
+979|1r6/1P1R4/1PBk2p1/1P2bp1p/3p3P/4pKP1/8/8 b - -|d6c5 d7d5 c5c4 d5e5|Fork|052Za
+979|3r3k/p4Q1p/8/4qB2/4p2P/1P4P1/P6K/8 b - -|d8g8 f7h7|Mate in 1|07P8N
+980|rn3k1r/pp4pp/1b1p4/2p5/3P4/1BP2PP1/PP5P/RN3RK1 w - -|d4d5 c5c4 g1h1 c4b3|Discovered attack|0p0Ob
+981|5r1k/1R3p2/7p/p7/3P1q2/6rP/3Q2P1/3R3K b - -|g3h3 g2h3 f4d2 d1d2|Free piece|107Py
+985|3r2k1/1R3pp1/1B1q3p/1P1n4/2Q1p3/4PbPP/5P2/5BK1 b - -|d5b6 c4f7 g8h8 f7g7|Mate in 2|0NxYy
+985|6R1/8/p7/8/1PK2p1k/r6P/8/8 w - -|g8h8 h4g3 h3h4 f4f3|Endgame|06gh6
+986|2krr3/pp4p1/2pP3p/4Pb1P/2BBq3/1P3N2/P2Q2P1/K6R w - -|h1h4 e4b1|Mate in 1|0nedI
+986|3r1b1k/pp3QBp/2p5/3p4/2P2P2/7P/PP3qPK/4R3 b - -|f8g7 e1e8 d8e8 f7e8 g7f8 e8f8|Mate in 3|0ZGnn
+993|k6r/pp6/2q5/6p1/3PR1N1/2P2QPr/PP3P2/6K1 w - -|f3g2 h3h1 g2h1 h8h1 g1h1 c6e4|Attraction|0sQQC
+993|r3k2r/p3ppb1/2p3pp/8/P2P3P/q1p1BN2/b1P1BPP1/K1N1Q2R w kq -|c1a2 a3b2|Mate in 1|0PQ6z
+995|7k/1p4r1/p1p4p/P2n1Q1P/1P1P4/7K/8/8 b - -|d5b4 f5f8 h8h7 f8b4|Fork|0zAfG
+997|3r1rk1/p1Q1Rp1p/2p5/8/3q4/1Bn4P/P4PP1/6K1 b - -|d4d1 b3d1 d8d1 g1h2|Find the best move|0FmEa
+997|5rk1/p3Q1pp/2p5/3q4/4p1B1/6PP/4P1K1/8 b - -|d5d1 g4e6 g8h8 e7f8|Mate in 2|01Qwv
+999|r1bqkb1r/ppp2ppp/4p3/3p4/1P3P2/3PP2N/P2P2PP/RN1Q1RK1 b kq -|f8b4 d1a4 c8d7 a4b4|Fork|0LrFo
+1000|2kr3r/p1p2p1p/4pb2/1b3P2/1P6/3B2B1/2P1RP1K/3R4 b - -|h8e8 d3b5 d8d1 b5e8|Free piece|0X0u2
+1002|4r1k1/pb4p1/5p1p/8/3RN3/P3R2P/2r2PP1/6K1 b - -|c2a2 e4f6 g7f6 e3e8|Discovered attack|0PGIm
+1004|8/8/p5R1/k1N1p3/P4b2/1K1P4/5P2/1r6 w - -|b3c2 b1c1 c2b3 c1c5|Skewer|0BKc3
+1008|3r2k1/5ppp/p3p3/1qb1P3/8/2P1BQPP/8/5R1K b - -|c5e3 f3f7 g8h8 f7f8 d8f8 f1f8|Mate in 3|02gXq
+1008|3r2k1/p2r2b1/6p1/3Bppq1/2Pp4/5R2/PPQ3P1/1K3R2 b - -|g8f8 f3f5 g6f5 f1f5 g5f5 c2f5|Fork|0O6C7
+1009|4r1k1/pp4pp/8/8/4b2P/2P5/P2R1KP1/1r3B1R b - -|e4c6 f1c4 g8f8 h1b1|Discovered attack|0Wu0l
+1010|1r4k1/1q1b3p/2pPp1pP/3nPp2/Q4P2/1P4P1/5BB1/2R3K1 w - -|c1b1 d5c3 a4a1 c3b1|Fork|04wro
+1012|8/1Rrk1p2/Q1p1p1r1/2Pp4/3P3q/4P1P1/4BP2/6K1 b - -|g6g3 f2g3 h4g3 g1f1|Endgame|0vPFm
+1016|1k4nr/pp4r1/2nNQ2p/q1p3p1/5p2/1P1P1N2/P1P3PP/R4RK1 b - -|g7e7 e6c8|Mate in 1|0FgLe
+1016|8/p1n4r/6pP/k3P1Pb/2pP4/2P1K3/P6N/1R6 w - -|b1b7 c7d5 e3f2 h7b7|Discovered attack|0WmFX
+1016|rn2qrk1/ppp4p/3p1bp1/3P4/2B1N1b1/6N1/PP3PPP/R2QK2R w KQ -|e1g1 g4d1 e4f6 f8f6|Find the best move|0nN8P
+1019|1R6/1P6/4pkp1/5p2/3P3p/3KP3/8/1r6 b - -|h4h3 b8f8 f6e7 b7b8q b1b8 f8b8|Promotion|00Aae
+1020|6k1/pq3ppp/3rp3/3p4/2pPn3/P3P3/2N2PPP/RR4K1 b - -|b7c6 b1b8 d6d8 b8d8 c6e8 d8e8|Mate in 3|0oije
+1020|r2qkb1r/1b3pp1/p1n1p1np/1p1pP3/3N1B2/2P5/PP2BPPP/RN1QR1K1 w kq -|e2f3 g6f4 d4c6 b7c6|Free piece|0FI0Z
+1023|2r1n1rk/pp3pqp/3p4/3Np3/P1P5/3Q3P/2P2PP1/1R3RK1 w - -|d5e7 g7g2|Mate in 1|0uAWs
+1024|3k4/pp2Rp2/1b1P4/5ppp/P7/1P1R1KP1/1r6/8 w - -|e7f7 b2f2|Mate in 1|0p2Jy
+1025|1Q6/4p1k1/5b1p/1BPp1bp1/3Pq3/4P3/5BPP/6K1 w - -|c5c6 e4b1 b5f1 b1b8|Endgame|0XNhf
+1026|6k1/7p/2r1p3/3pR3/2rP3P/2P5/6K1/5R2 b - -|c4c3 e5g5 g8h8 f1f8|Mate in 2|0ZO9x
+1026|r3r1k1/pp1n2pp/8/3p1b1Q/2qp4/P5P1/1P1B1PBP/1R4KR b - -|f5b1 g2d5 c4d5 h5d5|Fork|0m81X
+1027|8/pp4k1/2p3p1/7P/6Q1/8/PP3rPK/5q2 b - -|g7h6 g4g6|Mate in 1|0Lk8w
+1028|5k2/5p2/5Pp1/1p4Pp/2p1b2P/2r5/2P4K/1B1R4 b - -|f8e8 d1e1 e8d8 e1e4|Pin|14XL5
+1029|2r2k2/2p2ppQ/pp2pq1p/8/2P5/1P5P/P4PP1/3R2K1 b - -|f6c3 h7h8 f8e7 h8c8|Skewer|0mldT
+1030|r4rk1/pp4pp/q1p5/2Ppnp2/4p3/BP1nP1PN/P2Q1P1P/1N1R1BK1 w - -|h3f4 e5f3 g1h1 f3d2|Fork|0l9jx
+1033|6k1/p4p2/1p5p/3BB1p1/3n4/8/Prp3PP/4RK2 w - -|e1c1 b2b1 e5d4 b1c1|Endgame|051KC
+1037|4rr1k/5qp1/1bp1p2p/1p2pP1n/pP2P3/2PP3Q/PBB3PP/R4R1K w - -|f5e6 f7f1 a1f1 f8f1|Mate in 2|0P0ev
+1037|6rk/4R1pp/1pp4Q/8/3PB3/8/b6K/8 b - -|g7h6 e7h7|Mate in 1|0PT9U
+1039|r2qkbnr/pp2pppp/2n5/1B1pP3/3p4/2P4P/PP3PP1/1RBQK1NR w Kkq -|c3d4 d8a5 b2b4 a5b5|Fork|0nE11
+1040|1r4k1/p4ppp/4p3/p5n1/4P3/1P1N1PPq/QB3b1P/R5K1 w - -|d3f2 g5f3 g1h1 h3h2|Mate in 2|00Sz9
+1043|3r2k1/5pp1/Q3p2p/8/P1Pp4/3P2P1/4qP1P/1R4K1 w - -|b1b3 e2d1 g1g2 d1b3|Fork|0ulA5
+1044|6k1/7p/1p6/2b1r3/p1P3p1/2N3P1/PP1R3P/7K w - -|c3a4 e5e1 h1g2 e1g1|Mate in 2|11T8m
+1045|5rk1/ppp1RB1p/n2p1p1Q/3P4/8/P6P/2q2PP1/6K1 b - -|f8f7 e7e8 f7f8 h6f8|Mate in 2|0MOtT
+1047|2r4r/B2q1kpp/5n2/1Nb1p3/2Q5/8/PPP3PP/2K2R2 b - -|f7e7 a7c5 c8c5 c4c5|Find the best move|0ZWMj
+1053|8/6p1/5k1p/3r4/5KP1/5R1P/8/8 b - -|d5d4 f4e3 f6e5 f3f5 e5d6 e3d4|Discovered attack|0aU15
+1057|4q2k/p1p3pB/1p6/2P4n/8/5P2/P1Q2P1P/6K1 w - -|h7g6 e8e1 g1g2 h5f4|Endgame|11HAe
+1058|1K6/P1R5/8/8/8/4k3/5p2/r7 w - -|a7a8q a1a8 b8a8 f2f1q|Promotion|0lCFs
+1058|3q2rk/1p1b1Q2/p1n1p2P/3pP1n1/3P4/PP1B4/1BPN2P1/R5K1 w - -|f7f4 g5h3 g1h1 h3f4|Pin|0FVPK
+1059|6k1/5n2/p6p/3P1qp1/2r2p1B/Pp1r4/1P2Q3/K5RR b - -|d3e3 e2c4|Pin|0lUti
+1059|8/8/p7/1p1kp3/1P6/P3KP2/8/8 b - -|d5c4 e3e4 c4b3 e4e5 b3a3 f3f4|Defend|0dPj9
+1060|r7/1pk2p2/2p4R/4bBB1/8/P7/1PP2Pb1/2K5 w - -|g5f6 e5f4 c1b1 f4h6|Fork|08Jnq
+1062|4kb1r/p1Bbpppp/5n2/4N3/1nBP4/2N1P3/P1r4P/1K1R3R b k -|c2c3 c4f7|Mate in 1|0sFh4
+1062|r5k1/3q1pp1/p1n2b1p/1p1p4/2pP2b1/P1P2N2/1PQN1PPP/1B2R1K1 b - -|a8e8 c2h7 g8f8 h7h8|Mate in 2|0V1kk
+1064|5r2/ppn3k1/2p3p1/4N1p1/6P1/1PP2p1r/P4K1P/3R3R b - -|g7f6 e5d7 f6g7 d7f8|Fork|0UDSz
+1064|r5k1/pp1nrpp1/2bq3p/3pR3/P2P4/2P5/BP1N1PPP/R2Q2K1 w - -|e5d5 c6d5 a2d5 d6d5|Find the best move|0724U
+1069|r1b1kr2/ppppqNpp/2n5/8/2BPp3/2K5/PPP3PP/RNBQ1R2 w q -|c1g5 e7b4|Mate in 1|106bZ
+1072|8/2p3k1/p1n3pp/1p2p3/1P6/2P1NR1P/P5PK/3r4 b - -|d1d3 e3f5 g6f5 f3d3|Discovered attack|0B75w
+1072|rn1q1rk1/ppp2ppp/8/2P1P3/2P2B1n/3BP3/P1N2PbP/R2QK1R1 w Q -|f4g3 h4f3 e1e2 f3g1|Fork|0b8Va
+1074|k1r5/1p4p1/pB6/8/1Pq5/2bR3P/P3Q1P1/6K1 w - -|e2c2 c3d4 d3d4 c4c2|Discovered attack|0IOvD
+1075|7k/p4p1p/4rp2/4q3/2Q5/1P6/P4PPP/3R1K2 w - -|c4d4 e5e2 f1g1 e2e1 d1e1 e6e1|Mate in 3|07YH3
+1076|8/8/6R1/1P1bb3/4p1kP/6P1/3r1PBK/8 b - -|g4h5 g6g5 h5h6 g5e5|Fork|0jEdM
+1076|r1b1kb1r/1p3ppp/p3q3/3pPp2/3Q1P2/1N2B3/P4KPP/1RR5 b kq -|f8a3 d4a4 c8d7 a4a3|Fork|0fecA
+1077|8/pp6/8/1P1k2p1/3R1r2/1P3r1P/P5K1/3R4 b - -|f4d4 d1d4 d5d4 g2f3|Endgame|0A0N5
+1078|8/r5pk/4q2p/5R2/8/3Q3P/6P1/7K b - -|a7a1 f5f1|Discovered attack|0vIXd
+1079|8/p1p3k1/1p1p4/1P1Pprq1/P1P1Q1P1/7R/8/6K1 b - -|g5g6 e4f5 g6f5 g4f5|Endgame|0lt82
+1080|8/p2p1kpp/3q1pn1/1p6/7P/5Q2/PPP3PK/4R3 w - -|h2h3 g6f4 f3f4 d6f4|Endgame|0vbPW
+1081|r4rk1/5pbp/p5p1/1pp1pnB1/2Pn1P2/P1N1q3/BP4QN/3R1RK1 w - -|g1h1 f5g3 g2g3 e3g3|Fork|0hsOr
+1081|r6k/pb4p1/1p5p/6q1/1Q2p3/2P5/PP2B1PP/5R1K b - -|e4e3 f1f8 a8f8 b4f8 h8h7 e2d3 g7g6 f8f7|Endgame|0rEVq
+1082|5r1k/p3p2p/4q1p1/6P1/2B1nB2/1P3R1P/6K1/8 b - -|e6f5 f4e5 e4f6 f3f5|Discovered attack|0gCvh
+1089|2r1k2r/3bppb1/pqnp2p1/2p3Pp/1PP1PP2/P3B2P/2Q1N1B1/1R2K2R b Kk -|c5b4 e3b6|Free piece|0CruV
+1089|R7/p4ppk/2P1b2p/8/7P/6P1/5PBK/2r5 b - -|c1c2 g2e4 f7f5 e4c2|Fork|0bsAI
+1090|2k5/ppq2pp1/2p5/3n2P1/3P1bP1/5Q2/PP3PB1/4BK2 b - -|f4g5 f3f5 c7d7 f5g5|Fork|0UgPL
+1090|r3k2r/ppp3pp/2n1p3/4P3/1q6/5P2/PPBQ1P1P/R3K2R b KQkq -|b4b2 c2g6 h7g6 d2b2|Discovered attack|0q1tt
+1092|2r1r3/pQ5p/5kp1/1P6/P7/8/5PPP/4R1K1 w - -|e1e8 c8c1 e8e1 c1e1|Mate in 2|01srl
+1092|8/1p4N1/p2k4/5p1p/3n4/P5P1/1P1r1P1P/2R3K1 w - -|g7h5 d4e2 g1g2 e2c1|Fork|0bs8W
+1095|r1b2k2/1p2Rp1p/pn1P2p1/2pB1P2/8/8/PPPB2PP/6K1 b - -|b6d5 d2h6 f8g8 e7e8|Mate in 2|0lSCv
+1096|5rk1/p5pp/1pp1pq2/4R3/3n4/2P4Q/P4PPP/4R1K1 w - -|c3d4 f6f2 g1h1 f2f1 e1f1 f8f1|Mate in 3|0tILU
+1097|3r1r2/pkpb4/1b5p/2ppR3/N7/5P2/PPP1N1PP/R4K2 w - -|e5d5 d7a4 d5d8 f8d8|Free piece|0Xzby
+1099|5R2/7P/8/8/8/8/2K1k1p1/7r w - -|h7h8q h1h8 f8h8 g2g1q|Promotion|121Ey
+1099|6k1/ppR2p1p/3rb3/4p1PQ/1P1p4/P2q2P1/5K1P/8 b - -|d6d7 c7c8 d7d8 c8d8 g8g7 h5h6|Mate in 3|0Dcrb
+1100|7K/6P1/1kp4R/p1p5/8/p1PP4/2P5/7r b - -|h1g1 g7g8q g1g8 h8g8 a3a2 h6h1|Promotion|08tsJ
+1102|4r1k1/1R4R1/2p5/4rp2/p5p1/7P/2P3P1/7K b - -|g8f8 b7f7|Mate in 1|0I6Q7
+1102|6k1/5ppp/2n5/3p4/2pPnN2/2P1q1P1/1Q2B2P/r3KR2 w - -|b2a1 e3d2|Mate in 1|0Gt4T
+1103|1r3rk1/5p1p/p2pq1pQ/1p6/2n1p1N1/2P2R1P/P1P2PP1/4R1K1 b - -|c4e5 g4f6 e6f6 f3f6|Find the best move|0fdB2
+1106|5rk1/R7/1p2p2p/4P1p1/3P2B1/4n2P/PP2Q2P/5qK1 w - -|e2f1 f8f1|Mate in 1|0Ex55
+1106|8/4bp2/p3k3/4Ppp1/1PPRqP2/8/3Q1KP1/r7 b - -|e4b1 d4d6 e7d6 d2d6|Mate in 2|055Rv
+1107|3qr1k1/p1Q2p2/6p1/3pN1bp/P2n4/7P/2RN1PP1/6K1 b - -|d4c2 c7f7 g8h8 e5g6|Mate in 2|0QPDw
+1108|7q/8/5n2/2R3Q1/3p2p1/1P1B2k1/P5P1/4R1K1 w - -|d3e2 h8h2 g1f1 h2g2|Mate in 2|0CKHL
+1109|r2qk2r/ppp3pp/4pn2/3pP3/1b3B2/2NQ3R/PPP1PP2/R3K3 b Qkq -|f6e4 d3b5 d8d7 b5b4|Fork|02PdH
+1111|2kr3r/pp6/2pqp2p/3P1p2/2P3n1/2B4p/PP2QPP1/R3R1K1 w - -|c3h8 d6h2 g1f1 h2g2|Mate in 2|0B6pz
+1116|2r3k1/1b3pp1/p2q1Rn1/1p1p2N1/1P1P4/P1r1P2Q/6PP/5RK1 b - -|g7f6 h3h7 g8f8 h7f7|Mate in 2|0nTBG
+1116|r1br2k1/2R2ppp/4pq2/pn1pN3/Pp1P4/1P2PQ2/5PPP/R5K1 w - -|f3f6 g7f6 a4b5 f6e5|Find the best move|0f4r4
+1118|2r2rk1/qp2npb1/p3pPp1/3pP2p/3P3P/2N1BP2/PPnQ4/1K1R2R1 b - -|c2a3 b2a3 g7f6 e5f6|Free piece|0DKRj
+1118|5r1k/1p3qbp/6p1/2P5/1P1Q4/8/6PP/3R1NK1 w - -|d4d6 f7f2 g1h1 f2f1 d1f1 f8f1|Mate in 3|033rG
+1120|6k1/pp3p1p/3p1Qp1/3P4/6rP/1P1b4/P1q1rP1K/2R2R2 b - -|c2d2 c1c8 e2e8 c8e8|Mate in 2|0DIfp
+1122|r2qr1k1/p4p2/2nb4/1p1p2N1/2pP2RP/2P1B3/PP1N1P2/2K4R b - -|g8f8 g5h7 f8e7 e3g5 e7d7 g5d8|Skewer|0gWQS
+1126|8/2pb4/1p6/3p1k1p/P2P2p1/1P4K1/2PB3P/8 w - -|d2f4 h5h4 g3h4 f5f4|Deflection|0tG9M
+1128|1r6/p6k/2n3pN/4P3/3p1p1Q/P2b4/6PP/6K1 w - -|h4f4 b8b1 g1f2 b1f1 f2g3 f1f4|Skewer|0f3S0
+1128|r2q1rk1/5p2/1pb1pP1p/2pp2p1/7B/P1N1P3/1P3PPP/R2QK2R b KQ -|g5h4 d1g4 g8h7 g4g7|Mate in 2|0zq7x
+1131|6k1/5pp1/2p4p/1pP5/qP2P3/5P2/1QKR2P1/4r3 w - -|b2b3 e1c1 c2c1 a4b3|Deflection|00WvA
+1132|r1bqr1k1/ppp2p1p/6pB/4b3/4N3/1P6/P3QPPP/R3R1K1 b - -|e5a1 e4f6 a1f6 e2e8 d8e8 e1e8|Mate in 3|12Qnv
+1134|r1br2k1/pp2q1pp/4pb2/2p1Np2/2Q5/P1N4P/1PP2PP1/R3R1K1 b - -|b7b6 e5c6 e7f7 c6d8|Fork|10q1I
+1136|8/2kb1p2/p1p1pPp1/1pP1P1K1/1P4PP/P3p1b1/4B3/8 b - -|g3e5 h4h5 g6h5 g4h5 e5b2 h5h6|Endgame|0Hw6T
+1136|8/6pk/7p/Q7/6P1/3q3K/1P5P/8 w - -|h3h4 g7g5 a5g5 h6g5|Endgame|00VFK
+1136|rnb1r1k1/pp2npp1/7p/q1b3Q1/2B5/2N5/PPP1NPPP/R1B1K2R w KQ -|g5h5 c5f2 e1f2 a5h5|Discovered attack|044zv
+1137|5bk1/5p1p/2p4q/4N1p1/3Pp1b1/4P2r/2RQ1P2/2R3K1 w - -|e5g4 h3h1 g1g2 h6h3|Mate in 2|0Ak8M
+1137|7R/pppnq1k1/3p1pp1/4p1B1/1PB1P1R1/2PP4/P4K2/8 b - -|g7h8 g4h4 h8g7 g5h6|Endgame|11WtB
+1138|1r3rk1/3bppbp/1q1p1np1/1PpP4/4PP2/2NB3P/1P4P1/R1BQ1RK1 w - -|d1e2 c5c4 c1e3 c4d3|Discovered attack|0zSgO
+1138|3k4/7R/p2K4/8/6r1/6P1/8/8 b - -|g4g3 h7h8 g3g8 h8g8|Mate in 2|04XDG
+1140|1r3rbk/6p1/p2q1p1R/2p5/P6Q/2P4P/1PB3P1/7K b - -|g7h6 h4h6 g8h7 h6h7|Mate in 2|0wApU
+1140|r4rk1/pp2bp1p/2npb1p1/q3p3/2P5/P1NBP1P1/1PQ1NPP1/R3K2R w KQ -|b2b4 c6b4 a3b4 a5a1|Find the best move|0HTBi
+1143|8/1pp2qk1/p1np3p/4p1p1/1P2Q3/2PP2N1/P5PP/6K1 b - -|f7f4 g3h5 g7f8 h5f4|Fork|0cFFo
+1147|5r1k/6pn/4R3/p4r1Q/8/P5PK/1P2P2P/4b3 w - -|h5g4 h7g5 g4g5 f5g5|Fork|0UiV2
+1148|r3k2B/5p2/2p4p/3p3P/2B1nqp1/b4P2/PpP1Q1P1/1K1R4 w q -|f3e4 f4c1 d1c1 b2c1q|Mate in 2|0x4sA
+1153|r1b2rk1/1p3ppp/pqn5/P7/2Bn4/2QP1N2/1PP3PP/R4R1K b - -|b6c5 c4f7 f8f7 c3c5|Discovered attack|0P4a1
+1154|5r2/1P6/6k1/8/P7/8/3R1p1r/3R1K2 w - -|d2b2 h2h1 f1g2 h1d1|Skewer|12bC2
+1155|2r4k/pp4pp/8/4pnNq/8/1BP2P2/PP3P1P/1K1R2R1 b - -|c8f8 g5f7 h5f7 b3f7|Find the best move|12WBb
+1155|6r1/4k3/R3P3/p2p1R2/P2Pn2r/6P1/6K1/8 b - -|h4g4 f5f7 e7e8 a6a8|Mate in 2|03jES
+1156|2r5/3R4/8/p3k3/2p4P/P5P1/5PK1/8 w - -|g2f1 c4c3 d7d1 c3c2 d1c1 e5d4|Defend|12DnY
+1156|2rr2k1/4qp2/p7/2n1p1p1/1p3p2/8/PP1QBPPP/2RNK2R w K -|d2b4 c5d3 e2d3 e7b4|Fork|0YBsS
+1156|6k1/p5pp/4q2r/3N4/1PPB4/7P/P3prP1/2Q3RK w - -|d4f2 h6h3 g2h3 e6h3|Mate in 2|0hHXz
+1157|r1bqk2r/pp3pbp/2np1np1/1B2p1B1/4P3/5N2/PPP1NPPP/R2QK2R w KQkq -|e2g3 d8a5 c2c3 a5b5|Fork|124lo
+1157|r4r1k/pp2q3/3p4/4p2p/2B1Ppbn/8/PPPQ3R/2K1B2R b - -|h4f3 h2h5 g4h5 h1h5 e7h7 h5h7|Find the best move|0PtUH
+1157|r4rk1/6p1/5pnp/1B6/4R3/7P/P5P1/4R1K1 b - -|a8a2 b5c4 g8h7 c4a2|Fork|0JueI
+1157|rn3rk1/5ppp/1p2bq2/p1b1p3/8/2QPP1P1/PP2NPBP/R1B1K2R w KQ -|g2a8 c5b4 c1d2 b4c3|Pin|01TwJ
+1158|3r1k2/pbp3p1/1p1r3p/4p3/2B1P1Nq/2P2Q2/P1P2PP1/6K1 b - -|f8e7 f3f7|Mate in 1|0JmYK
+1158|3r2k1/pp6/6Pp/4Q1p1/2P5/P2p2P1/1P3K1q/3R4 w - -|f2e3 h2e2|Mate in 1|0Jfan
+1165|r4rk1/pp1nbppp/2pq4/8/3PQ1b1/5N2/PP2BPPP/RN2R1K1 b - -|f7f5 e2c4 g8h8 e4e7 d6e7 e1e7|Find the best move|0kC3y
+1171|r2q1k1r/ppp3pp/2np4/6bB/3P2b1/2P2N2/P1P3PP/R2Q1RK1 b - -|g4h5 f3g5 f8g8 d1h5|Discovered attack|0U48i
+1172|3r1r1k/pb2Nppp/1pq5/4R3/3Q4/8/PPP2PPP/3R2K1 w - -|d4d8 c6g2|Mate in 1|0wy1v
+1173|r1b1kb1r/pp1n1p2/1q2p2p/2ppP3/6Q1/2PBP1B1/PP3PPP/RN2K2R w KQkq -|g4e2 c5c4 d3c4 d5c4|Find the best move|11jjU
+1179|6k1/np1r1ppp/p1rPpn2/4N2q/PP6/4Q3/1R3PPP/4R1K1 b - -|c6d6 e5d7|Find the best move|114Hg
+1184|3r3k/p1p2Qp1/1pn1Np1p/8/PP1q4/8/6PP/5R1K b - -|d4d3 f7g7|Mate in 1|0UCMB
+1184|5r1k/pp4p1/7p/4P3/3Pq3/P1P1p3/1P2Q1P1/R5K1 w - -|a1e1 f8f2 e2f2 e3f2|Endgame|0BuRD
+1184|8/2p2ppk/p2p3p/1p1P4/3Nrq2/7P/P4PP1/2RQ2K1 w - -|d4e2 e4e2 d1e2 f4c1|Deflection|0Htfz
+1190|8/8/1p2p1bk/p1p1p3/P1P1Pp1P/1P1B1P1K/7P/8 w - -|h3g4 g6h5 g4h3 h5f3|Skewer|0OPYj
+1192|2k2b1r/ppp2ppp/5n2/8/6q1/2NQB3/PP3PPP/R5K1 b - -|c8b8 d3d8 g4c8 e3a7 b8a7 d8c8|Deflection|121Rp
+1192|8/5p2/p1ppk1n1/2p1p3/2P1PPKp/3P4/PP2N3/8 b - -|h4h3 f4f5 e6f6 f5g6|Fork|0effC
+1193|6k1/1R5p/p1p3pB/1n2b3/PP6/6PK/5r1P/8 b - -|b5d6 b7b8 g8f7 b8f8 f7e6 f8f2|Skewer|0TL5l
+1193|7r/qP2k3/PR1p2r1/2p1p3/Q1Pnp1p1/3P2Pp/5P1P/R6K w - -|b7b8q h8b8 b6b8 a7b8|Find the best move|0Zqmo
+1194|3r1rk1/1p3pp1/p3p3/2bnP1qp/4Q1B1/6BP/PP3PPK/R2R4 w - -|h3h4 g5g4 e4g4 h5g4|Find the best move|0WJiV
+1195|r4nk1/p4q2/2p1p1pQ/2ppP3/r7/6R1/PPP4P/6RK b - -|a4f4 g3g6 f8g6 g1g6 f7g6 h6g6|Find the best move|03c5v
+1195|r5k1/4RRbr/p2B2p1/1pp4p/4P3/2Nn4/PP4PP/6K1 w - -|c3d5 g7d4 g1f1 h7f7|Discovered attack|0YnzE
+1197|rn2kb1r/ppp2p1p/4pp2/8/2qP2P1/7P/PPP2PB1/R1BQK2R w KQkq -|g2b7 c4b4 c2c3 b4b7|Fork|02dIS
+1198|4Q3/3R3p/7k/2P5/1P6/3Q2p1/5qP1/7K w - -|e8a8 f2e1 d3f1 e1f1|Mate in 2|058xl
+1199|2r1rnk1/3np1b1/p1p5/q2N3Q/3P3P/1P2P3/P1R2PPB/2R3K1 b - -|a5d5 h5d5 c6d5 c2c8 e8c8 c1c8|Find the best move|0s6FX
+1199|r1b1k1nr/pppp1ppp/5q2/8/1b1pP3/1P1P4/PBP2PPP/RN1QKB1R w KQkq -|c2c3 d4c3 b2c3 b4c3 b1c3 f6c3|Fork|14DJE
+1199|r1k4r/3n4/2pB1N1p/1pP3p1/3P4/P7/2n4P/R3R1K1 w - -|e1e7 d7f6 e7c7 c8d8|Free piece|0Z25y
+1201|rnb4r/pp3ppp/2p1k3/5N2/5BP1/4P3/Pq2NK1P/3R1B1R b - -|g7g6 d1d6|Mate in 1|0Ph5P
+1202|1r4k1/5pp1/BP1p3p/nQp5/K7/2q2P1P/P7/3R4 b - -|a5c4 b5c4 c3c4 a6c4|Endgame|0wzmP
+1202|5r2/5qpk/3p4/2p1p1Q1/p1P3K1/R2PPN2/8/8 w - -|g5h5 f7h5 g4h5 f8f3|Discovered attack|0m4cU
+1202|r1bq1rk1/pp3pbp/3p2p1/2pBnP2/4P3/5N2/PPP3PP/R1BQ1RK1 w - -|c1g5 e5f3 f1f3 d8g5|Find the best move|05I6p
+1202|r4rk1/1p2Rpbp/p4np1/2p5/P7/1QPq3P/1P3PP1/RNB3K1 b - -|f8e8 b3f7 g8h8 f7g7|Mate in 2|0BrRl
+1203|5rk1/p4ppp/Pp5q/1Bp2R2/2Pr4/P5Q1/6Pn/4R2K w - -|g3h2 d4h4 h2h4 h6h4|Pin|0Xo3X
+1205|4r1k1/pp3ppp/8/2P5/qbQP4/4p1rP/1B4P1/2R2R1K b - -|e3e2 c4f7 g8h8 f7f8 e8f8 f1f8|Mate in 3|0D41B
+1205|6r1/p4q1r/2k1p1p1/3pBnQp/2pP1P2/2P2KP1/P7/3B3R b - -|f7b7 d1a4 c6b6 h1b1 b6a6 b1b7|Skewer|0ffeR
+1205|8/4k3/8/7R/6pK/5p2/P3n1P1/8 w - -|h4g4 f3g2 g4f3 g2g1q|Promotion|02DqO
+1208|1R6/8/8/5p2/8/pp2R3/1kb4K/8 w - -|h2g3 a3a2 g3f4 a2a1q|Promotion|0lwzF
+1210|r3q2k/6b1/p5pp/1nQ1Nr2/5P2/2P5/PP4PP/R3R1K1 b - -|a8c8 e5g6 e8g6 c5c8|Deflection|03726
+1212|8/5p2/1R5p/p1p3pk/P1P5/4PN1P/5nPK/3r4 w - -|b6b5 d1h1 h2g3 f2e4|Mate in 2|0ld50
+1212|r1bq1rk1/pp1nb1pp/4pp2/3pP2Q/2pP4/2P1P3/PPBN2PP/R1B2RK1 b - -|g7g6 c2g6 h7g6 h5g6|Find the best move|01DHd
+1213|r5k1/6b1/1pp1b1qp/p2pPr2/P2P1B2/1BP2Q2/1P5K/5R1R w - -|h1g1 f5h5 f3h5 g6h5|Find the best move|0vNHN
+1215|8/8/8/8/pR4p1/P1P2b1p/5k1K/8 w - -|b4a4 g4g3 h2h3 g3g2 a4g4 f3g4|Endgame|0kiIA
+1215|r3r1k1/1p3pp1/2b4p/1p1p1B2/3P4/P6P/1P3PP1/2R1RK2 b - -|a8a4 e1e8 c6e8 c1c8|Pin|0Xfbw
+1217|4b1k1/8/p2bpr1p/1p1pNpp1/3P4/1PqBQ2P/P5P1/5R1K b - -|f5f4 d3h7 g8h7 e3c3|Discovered attack|0CU10
+1219|r2Rrk1q/p3Np2/1pp5/8/P1Q1P1pP/2P2P2/1P3bP1/3R3K w - -|d8a8 h8h4|Mate in 1|00n6z
+1225|8/ppp4P/4kb2/4p3/4P3/6PK/PPr5/5R2 b - -|c2b2 f1f6 e6f6 h7h8q|Attraction|0bw7C
+1230|r1bqk2r/pp2bppp/2n5/2pp4/2B2B2/3P1N2/PPP2PPP/R2QK2R w KQkq -|c4b5 d8a5 d1d2 a5b5|Fork|0L701
+1232|8/4Qpp1/kpq5/7p/1PPr4/P6P/5PP1/6K1 b - -|c6d6 b4b5 a6a5 e7a7|Mate in 2|07TUB
+1233|r1bq4/5kbQ/1n2p1r1/pp1pPpp1/2pP3p/2P1P1P1/PPB2N1P/R1B2RK1 w - -|g3g4 g6h6 h7h6 g7h6|Trapped piece|0mFjH
+1234|r1bq1r1k/pp4pp/3b4/3Q1p2/2pP4/8/PPB2PPP/R1B2RK1 w - -|f1e1 d6h2 g1h2 d8d5|Discovered attack|0gB17
+1235|3r3k/pp2q2r/2p1pnp1/6Qp/3PN1n1/8/PPPB2PP/2KR3R w - -|d1f1 f6e4 g5e7 h7e7|Free piece|0UEJW
+1236|3rq1k1/5ppp/3b1p2/1p1Q4/3P4/P6P/1PPB1PP1/2KR4 w - -|d1e1 e8e1 d2e1 d6f4 c1d1 d8d5|Discovered attack|03vCU
+1236|rn2k2r/1pp2ppp/3p1q2/p1bP1b2/2P5/4P3/PPQ2PPP/R1B1KBNR w KQkq -|c2c3 c5b4 c1d2 b4c3|Pin|0YMVU
+1238|r3q2r/pp1b2p1/1n2N1k1/2ppPp2/5P2/2P1P1Q1/PP4PP/R4RK1 b - -|g6f7 g3g7 f7e6 g7f6|Mate in 2|0wpGT
+1240|2r2r2/2p2pk1/p7/1p1p2qp/3P4/P3P2P/1PQ1NP2/2KR4 b - -|c7c6 d1g1 g5g1 e2g1|Pin|0xVkr
+1241|2r1r3/3RB3/5pk1/p1P1n1p1/6P1/P4P2/1P5P/2K1R3 w - -|d7a7 e5d3 c1d1 d3e1|Fork|0Tdzz
+1245|r1bq1rk1/p3bppp/2p2n2/3p2B1/3Q4/P1N2N2/1PP2PPP/2KR3R b - -|c8g4 g5f6 e7f6 d4g4|Find the best move|13l4h
+1246|8/6pk/2p3p1/8/r3nR1P/8/5PKP/5B2 w - -|g2f3 e4d2 f3g2 a4f4|Fork|11MQO
+1246|r1b1k2r/1p2bppp/p2ppn2/6q1/N1PP4/1P6/PB3PPP/R2QKB1R w KQkq -|a4b6 g5a5 d1d2 a5b6|Fork|0Buxh
+1248|6k1/5pp1/7p/1P6/4p3/4Q1P1/q1r1PP1P/1R4K1 w - -|e3b3 c2c1 b1c1 a2b3|Deflection|0KfsO
+1248|8/7p/3k4/1p4p1/3K2P1/1P5P/8/8 w - -|d4e4 d6c5 e4f5 c5b4 f5g5 b4b3|Endgame|0u1a5
+1249|r4rk1/1p4pp/p2b4/8/3PR3/1P6/1P1B2PP/R5K1 w - -|a1f1 d6h2 g1h2 f8f1|Deflection|0aLie
+1252|2R5/8/7k/p5p1/7r/3Kp1N1/3b4/8 b - -|h4h3 c8h8 h6g6 h8h3|Skewer|0y2Kk
+1254|r5k1/1p4r1/pPp1pq2/2P3p1/3PQpN1/4pP1P/1P4P1/3R2K1 b - -|f6f5 g4h6 g8h8 h6f5|Fork|0scLI
+1255|r1b2bkr/ppp2Np1/3pPq1p/4n3/3Q4/8/PPP2PPP/RNB1K2R w KQ -|f7h8 e5f3 g2f3 f6d4|Discovered attack|01gkL
+1257|r6r/pQ2kpp1/3qp1np/8/4P3/2P4P/P4P2/R1B2RK1 b - -|d6d7 c1a3 e7f6 b7d7|Deflection|0VSvB
+1258|7r/5rk1/5pp1/2R2Q2/3P4/1PP3RP/1q5K/8 w - -|g3g2 b2g2 h2g2 g6f5|Endgame|09L4R
+1258|rnb1kb1r/1p2pppp/p2p1n2/2q5/4PB2/2N2P2/PPP1N1PP/R2QKB1R w KQkq -|d1d4 c5d4 e2d4 e7e5|Find the best move|0K9oc
+1259|r1bqk2r/p4ppp/2p1p3/2bpPn2/5P2/P1N5/1PPB2PP/R2QKB1R w KQkq -|f1d3 d8h4 g2g3 f5g3|Find the best move|0bS4R
+1260|2rr2k1/ppN2pp1/1n1P3p/8/5P2/1P6/P4PK1/R2R4 w - -|d1d2 c8c7 d6c7 d8d2|Endgame|0sIGB
+1260|3r2k1/2pq1ppp/R7/1p5R/4P3/1P2rP2/1bP3PP/3Q3K w - -|d1d7 e3e1|Mate in 1|0AdtC
+1260|8/R7/3p1k1K/3P3P/8/7P/pr6/8 w - -|h6h7 b2b7 a7b7 a2a1q|Deflection|0ghji
+1262|5bk1/1p1bp2p/1q1p2p1/2pP2B1/2P1P3/rP1Q3P/4N1P1/1R4K1 b - -|d7a4 b3a4 a3d3 b1b6|Discovered attack|0gsJ7
+1263|r1b4k/p1p1r2p/2p2p1Q/3p4/2P3q1/3BP3/PP1N2PP/R5K1 b - -|g4g5 h6f8 g5g8 f8e7|Fork|0V6JO
+1266|2r5/6pp/1p1pkn2/1P2p3/2b1P3/4RP2/6PP/2R3K1 b - -|e6d7 e3c3 d6d5 e4d5 f6d5 c3c4 c8c4 c1c4|Endgame|0cNDD
+1269|6k1/p5pp/1p6/2p2p2/3p1PP1/1P1P4/P1P4P/4K3 w - -|e1f2 f5g4 f2g3 h7h5 g3h4 g7g6|Quiet move|0NiAS
+1271|3r1r1k/1p4pp/q1b2b2/p2B4/2PN4/1P4P1/5P1P/R2QR1K1 w - -|d1d2 c6d5 c4d5 d8d5|Find the best move|0oFp0
+1271|3r4/p1p2pp1/2p1k2p/2p1P3/4NP2/4n2P/PPP3P1/5RK1 w - -|f1f2 d8d1 g1h2 e3f1 f2f1 d1f1|Endgame|05vx9
+1272|3R1bk1/5p1p/8/1q1n4/1P3P1p/P1Q3PP/8/6K1 w - -|c3f3 b5b6 g1h1 b6d8|Fork|0c7LP
+1272|5b1r/k2n2pp/2q1p3/Brp5/8/2NPQ3/5PPP/R5K1 b - -|a7b7 c3b5 c6b5 e3e4|Find the best move|0vXlG
+1272|r4r1k/p1b2p2/1pn3pP/2ppPq2/3P3B/P4N2/1P1Q1PP1/R3K2R b KQ -|c6d4 h4f6 f5f6 e5f6|Find the best move|0XlCM
+1273|2rqk2r/pp3pp1/2n2N2/2n1P1b1/8/5N1b/PPQ1BP1P/R2R2K1 b k -|g5f6 d1d8 f6d8 c2c5|Find the best move|0qPYO
+1274|8/p4p1k/6pp/8/3Q2P1/5PK1/P6P/4q3 w - -|g3f4 g6g5 f4f5 e1e6|Mate in 2|0wRbb
+1276|rn2k2r/pbp2ppp/1pq1p3/8/Qb1P1P2/2N2N2/PP2BPPP/R4RK1 b kq -|b4c3 e2b5 e8g8 b5c6|Pin|0zOWp
+1277|8/8/3pr2p/P2k4/8/8/1P2p1PP/2R3K1 w - -|c1e1 d5d4 g1f2 d4d3|Defend|0rRLi
+1277|r1b1k1nr/pppp1ppp/2n5/4P1N1/1b3B2/2P5/Pq1QPPPP/RN2KB1R b KQkq -|b4c3 d2c3 b2c3 b1c3|Find the best move|02Aqe
+1279|r1b2rk1/1p2bpp1/p1n1pn1p/q7/8/1BN1PNB1/PPQ2PPP/3R1RK1 w - -|d1d3 c6b4 c2d2 b4d3|Fork|0vXgi
+1281|3r1n1r/p7/3pB3/1k4Rp/1N1pP3/8/PPP3PP/6K1 b - -|b5b4 a2a3 b4a4 e6b3|Mate in 2|0XsaW
+1285|3r1k2/pp4b1/5pQ1/8/8/2Pn1p1P/P4qP1/3R1R1K b - -|f2h4 d1d3 f3g2 h1g2 d8d3 g6d3|Find the best move|0Zcud
+1288|2r1r3/1q3p1k/2p2PpB/7p/4p3/1P2Q2P/P4PP1/5RK1 b - -|b7d7 h6g7 d7d2 e3d2|Quiet move|0CNML
+1288|kr6/pq6/8/1P5p/3Q2p1/3p4/5PPP/R5K1 b - -|b7b5 a1a7|Mate in 1|0uo9Q
+1289|Q1krr3/1pbnRp1p/2p5/3p1q2/N6P/2P3P1/PP3P2/2KR4 b - -|d7b8 a4b6 c7b6 a8b7|Mate in 2|05kGI
+1291|8/4k3/4P3/4K3/8/8/4r1p1/3R4 w - -|e5f5 e2f2 f5e5 f2f1|Endgame|0Xlo8
+1295|3n1rk1/p3q2p/1p1p4/4nB1Q/1P2P3/6P1/P6P/5RK1 b - -|e7f7 f5h7 g8g7 f1f7|Discovered attack|0jO6k
+1297|r2q2rk/1p2R2n/p1pp1p2/8/2P1Q3/PP3P2/6BK/R7 b - -|h7g5 e4h4 g5h7 h4h7|Mate in 2|0NsZ4
+1300|3r2k1/ppp4R/6p1/6N1/4K3/2b1P3/5PP1/8 b - -|c3g7 h7g7 g8g7 g5e6 g7f6 e6d8|Fork|0fnTG
+1301|r4rk1/7p/3p2pb/1p1Pp1q1/p3Pn2/P3BP2/1P1QB1PR/2K3R1 w - -|g1h1 f4e2 c1d1 g5e3 d2e3 h6e3|Discovered attack|0trOL
+1303|8/1p2k3/3qbbQ1/pBppp3/P2p4/2PP3r/1P6/R3R1K1 b - -|e5e4 g6e8|Mate in 1|06G2P
+1304|6Q1/pp4p1/3R3p/7k/2P4n/4P2P/5qPK/8 w - -|g8g7 h4f3 h2h1 f2e1|Mate in 2|021GH
+1304|r1b1qrk1/pp4pp/1np1ppn1/8/3PB3/P4NB1/2Q2PPP/1R2R1K1 b - -|f6f5 e4f5 e6f5 e1e8|Discovered attack|0NPEv
+1308|8/1PK5/5R2/8/8/5kp1/8/1r6 b - -|f3g2 f6b6 b1b6 c7b6 g2f2 b7b8q|Promotion|11bst
+1309|8/2p3pk/2p1P1b1/3p4/PP1B1K2/2Pq2Pp/5Q1P/8 w - -|f2e3 d3f5|Mate in 1|0rhWg
+1309|r1bqkb1r/ppp2ppp/2n5/1B1p4/3Nn3/2P5/PP3PPP/RNBQ1RK1 b kq -|f8d6 d4c6 b7c6 b5c6|Find the best move|0CeVT
+1312|r6r/4bkp1/8/N2p3n/4Pp2/2PB3q/1PQ4P/R4RBK w - -|c2g2 h5g3 g2g3 h3g3|Pin|0D753
+1313|8/1p4np/2pQ2k1/p4q2/2P5/PP3p2/5P1P/5BK1 b - -|g7e6 f1d3 g6f6 d3f5|Pin|0dTd2
+1315|4rrk1/p1p3pp/1p1p3P/1q1P4/6Q1/P4P2/5PK1/4R2R b - -|e8e1 g4g7|Mate in 1|0OhFV
+1319|B4k1r/p1p1bpp1/4b3/7q/Q2P1n2/2N3P1/PP2P2P/R4RK1 w - -|f1f2 f4h3 g1f1 h3f2|Fork|07LUw
+1320|r1b1kbr1/ppp2p1p/2n5/3pP1qn/3P1p2/5B2/PPP3PP/RNBQ1RK1 w q -|f3h5 g5g2|Mate in 1|0rRBV
+1320|r3k3/1b1p4/pp1B2p1/2p1RpN1/5P2/4K3/8/5q2 b - -|e8d8 g5f7 d8c8 e5e8|Mate in 2|0Hcix
+1321|1k1r4/pp6/3p4/1PpBb1P1/2P1pp1P/P1r5/5P2/R5KR w - -|a1a2 c3c1 g1g2 f4f3 g2h3 c1h1|Deflection|0XwZ1
+1321|2r3k1/pp4pp/3bp3/3p1r2/3N4/2PQR1qP/PP3nP1/1R4BK w - -|g1f2 g3h2|Mate in 1|0AZXZ
+1322|2r4k/2P2ppp/3Q1b2/2B2b2/8/5P2/1qP3PP/5RK1 b - -|f6e5 d6d8 c8d8 c7d8q|Mate in 2|0YmqF
+1325|7k/r5rp/1q1P1Q2/ppn1p3/4P3/1P4RP/1P4P1/R6K b - -|c5e4 f6f8 g7g8 f8g8|Mate in 2|11wih
+1325|r1b1k2r/pppp1ppp/1qn2n2/2b5/1PB1P3/2PPBQ2/P4PPP/RN2K1R1 w Qkq -|b4c5 b6b2 f3e2 b2a1|Pin|0D3Pa
+1325|r2q1r2/pp3p1k/2pp2b1/4p1B1/1PB1P2P/P1PP1P2/8/R3K2Q b Q -|d8d7 h4h5 g6f5 e4f5|Trapped piece|0b5B6
+1325|r6r/1p1kbpp1/6p1/p1pp4/6P1/P2P3P/1PP2PK1/R1B1R3 b - -|h8h4 e1e7 d7e7 c1g5 e7d7 g5h4|Fork|03Qdr
+1326|Q1R2rk1/3n3p/p3p3/1p1p2p1/3P4/1P2P1P1/P3N1BP/1q4K1 w - -|c8c1 b1c1 e2c1 f8a8|Find the best move|0hunD
+1329|2r3r1/5p1k/p1p4b/1p1pP2p/7q/P2Q1BB1/1PP2PK1/3R4 b - -|g8g6 d3g6 h7g6 g3h4|Find the best move|0J9o7
+1329|6k1/2b3pn/1p5p/2p1N1n1/8/P1BP2PP/2b1NP1K/5B2 w - -|e2f4 c7e5 c3e5 g5f3 h2g2 f3e5|Fork|00jHX
+1330|4r3/5R2/1p1p4/p1pP2kP/P1P1p3/1P2K2R/8/6r1 b - -|g5g4 f7g7 g4h3 g7g1|Skewer|0aSBt
+1330|r2qr1k1/p2n1p2/3p1P1P/2p4B/1PPB4/P1Nb4/5RP1/2Q3K1 b - -|c5d4 c1g5 d3g6 h5g6|Find the best move|0PLjo
+1333|r2q1rk1/pp3p2/2b1p1pp/2R5/3Q4/P2BP3/1P3PPP/5RK1 w - -|d3e4 d8d4 e3d4 c6e4|Find the best move|0vRSX
+1334|r5k1/pppb3p/3pnqp1/3Q4/4P3/5P2/PPP1B3/2KR3R w - -|h1h2 f6f4 c1b1 f4h2|Fork|0F3dK
+1336|8/2p4k/1p1pb1p1/p1r3Rp/P1P1PK1P/1B3P2/2P5/8 b - -|e6c4 g5c5 b6c5 b3c4|Endgame|05oeO
+1340|3q2k1/p2N1p2/2p3pb/P1Pp1p2/1Q1P4/2N3r1/6B1/4R1K1 b - -|d8d7 b4b8 g8h7 b8g3|Fork|0VqmI
+1343|2rq1r2/1p3pbk/p1bpp1p1/7p/4P3/1PP2B1P/3B1PP1/1RQ1R1K1 b - -|d8h4 d2g5 h4g5 c1g5|Trapped piece|0zN6c
+1345|6r1/4kp1p/p1qp1p2/4p3/2PbP3/3P1QP1/Pr1B3P/5R1K b - -|b2d2 f3f6 e7e8 f6f7 e8d8 f7g8 d8c7 f1f7|Fork|06Dpr
+1346|r1b2rk1/pp2bppp/1qp1pn2/2P5/1P3B2/P3P3/4KPPP/RN1Q1B1R b - -|e7c5 b4c5 b6b2 b1d2|Defend|0mPZE
+1348|8/p1r5/4P3/R7/2N1k3/1P4r1/1K6/8 b - -|g3g6 a5e5 e4d4 e6e7|Endgame|0HCSS
+1350|6k1/1p3p1p/p1p5/3pQ2N/3P4/4PK2/2q5/8 b - -|c2g6 e5b8|Mate in 1|0EI7y
+1352|3r2r1/p1pk1p2/2p2p2/Q1Pb3p/8/1P4P1/P1P2P1P/R5K1 w - -|a5a7 d8a8 a7b7 g8b8 b7b8 a8b8|Trapped piece|0sfMe
+1353|rn3b1r/pbppkBpp/1p6/4N1n1/8/6P1/PPPP1P1P/RNB2RK1 w - -|f7c4 g5h3|Mate in 1|0QNnZ
+1354|2r3k1/pbr2ppp/1pnqpn2/3p4/1P1P4/P3PN1P/3NBPP1/2RQ1RK1 w - -|d1b3 c6d4 f3d4 c7c1 f1c1 c8c1|Discovered attack|05KtJ
+1354|5n2/r4kp1/4p3/p2p4/3P1N2/2P2PR1/Pr6/6RK b - -|f7f6 f4h5 f6e7 g3g7 e7d6 g7a7|Skewer|0LmWt
+1356|3r4/5p2/2k1p2p/6r1/4PQ2/5P2/2q3PP/RR5K w - -|b1c1 d8d1 c1d1 c2g2|Mate in 2|09rQp
+1358|8/p1p1B1pp/1b6/3Q4/2p4P/2k5/P2R2PK/2q5 b - -|c1d2 e7b4 c3b4 d5d2|Deflection|0ZIzH
+1360|rr4k1/3p1pb1/2pNp1pp/p3P3/1B1P4/2P4P/q3RPP1/3Q2K1 b - -|a2d5 c3c4 d5c4 d6c4|Trapped piece|0fClI
+1362|3r1n1k/1p2Nppp/8/nP6/3P4/q3P3/3QBPPP/5RK1 w - -|f1c1 a5b3 d2c3 a3c1 c3c1 b3c1|Fork|0sAg2
+1363|r1bqk2r/pp1n1p2/2p1pn2/4P1B1/2P5/2P5/P4PPP/R2QKB1R b KQkq -|d7e5 d1d8 e8d8 g5f6|Attraction|0e9I9
+1363|r4rk1/1p3ppp/p2p4/4n3/4b3/P3BN2/1PP2PPP/R3K2R w KQ -|e1c1 e5f3 g2f3 e4f3|Find the best move|04bdj
+1365|1kr5/pp5p/3q4/8/2B5/2Q4P/PKP5/4R3 w - -|c3d3 d6b4 c4b3 b4e1|Fork|0pQ3L
+1367|r1bqkbnr/pp1n1ppp/2p5/4p1B1/4N3/3P1Q2/PPP2PPP/R3KBNR b KQkq -|f8e7 e4d6 e7d6 g5d8|Find the best move|0Vxgw
+1373|4r1k1/ppp2pp1/8/3pPb2/5Q2/2Pq2Pp/1P6/2B2RK1 w - -|f4f5 d3g3 g1h1 g3g2|Mate in 2|0ywwd
+1373|7k/1r4b1/1nq1p1Qp/pp1pP2P/2pP4/P1P3R1/3B1P1K/8 b - -|c6d7 d2h6 d7f7 h6g7|Find the best move|0Fw4F
+1374|8/8/6K1/p4p1p/P6P/4k1P1/8/8 b - -|e3f3 g6f5 f3g3 f5g5|Endgame|0M5UN
+1374|r1bq2nk/ppppp2r/2n4b/6Q1/3P4/3B4/PPP2PPP/RNB1K1NR w KQ -|g5h4 h6d2 c1d2 h7h4|Discovered attack|0JyRK
+1376|4r3/pp4k1/3r1pp1/7p/3pPRbP/P2B2K1/1PP2RP1/8 b - -|g6g5 h4g5 f6g5 f4f7|Endgame|0cTf8
+1377|3r2k1/1pr2ppp/pN2p3/Pq1pP3/1P1P2Pn/4R2P/3NbP2/2RQ2K1 w - -|e3e2 c7c1 d1c1 b5e2|Pin|0RORs
+1379|2r2rk1/pp1qb1p1/7p/n3pp2/6bP/PPNPP1P1/1B1Q2B1/2R2RK1 b - -|a5b3 g2d5 g8h7 d5b3|Fork|0xjsK
+1382|2q2r2/R4p1p/3ppkp1/2p3N1/2P4P/8/1r3PP1/4R2K b - -|f8h8 a7f7|Mate in 1|0tsJR
+1383|rn2kb1r/p4pp1/2pqp3/1p6/3PB1b1/4PN1p/PP3P2/R1BQ1RKN w kq -|d1c2 h3h2 f3h2 d6h2|Mate in 2|0eVHQ
+1385|1k6/ppp5/3pq3/Q2Np3/2KnP1pP/Pr1R2P1/8/8 b - -|b3d3 a5c7 b8a8 c7d8 e6c8 d8c8|Mate in 3|0WbPK
+1386|2r2r1k/p4p1p/1p2ppq1/8/5P2/1P2PR2/PQ4PP/2R3K1 w - -|c1e1 c8c2 b2c2 g6c2|Endgame|0ODpZ
+1388|2r2rk1/1pq2ppp/p3p3/n2pP3/3P4/bPN1P3/Q3N1PP/2R2RK1 b - -|a3b4 c3d5|Find the best move|0ZBOu
+1388|3r1rk1/1bp3pp/pp6/4pN2/2q1p1Q1/2NnP1P1/PP2RP1P/5RK1 b - -|f8f7 f5h6 g8f8 h6f7|Pin|0OqgJ
+1388|4R3/p4kpp/6p1/7q/3P1r2/2P5/PP3P2/5QK1 w - -|f1e2 f4g4 e2g4 h5g4|Endgame|01TIK
+1390|2Rr1rk1/1Q1P2p1/4R3/p3N1qb/8/P4pp1/1PB2PP1/6K1 w - -|c8d8 g5c1 c2d1 c1d1|Mate in 2|0ZRbc
+1390|r4rk1/pRp2p1p/2q2p2/4P3/7Q/4R3/P1P3PP/7K b - -|c6b7 e3g3 g8h8 h4f6|Mate in 2|0dMiw
+1390|rn1qk1nr/pb3pbp/1pp3p1/3p4/Q2PP3/2N1BP2/PP4PP/R3KBNR w KQkq -|c3d5 b6b5 a4b3 c6d5|Find the best move|0PRpd
+1391|3rk2r/ppq2ppp/2n5/8/6n1/2N1bN2/PPPB1PP1/R2QKB1R w KQk -|f2e3 c7g3 e1e2 g3f2|Mate in 2|0wjKA
+1393|r3k3/1q2n1br/pp1Q4/3P1p2/N3p1p1/8/PPP2PPP/3R1RK1 b q -|b7d7 d6d7 e8d7 a4b6 d7d6 b6a8|Fork|0Qzi9
+1394|4R1rk/5Qp1/n6p/p1p4N/2P5/7P/5PPK/1q6 b - -|g8e8 f7g7|Mate in 1|0HlM2
+1394|r5k1/4qr1p/p5p1/1p1Qp3/2p5/2P1p1P1/PP5P/4RRK1 b - -|a8d8 f1f7 d8d5 f7e7|Endgame|0ZLqw
+1401|5r2/pQN1r2p/2n2kp1/5p2/8/7P/PP3RPK/2q5 b - -|c6d8 c7d5 f6g7 b7e7|Fork|0z903
+1401|rnb2rk1/pp3pp1/2p5/4R3/5p1q/3B4/PPP3PP/R1BQ2K1 b - -|b8d7 e5h5 h4h5 d1h5|Find the best move|0CaMF
+1402|Q7/p4kp1/5n2/1pB5/7q/P2P1n1b/2P2PP1/R4RK1 w - -|g2f3 h4g5 g1h1 g5g2|Mate in 2|0F9o7
+1402|r4rk1/Np3ppp/4p3/3p3b/1b1Pn3/1P2PNPP/1P3PB1/R4RK1 w - -|a7b5 h5f3 g2f3 e4d2 g1g2 d2f1|Fork|0Zzgz
+1404|5Q2/6pk/5p1p/3Rnn2/8/7P/2r2N2/7K w - -|f2g4 f5g3 h1g1 e5f3|Mate in 2|0Z48E
+1404|r2qk2r/pp2ppbp/3p1np1/5b2/3P4/2NB1NP1/PPPQ1PP1/2KR3R b kq -|d8d7 d3b5 d7b5 c3b5|Pin|08r0d
+1405|1r5r/2qRbkpp/4pn2/2p5/Q3P3/2N2N2/5PPP/R5K1 b - -|c7d7 f3e5 f7e8 e5d7|Fork|0s0aJ
+1407|6k1/6p1/4Pq1p/2p1pP2/2PRQ1P1/1P6/r1B4P/7K b - -|e5d4 e6e7 f6e7 e4e7|Endgame|04gj5
+1408|r4rk1/pb1p2p1/1p1bq2p/3N3B/2PpPpQ1/3P4/PP3P1P/R3K1R1 b Q -|b6b5 g4g7|Mate in 1|0QcrK
+1410|3Q3k/q3r1p1/2p1r1Bp/p7/Pp6/5P1P/1P4P1/4R2K b - -|e7e8 d8e8 e6e8 e1e8|Mate in 2|03eaM
+1413|r3r1k1/2pbNp2/p2n3p/1p1P2q1/8/1P1Q2nP/PBB2bPK/RN6 b - -|e8e7 d3h7 g8f8 h7h8 g5g8 b2g7 f8e8 h8g8|Mate in 4|0SUud
+1414|8/1p6/1Kp5/2P2kp1/1P3r2/1R6/8/8 b - -|g5g4 b6b7 g4g3 b3g3|Endgame|0SGO2
+1414|8/6k1/2pq1ppp/1p2N3/1P1P1Q2/r6P/r2n1PP1/1R2R1K1 w - -|e5d3 d6f4 d3f4 d2b1|Find the best move|03aIJ
+1415|2r4r/5kb1/p2p1p2/3Pp2R/1p1qP1Q1/1B6/PP6/1KB5 w - -|h5h8 d4d3 b3c2 d3c2 b1a1 c2c1|Mate in 3|0lRVf
+1415|6k1/2r4p/5Pp1/5bP1/3pB3/qPr1bN2/P3Q3/1K1R3R w - -|e4f5 c3c1 d1c1 c7c1 h1c1 a3c1|Mate in 3|0cUxj
+1416|1q4k1/4ppbp/6p1/3P4/2r1N2P/3Q2P1/2p2P2/2R3K1 b - -|b8b1 c1b1 c2b1r d3b1|Endgame|05UmM
+1416|8/5rkp/2Bp1pp1/8/8/1Q4PP/PB3PK1/1q1r4 b - -|d1d3 b2f6 f7f6 b3b1|Discovered attack|13TO2
+1422|8/5B2/1p4Pp/8/P1P2k2/7r/5K2/8 b - -|h3g3 c4c5 b6c5 a4a5|Defend|12Ce2
+1424|r3k2r/pppq1ppp/2np1n2/2b1p3/2B1PP2/2NP1Q1P/PPP3P1/R1B1K2R w KQkq -|c3a4 c6d4 f3d1 d7a4|Discovered attack|0FV0p
+1424|r4rk1/pqpb2p1/7p/b1p2p2/4p3/PPN3QP/2PB1PP1/R3R1K1 w - -|d2h6 a5c3 g3c3 g7h6|Find the best move|0hQss
+1427|5rk1/1p2bpp1/p3p2p/P1npP3/3N1P2/2P1B3/6PP/1R4K1 b - -|f8b8 d4c6 b8e8 c6e7 e8e7 e3c5|Endgame|06ATM
+1428|r1bq1rk1/1p2bp1p/p4npQ/3p2N1/3PP3/2Np4/PP3PPP/R4RK1 b - -|d5e4 c3e4 f8e8 e4f6 e7f6 h6h7 g8f8 h7f7|Mate in 4|0sxvn
+1429|2kr3r/pppq1ppp/2n1pn2/8/1b1p1P2/1PNPPB2/PBP3PP/R2Q1RK1 w - -|e3d4 d7d4 f1f2 b4c3 b2c3 d4c3|Find the best move|05Ig8
+1429|8/8/kP2N3/P4p1p/4b3/3p2P1/2pK3P/8 w - -|e6g7 a6a5 g7h5 a5b6|Endgame|0jMqq
+1430|r4r2/5pkp/p3pnp1/1p6/2pP3q/2P1Q1N1/PPB1R3/1R4K1 w - -|e2h2 h4h2 g1h2 f6g4 h2g1 g4e3|Fork|0bArG
+1432|3b4/2rPk2p/3R1pp1/4p3/p1N1P3/3K1P1P/6P1/8 w - -|d3c3 c7c4 c3c4 e7d6|Endgame|0vLZG
+1432|3r4/1b1r1k1p/p1q1p1p1/4Qp2/3P4/2N4P/PP1R2P1/3R2K1 w - -|e5c5 c6c5 d4c5 d7d2 d1d2 d8d2|Find the best move|043Fj
+1434|1r5k/ppp3pp/4br2/3Bp3/Q3Pp1q/2P2P2/PPR3PP/6RK w - -|a4a7 h4h2 h1h2 f6h6|Mate in 2|0arJ0
+1441|r7/2R5/Pp1r1p2/1q1kp3/8/6P1/5PQP/6K1 b - -|d5d4 g2a8 b5b1 g1g2 b1e4 a8e4|Free piece|08Glh
+1442|2r2r2/5p1k/1p2pBpp/p2pP3/q2PP2Q/3R4/PP4PP/5nK1 b - -|c8c1 h4h6 h7h6 d3h3|Mate in 2|0sN7Z
+1442|8/1pp1Q3/p2p1r1k/4n3/4P3/4bq1P/PPP3R1/6RK b - -|e3g1 e7g7 h6h5 g7g5|Mate in 2|07LR2
+1443|r1b1k2r/ppp1qpp1/2np1n1p/bQ1Bp3/4P3/B1PP1N2/P4PPP/RN2K2R b KQkq -|e7d7 d5c6 d7c6 b5a5 b7b6 a5b4|Pin|0SHxr
+1447|6k1/6pp/4pp2/3b4/1P6/1P6/6PP/rBR3K1 b - -|d5b3 b1h7 g8h7 c1a1|Discovered attack|047uP
+1448|r1b2rk1/pp1n1pb1/4p1p1/2ppPq1p/5P2/N1P1P1PP/PPQB4/2KR1B1R b - -|a7a6 f1d3|Find the best move|0Ztv8
+1451|8/8/6p1/3NPk2/7P/3n2K1/4r3/3R4 b - -|d3e5 d1f1 f5e4 d5c3 e4e3 c3e2|Fork|0aakq
+1453|2r5/2R5/1K2B1p1/5pk1/7p/5P1P/5P2/8 b - -|c8c7 b6c7 g5f4 e6d5|Defend|0GBG4
+1453|r1bqk2r/p2n1ppp/1p1bpn2/3pN3/3P4/2P3B1/PP1N1PPP/R2QKB1R b KQkq -|d7e5 d4e5 d6e5 g3e5|Fork|03ffj
+1454|8/5R1p/6pk/p2B4/3P1PPP/3b4/2p4K/1r6 b - -|c2c1q g4g5 h6h5 d5f3 h5h4 f7h7|Mate in 3|042eg
+1455|r1r3k1/3n1pp1/p2p3p/1p1Pp1q1/4Pn2/1P2R2P/PB1QNPP1/R5K1 w - -|e3g3 f4h3 g1f1 g5d2|Discovered attack|09Jp9
+1456|8/1pq3kp/p5p1/2B2Q1b/2P2b1P/1P1P4/P3r3/1K4R1 b - -|c7e5 f5f8|Mate in 1|0Edti
+1458|4r1k1/5ppp/B1rp1bn1/1Q6/1R3P2/P3B2P/1PP3q1/1K3R2 w - -|f1g1 g2c2 b1a2 e8e3|Find the best move|0ZKPK
+1458|8/p3k3/1pp5/4r3/P7/1B2n2P/4R1PK/8 w - -|h2g3 e3f5 g3f2 e5e2 f2e2 f5d4 e2d3 d4b3|Fork|14AsM
+1461|r5k1/p1n3N1/1p1p2p1/2pP4/2P3q1/PQ1p4/1P3PP1/R1B1K2R w KQ -|g7e6 g4e2|Mate in 1|0SepB
+1463|8/1q1p1k2/p3pBp1/1p1bPr1p/1P3P1P/P1Q2PK1/8/2R5 b - -|d5c6 c3c5 f5f6 e5f6|Endgame|0fsYJ
+1465|3rr3/p4pkp/1p1q1np1/3p4/1P1Q1R2/4PNP1/P4PP1/3R2K1 b - -|e8e4 f4e4 d5e4 d4d6 d8d6 d1d6|Pin|0acbz
+1471|1r2r2k/p6p/6p1/3Q2N1/6n1/6P1/PP5P/4qR1K w - -|f1e1 e8e1 h1g2 g4e3|Endgame|035xn
+1471|6k1/2b5/1pn2r1p/p3p1p1/3pRp1N/P2P2Pq/1PP1QP1P/5RK1 w - -|h4g2 f4f3 e2f3 f6f3|Fork|0c4OH
+1471|6rk/pp3p1p/5p2/4n1q1/2rQB3/6P1/PPP2P1P/3R1RK1 w - -|d4e3 g5e3 f2e3 c4e4|Find the best move|0XKzp
+1472|8/5k2/5p2/2RPr3/P2Kb3/4P3/8/8 b - -|f7e7 d5d6 e7d6 c5e5|Discovered attack|06KVw
+1472|r7/1p4k1/2pp1q2/p3prpQ/P5R1/8/1PP2PPP/3R2K1 w - -|f2f3 a8h8 h5h8 g7h8|Trapped piece|0QY4S
+1476|3r4/p6p/2p1R1p1/2kp4/B4P2/P2n3P/1P4P1/6K1 b - -|d8d6 b2b4 c5d4 e6d6|Deflection|0gdNS
+1476|4k2r/1pq2p1p/p1nb1p2/7Q/2B5/7P/PPP2PP1/3KR3 b k -|e8f8 h5h6 f8g8 e1e8 d6f8 h6f8|Mate in 3|0AOEv
+1481|3r3k/6pp/4Qp2/1Pq5/P7/1P1r1n2/5PPP/R1R3K1 w - -|g1h1 c5c1 a1c1 d3d1|Sacrifice|04ahy
+1481|4r1k1/1p4p1/p2rp2p/4P1q1/2R2n2/PP3Q2/1B3PP1/5RK1 b - -|d6d3 f3f4 g5f4 c4f4|Find the best move|0JQ6K
+1481|8/8/8/3b1p1p/4k1pP/6B1/5RPK/3r4 b - -|d5e6 f2e2 e4d5 e2e5 d5d6 e5e1|Discovered attack|0P1qU
+1482|r4r1k/1bp2qpp/pp2np2/3N4/1PQ5/5NP1/P1P2PP1/3RR1K1 w - -|c4e2 b7d5 d1d5 e6f4 g3f4 f7d5|Discovered attack|0D2NH
+1485|r3k2r/ppp2pp1/3bpq1p/4N3/3n2B1/5Q2/PPP2P2/R1B2RK1 w kq -|f3f6 g7f6 e5f7 e8f7|Find the best move|061ZF
+1485|rnbqk2r/pp3ppp/5n2/3Pp3/1bB5/2N2N2/PP3PPP/R1BQK2R b KQkq -|c8g4 d1a4 b8d7 a4b4|Fork|0gEcj
+1486|5rk1/5ppp/4p3/p7/r7/3R1Q2/q5PP/5R1K b - -|a2b2 f3f7 f8f7 d3d8 f7f8 f1f8|Mate in 3|0aiQ5
+1488|3r2k1/2q3p1/p1p3Qp/6P1/5P1b/4P2P/PPr5/R4RK1 b - -|d8d2 g6e8 g8h7 g5g6|Mate in 2|0KdRl
+1489|r4rk1/1b4p1/p2p3p/2p1pp2/1pP1P3/1P1P1Q1P/1P1qRPPN/R5K1 b - -|f5e4 f3f8 g8f8 e2d2|Find the best move|0OedL
+1490|2k5/pp2pr1p/4q3/2p1b1r1/3pQ1P1/P2P1P1P/1PP3K1/R3R3 b - -|f7f4 e4f4 e5f4 e1e6|Discovered attack|09wyZ
+1490|r7/p5Q1/1p1k2Bp/2pP4/7P/P5Pb/1P2qP2/5RK1 w - -|f1c1 e2f3 g6e4 f3e4 g7f6 d6d5 c1d1 d5c4|Defend|0cOiQ
+1492|r1b1k1nr/p1p2ppp/8/1pbq4/8/2PB1n2/PP1P1PPP/RNBQK2R w KQkq -|g2f3 d5d3 d1e2 d3e2|Free piece|0Lbpz
+1492|rn2k2r/ppq1ppbp/3p2p1/1PpP4/Q3n3/8/PP3PPP/R1B1KBNR b KQkq -|e4f6 b5b6 c7d7 f1b5|Pin|06vv6
+1495|5rk1/Q4pp1/4b2p/6q1/8/7P/5PP1/R1R3K1 w - -|a7b7 e6d5 b7d5 g5d5|Endgame|0cAeC
+1495|8/8/1p1n1B1p/p1k1K1p1/P7/7P/5P2/8 b - -|d6f7 e5e6 f7d6 f6e7 c5b4 e7d6|Defend|11sdN
+1498|r5k1/1ppb1rpp/1q1p2n1/3Pp1Q1/2P1P3/1P2BP2/1K6/3R2RB b - -|b6a5 d1a1 a5a1 g1a1 a8a1 b2a1|Find the best move|134ZV
+1500|2kr1b1r/ppp2ppp/4pnq1/3P4/2P2Pn1/2N5/PP2B1PP/R1BQ1RK1 w - -|h2h3 f8c5 g1h1 g4f2 f1f2 c5f2|Fork|0QaRJ
+1500|8/4k3/2pb1p2/5P2/p1P1K3/2P5/P2B4/8 w - -|d2f4 d6f4 e4f4 e7d6 f4e4 d6c5 e4d3 a4a3|Endgame|05PrB
+1502|3r2k1/pp3ppp/7q/3p1P2/6nn/P1PB3K/2P1Q3/R4R2 w - -|e2g4 h4f5 h3g2 f5e3 g2g3 e3g4|Fork|0QTP0
+1503|8/2r2p1k/P3p1p1/3p3p/7Q/7P/3q1PPK/1R6 b - -|c7a7 b1b7 a7b7 a6b7 d2b2 h4e7|Pin|0UFGT
+1503|r3k3/p1p2p2/2P2N2/3PP3/P4q2/6p1/2Q2p2/5K2 b q -|e8e7 c2c5 e7d8 c5f8|Mate in 2|0BccL
+1503|r7/5pk1/1p1r3p/5PpP/P2p1nP1/1P1NR1K1/8/3R4 w - -|d3f4 g5f4 g3f4 d4e3|Endgame|0Cbss
+1504|4k3/p7/3K1p2/2P1p1p1/P7/5P2/7P/8 w - -|d6e6 g5g4 f3g4 e5e4 e6f6 e4e3|Sacrifice|10hcN
+1506|r2qk2r/1p1n1ppp/p2bp3/3pNb2/3P2P1/2N1P3/PP3P1P/R1BQ1RK1 b kq -|d7e5 d4e5 d6e5 g4f5 d8g5 g1h1|Find the best move|0DY1y
+1508|4kb1r/p1r2ppp/8/8/2b1B3/2P5/PP3PPP/R1B1K2R w KQk -|c1f4 c7e7 f2f3 f7f5 e1c1 f5e4|Pin|10fuz
+1509|4r3/5k1p/p1p3p1/3b1p2/1P6/P3NP1P/5KP1/3R4 b - -|f7e6 e3d5 c6d5 d1e1|Endgame|0voxN
+1511|4b3/1pb3p1/p1p1p2p/2PpP1k1/PP1Pp3/4P3/4B1PP/4B1K1 b - -|e8h5 h2h4 g5g6 g2g4 h5g4 e2g4|Trapped piece|08Lcw
+1511|r1bq1rk1/pp1n1ppp/2n1p3/2bpP3/3N1P2/2NBB3/PPP3PP/R2Q1RK1 w - -|d4c6 c5e3 g1h1 b7c6 d3h7 g8h7|Free piece|0gV3p
+1513|2r5/ppB2ppp/2n1k3/8/4P3/8/PK3PPP/3R4 w - -|d1d6 e6e7 d6c6 b7c6|Endgame|0KxdE
+1513|3r2k1/pbr2pp1/1p1q3p/n3p2B/2PPPB2/P2Q4/6PP/R4RK1 w - -|f4e5 d6e5 d4e5 d8d3|Discovered attack|0yOgr
+1514|2q3k1/pp4pp/3p1r2/3Pp1N1/1B2Pp2/1P6/P3QP2/3K4 b - -|f6g6 e2h5 g6h6 h5f7|Endgame|0Mlvd
+1514|r2nr1k1/pppq2pp/3p2b1/3P1pbB/3P1B2/7P/PP3PP1/2RQR1K1 w - -|f4g5 e8e1 d1e1 g6h5|Find the best move|0qSTh
+1516|8/p7/1pp1kb1N/3p4/3P1Np1/3KP1r1/PP6/8 b - -|e6e7 h6f5 e7f7 f5g3|Fork|0SJvN
+1516|r1b1k2r/pp1p1ppp/4p3/1B6/3Pq3/8/P1P3PP/R1BQ1K1R w kq -|c1b2 e4f5 f1g1 f5b5|Fork|0k8R6
+1516|r1b1k2r/pp2b3/2n4p/1B1pB1p1/4n3/2P2N1P/PP3P2/RN2K2R b KQkq -|a7a6 b5c6 b7c6 e5h8|Find the best move|11OxI
+1517|6k1/pp1bq1p1/2p3Qp/3p1p2/8/P2BB2P/1P3KP1/8 w - -|e3h6 e7h4 f2f3 h4h6 g6h6 g7h6|Endgame|0g1VU
+1520|8/3k1pp1/p3p3/1pq5/3N1Q2/rPn2P1P/6P1/4R1K1 b - -|a3b3 f4f7 c5e7 f7e7 d7e7 d4b3|Endgame|0dur0
+1523|2k1r3/pp2p3/3p1p2/1NpP4/2P5/Q5Pr/PP3KPq/4R3 b - -|a7a6 b5d6 e7d6 e1e8|Endgame|0ZqLA
+1524|r4rk1/1bp2ppp/p2b4/3N4/4P2q/2B5/PPP2PPP/R2Q1RK1 w - -|g2g3 h4e4 f1e1 e4d5 d1d5 b7d5|Find the best move|0qt5t
+1528|5rk1/2p3pp/p2q1p2/1r2nQ2/3p4/3P2P1/PPP2P1P/R1B1R1K1 w - -|c1f4 e5f3 g1h1 b5f5|Fork|10xR7
+1532|4r2k/1p4p1/p5b1/7p/1P1Bp3/2P1Q2P/5PPK/3q4 b - -|d1d3 e3h6 h8g8 h6g7|Mate in 2|0BIxv
+1532|8/6k1/5p2/1pQ3pp/8/1KP4P/5PP1/3q4 w - -|b3b4 d1a4|Mate in 1|0BepY
+1534|2Q1k2r/p2n4/4p2p/3p1pp1/3P4/3qP2P/PK1B4/R7 b k -|e8e7 d2b4 e7f7 c8d7 f7g6 d7e6|Deflection|0Pj1S
+1536|1r1qbr2/6bk/3p3p/1ppPpp2/7N/1P1P2P1/3Q1PBP/4RRK1 w - -|h4f5 f8f5 g2e4 e8g6|Free piece|0rI1h
+1538|1r2r3/p2k3p/2bP1q1P/1p2ppp1/1P6/1KPB4/P6Q/3R1R2 b - -|e8f8 d3f5 f6f5 f1f5|Find the best move|00RzK
+1538|k5B1/pp6/8/2p2P2/3nPQ2/8/P4K2/q7 w - -|g8d5 a1b2 f2f1 b2e2 f1g1 d4f3 f4f3 e2f3|Endgame|09RfF
+1539|rn1qkb1r/pp3ppp/3pB3/7Q/4n3/8/PPP2PPP/RNB1K2R b KQkq -|d8f6 h5b5 b8c6 b5b7|Find the best move|0E3lD
+1545|3r2k1/2q2ppp/2p5/pp1npP2/1rB2n2/1P3QRP/2P1NPP1/4R1K1 w - -|e2f4 e5f4 g3g7 g8g7|Find the best move|0GE1g
+1548|3k3r/1pq3pp/p4p2/2bQp3/2P5/8/PBP2PPP/4R1K1 b - -|d8e7 b2e5 f6e5 e1e5|Endgame|04poq
+1548|r3kr2/pp1qp1Qp/3n2p1/2pP4/8/2N4P/5PP1/2R1R1K1 b q -|e8c8 e1e7 d6f5 e7d7 f5g7 d7g7 d8d7 g7d7|Find the best move|07w6r
+1552|rnbqk2r/p1p1ppbp/1p1p1np1/8/3P1B2/2P1PN2/PP1N1PPP/R2QKB1R b KQkq -|c8a6 f1a6 b8a6 d1a4 d8d7 a4a6|Fork|02obx
+1553|r3k2r/pbqpbppp/1pn1pn2/2p5/2P2B2/P1NP1NP1/1P2PPBP/R2Q1RK1 b kq -|e7d6 c3b5 d6f4 b5c7|Find the best move|0dr6u
+1554|4k3/2R5/4P3/2N2rp1/P4n1p/1P6/8/4K3 w - -|a4a5 f5c5 c7c5 f4d3 e1f1 d3c5|Fork|0eAEr
+1556|r7/3r1ppk/1q5p/p3pP1P/Rpp1P1Q1/1P6/1PP3P1/5R1K b - -|c4b3 f5f6 b6f6 f1f6|Endgame|0EMWX
+1558|r1b2rk1/2q1bppp/p1p2n2/2Pp4/1P1N4/2P5/P4PPP/RNBQ1RK1 w - -|c1g5 f6g4 d4f3 e7g5|Discovered attack|09WPA
+1560|r7/2p2kPr/1p1pbR1P/6B1/p3p3/2P1P3/8/2K5 b - -|f7e7 f6f8 e7d7 f8a8|Discovered attack|0byNG
+1564|8/p1p5/1p1b4/1P3kP1/3K1P2/2P3P1/8/8 b - -|f5g4 g5g6 d6f8 d4e5 f8g7 e5e6|Defend|0rZS1
+1566|2kr1b1r/ppp3pp/3pp3/8/4P3/4B3/PPP2PPP/R3K2R w KQ -|e3a7 b7b6 a7b6 c7b6|Quiet move|0lPHi
+1566|8/5p2/p2k1p1p/1p1Pr3/1Pn1B3/P2R1P1P/6P1/6K1 w - -|g1f2 f6f5 g2g4 f5e4|Trapped piece|0S5Uz
+1566|r1bq1rk1/1pp2pbp/p1np1np1/4p1B1/2B1P3/2NP1Q1P/PPP1NPP1/R3K2R b KQ -|c6d4 e2d4 h7h6 g5f6|Find the best move|0dRKU
+1566|r2q1r2/1p5k/1np1Q1pp/pb6/3pN3/6P1/PP2PPBP/R3R1K1 w - -|e4d6 f8f6 e6f6 d8f6|Find the best move|0HqC3
+1573|8/8/1p3k1p/pPp2pp1/P1P2P1P/4K3/6P1/8 w - -|h4h5 g5f4 e3f4 f6e6|Defend|12Xqj
+1577|2kr2nr/ppp1q3/2np3p/8/3PPB1b/N1PB4/PP1K4/R2Q3R b - -|h4g5 d1g4 c8b8 f4g5|Find the best move|0rTuh
+1580|8/2rk1R2/p1Np2p1/1p1Pp1P1/5n2/P7/1PP5/2K5 b - -|d7c8 f7f8 c8b7 f8b8|Mate in 2|0tLqK
+1580|8/5p2/6p1/2KpP1P1/P2P4/4Bpk1/4b3/8 b - -|f3f2 e3f2 g3f2 c5d5|Endgame|0YmKW
+1581|1RR5/5ppk/5n1p/r2p4/3Pp2P/4P1P1/3NqPN1/7K b - -|f6g4 c8h8 h7g6 g2f4 g6f5 f4e2|Fork|0Fnar
+1583|3rk3/R1Rb1p2/4p3/4PnP1/8/3p1B2/P5K1/8 w - -|f3e4 d3d2 e4c2 f5e3 g2f3 e3c2|Endgame|0pY9k
+1584|4rr1k/pp3qp1/2p4p/8/3P1pQ1/3P3R/6PP/5R1K b - -|e8e3 h3e3 f4e3 f1f7|Endgame|03rZM
+1584|7K/3Q2P1/6k1/4q3/8/8/8/8 w - -|h8g8 e5b8 d7c8 b8c8|Mate in 2|0wb7t
+1585|2rk1r2/pp2Rp2/2nq1P1p/NB1p3Q/8/8/PPP2PPP/1Kb5 b - -|c6a5 e7d7 d6d7 b5d7 d8d7 h5d5|Fork|0gd0f
+1591|8/2p3k1/1p1p1r2/1PnPpPK1/p1P5/P6R/4B3/8 b - -|e5e4 h3h7 g7h7 g5f6|Deflection|0zbFX
+1591|8/pp1r4/3Pk2p/8/4K1P1/8/P7/7R b - -|d7d6 h1h6 e6e7 h6d6 e7d6 e4f5|Defend|0UcXP
+1591|r4rk1/bppq1pp1/2Pp3p/8/4n3/2N4P/B1P2PP1/1RBQR1K1 b - -|e4c3 c6d7 c3d1 e1d1|Find the best move|0qRwT
+1593|3r2k1/p4ppp/1p3b2/2n5/1P6/4P3/P1R2PPP/2R3K1 b - -|c5d3 c1d1 d3b4 d1d8 f6d8 c2c8|Pin|0ScEw
+1593|r1bk4/pppp2Q1/3q1p2/8/8/2N2N2/PbPP1PPP/R3K3 b - -|b2a1 g7g8 d8e7 c3d5 d6d5 g8d5|Find the best move|0Dt0s
+1594|2r3k1/1p1r1ppp/p3pn2/2P2q2/3P3P/4QNP1/P4P2/1RR3K1 w - -|b1b6 f6d5 e3a3 d5b6|Fork|0VEWT
+1594|r2q1rk1/1b3ppp/p1nbp1n1/1p5Q/3N4/2P1B3/PPBN1PPP/R3K2R b KQ -|d8h4 c2g6 h4h5 g6h5|Find the best move|0brcG
+1595|1r1qkb1r/p3nppp/Q1ppb3/3nP3/2BP4/5N2/PP3PPP/RNB1K2R w KQk -|e1g1 d5b4 a6a4 e6c4|Discovered attack|0MvRo
+1597|6rr/1pk5/p1n1b3/3n1ppp/2BP4/8/P1RQ1PPP/6K1 b - -|f5f4 c4d5 e6d5 d2a5 c7b8 a5d5|Pin|0KMRI
+1597|r1r3k1/p4ppp/4p1n1/3qP3/Q1pP4/2P5/3N1PPP/R4RK1 w - -|f1b1 g6f4 d2f3 f4e2 g1f1 e2c3|Find the best move|0qxUE
+1598|2r1rb2/pbqR1p1k/1p3p1p/2P1NN2/8/6Q1/PP3PPP/R5K1 b - -|c7e5 d7f7 h7h8 f7f8 e8f8 g3g7|Mate in 3|0Bpwo
+1598|3rr3/pp1b2pp/1qpQ1nk1/8/4N3/5P2/P5PP/R3R2K b - -|e8e6 d6g3 g6f7 e4g5 f7g8 g5e6|Fork|0Wz9Y
+1598|r7/5p1k/2R2P1p/pp1pq3/4b1P1/4Q2P/PP6/5RK1 w - -|f1f2 d5d4 c6c5 d4e3 c5e5 e3f2|Endgame|0KED0
+1599|8/4r3/8/7p/6k1/2R1p1P1/4K3/8 w - -|c3e3 e7e3 e2e3 g4g3 e3e2 g3g2|Defend|0ydUx
+1600|3r2k1/pp3pp1/4p2p/3rP3/1q1P2R1/6Q1/PP4PP/3R2K1 b - -|g7g6 g4g6 f7g6 g3g6 g8h8 g6h6|Sacrifice|054ce
+1603|8/6p1/4k2p/4p3/p1P5/PrR1K2P/6P1/8 w - -|c3b3 a4b3 e3d2 e5e4|Defend|08qtA
+1603|r1q1k2r/4bpp1/pN1p3p/B2bp3/1p6/1P3N2/1PP1QPPP/4K2R b Kkq -|d5f3 e2f3 e8g8 b6c8|Find the best move|0FmN3
+1606|8/8/2p4P/kp6/6P1/P1b5/5P2/5K2 b - -|a5a4 g4g5 a4a3 g5g6 b5b4 g6g7 b4b3 g7g8q|Promotion|0QHm1
+1609|8/8/2k2p1p/1pp1pPpP/1P2P1P1/n1PK1N2/8/8 b - -|c5c4 d3d2 a3b1 d2c2|Defend|12yw3
+1609|r4r1k/pp3ppB/1qn5/8/8/P4P1Q/1P1K3P/R6R b - -|b6b2 h7c2 h8g8 h3h7|Mate in 2|0NifZ
+1611|r6r/pR2Bppp/4p1k1/8/3PQ1n1/2PpP3/5P1P/4KNq1 b - -|g6h5 b7b5 g7g5 b5g5|Find the best move|0rNIp
+1613|6k1/3R2p1/7p/r7/5PKP/p1P1r3/2B5/R7 w - -|d7d3 h6h5|Mate in 1|0scfN
+1615|rnb2rk1/ppp3pp/4p3/5p2/3P4/2PB2R1/P1PKN1Pq/R4Q2 b - -|f5f4 g3h3 h2h3 g2h3|Trapped piece|0Mvvw
+1616|2r3k1/3r2bp/1R6/p2qpp2/P1p5/4BPPP/1P2Q3/2R3K1 w - -|g1f2 f5f4 g3f4 e5f4|Find the best move|0atr1
+1617|3Q1qk1/r7/4B2p/7n/4pP2/5b1n/6NP/5R1K b - -|g8g7 d8d4 g7h7 d4a7|Fork|0I16I
+1618|2k3rr/1ppbq2N/p2pp1nQ/5p2/3P4/2N1P3/PPP2PPR/2K4R w - -|h6g5 h8h7 g5e7 h7e7|Find the best move|07i51
+1618|r5k1/5ppp/2qpb3/4p3/1p2P3/p4P2/PPPQ2PP/1K1R3R w - -|d2d6 e6a2 b1c1 a3b2 c1b2 c6c3|Attraction|0FFRm
+1619|r1bq2k1/pppprpp1/5n1p/3N4/2P1P2B/3Q4/PP3PPP/R3K2R b KQ -|e7e4 d3e4 f6e4 h4d8|Find the best move|01hOX
+1620|1r2r1k1/pp2bpp1/2p3p1/8/3P1B2/2PQ1PP1/q1P4P/1R2R1K1 b - -|e7d6 f4d6 e8e1 b1e1|Free piece|0sLyR
+1628|8/1ppb2k1/3p2p1/p2Pp1q1/2P2rP1/4N3/PPK4Q/7R b - -|d7g4 h2h8 g7f7 h1h7|Mate in 2|0ii9f
+1631|2r3k1/6pp/2b5/3R4/3P4/R3P1BP/5P1K/1r6 w - -|a3c3 b1h1 h2h1 c6d5 h1h2 c8c3|Discovered attack|01iLZ
+1631|8/1p2kp2/4q3/4Q3/8/4P2P/2pr1PP1/2R3K1 w - -|e5c5 e6d6 c5d6 e7d6|Defend|0PF4a
+1631|r4rk1/2p1qpp1/p3bn1p/1N2N3/1p1P4/1P3Q1P/1PP3P1/R3R1K1 b - -|a6b5 a1a8 f8a8 f3a8|Find the best move|051H4
+1636|1R6/1p2R3/pk3Np1/2p2p2/8/n1r3P1/P2r1PP1/6K1 b - -|d2a2 f6d5 b6a5 d5c3 a2a1 g1h2|Fork|0t8Gk
+1638|8/pp3p2/2p5/1PPkP1p1/P2P4/4K2p/7P/8 b - -|c6b5 a4b5 d5e6 e3e4|Defend|0rnNx
+1641|r5k1/pp6/2p4b/2pPp2p/2P1P1b1/2N2rN1/PP5P/1K4RR b - -|h6e3 g3h5 e3g1 h1g1 g8f7 g1g4|Pin|0aES0
+1643|r5k1/pp3p2/2nq1Bb1/6Q1/2pP1R1P/P1P3P1/P3rP1K/8 b - -|c6e7 g5h6 d6f6 f4f6|Find the best move|141EI
+1645|1k6/p2r1p1p/1R3Q2/2r1p3/8/2q3PP/P1P2PK1/1R6 b - -|a7b6 f6b6 d7b7 b6b7|Mate in 2|0ggVw
+1646|r3k2r/ppp2p1p/2npbp2/4p3/2P1P2N/N2Pn2P/PP2B1P1/R3K2R b KQkq -|c6b4 e1d2 e3g2 h4g2|Find the best move|13UsZ
+1648|5b2/6pk/1nNN3p/2pP3b/2P1p3/1qB3Q1/5PP1/6K1 w - -|d6e4 b3b1 g1h2 b1e4|Fork|044U6
+1648|r1b2r1k/pp1q3p/2p2b2/3pB1p1/3PpP2/1Q4P1/PP2P1BP/4RRK1 b - f3|g5f4 f1f4 f6e5 f4f8|Find the best move|0kW5T
+1649|2k2b1r/pppr1p2/6p1/3NpQ1p/4P2q/7P/PPP2PP1/3R1RK1 w - -|d5e7 h4e7 f5d7 e7d7 d1d7 c8d7|Free piece|0eoYy
+1652|2r2rk1/p4pbp/1p3np1/1P2p3/4P3/2NqBQ1P/1P4P1/2RR2K1 b - -|d3c4 c3d5 f6d5 c1c4 d5e3 c4c8|Discovered attack|0hMUB
+1654|7k/1b4p1/p3Q2p/1p2P3/4qP1N/P6P/1Pr3PK/5R2 w - -|f1g1 e4f4 h2h1 f4h4|Fork|0MlG6
+1655|r6r/pp3pk1/1q4p1/n5N1/P1p1Q3/7P/BPn3P1/R3R2K b - -|a8e8 e4c2 e8e1 a1e1|Free piece|0Uk2e
+1656|7k/2p2R1p/p3P3/8/1P2K3/P4P2/2pr3P/8 w - -|e6e7 d2e2 e4d3 e2e7 f7e7 c2c1q|Promotion|0Z3KE
+1656|r2qkb1r/pp1b1pp1/2n2n1p/1Np5/2P2B2/5N2/PPP2PPP/R2QK2R b KQkq -|a7a6 b5c7 d8c7 f4c7|Fork|0zHz1
+1657|2r1kb1r/p2q1ppp/1pnp1n2/1QpNp3/2P5/4P1Pb/PP1PNPB1/R1B2RK1 b k -|d7g4 d5f6 g7f6 g2c6|Discovered attack|0MhDQ
+1657|4r3/6k1/p2rpqp1/3p1p2/2p5/2P4R/PP2RQ2/2K5 b - -|e8h8 h3h8 g7h8 f2h2 h8g8 h2d6|Fork|0SCWX
+1657|r4rk1/1pp2pbp/2n1bnp1/2q1p3/4P3/1NP2PB1/PQ4PP/1KNR1B1R b - -|c5b6 g3f2 c6d4 c3d4|Find the best move|00t8q
+1659|1r1q1k2/p4p2/2pN2p1/n1Pp4/1r6/1P1Q3P/P4P2/1K1R2R1 w - -|d3f3 b4b3 a2b3 b8b3 f3b3 a5b3|Fork|11j4G
+1659|2b2rk1/1p2ppbp/2np2p1/8/2PN4/rP2N1P1/PR2PPBP/5RK1 w - -|e3c2 g7d4 c2a3 d4b2|Find the best move|0ZPwM
+1660|8/6KP/2R5/p7/3k4/2p3P1/8/7r b - -|a5a4 c6h6 h1h6 g7h6 c3c2 h7h8q|Promotion|0X09H
+1661|rn2kb1r/1p3ppp/2p1p3/p2n4/2B5/3P3P/PPP2PP1/RNB2RK1 w kq -|b1c3 d5c3 b2c3 b7b5 c4b3 a5a4|Find the best move|0nDok
+1667|2r1k2r/3n1ppp/p3pn2/3p1b2/1b1P4/2N2NB1/PP2PPPP/R3KB1R w KQk -|e2e3 c8c3 b2c3 b4c3 e1d1 c3a1|Fork|0Tl6i
+1668|4r1k1/pp1n1rp1/2p1ppNp/6q1/Q2P4/2P4P/PP2RPP1/4R1K1 w - -|e2e6 e8e6 e1e6 g5g6|Find the best move|087tV
+1668|r6r/pp1R2pp/2pB1k2/8/2b5/5N1P/5PP1/3B2K1 b - -|a8d8 d6e7 f6e6 d7d8 h8d8 e7d8|Fork|05EQt
+1671|1r2r1k1/2pq1pb1/p3bBp1/1p2pn1p/7Q/2PP2NP/PPB2PP1/R3R1K1 w - -|h4g5 g7h6 g5h6 f5h6|Trapped piece|0vO0v
+1671|2r3k1/p4pbp/4p1p1/8/8/2P5/PB3PPP/3R1K2 b - -|g7c3 d1c1 c3b2 c1c8|Endgame|12n8D
+1671|6k1/pp1b1p1p/4p1p1/1P2P3/3P1q1b/P2B1NnP/3N1KP1/2Q5 w - -|f2g1 f4e3 g1h2 e3d3|Fork|0PN6M
+1671|r1b3k1/pp4p1/2p1p1rp/3nPpq1/3P4/P1NQP3/1P3RPP/RB4K1 b - -|d5e3 h2h4 g5h4 d3e3|Deflection|0wn09
+1676|r6r/ppNkp2p/2np2pB/2nRp3/4P3/2q4P/P3QPP1/R5K1 w - -|c7a8 c3a1 d5d1 a1c3|Free piece|05VYE
+1679|8/8/2q3k1/4p1pp/4R1P1/6K1/5P1P/4R3 w - -|e4e5 h5h4 g3h3 c6f3|Mate in 2|0kx3z
+1680|1r4k1/5p1p/6pB/p2Q4/q2b4/7P/5PP1/3R2K1 b - -|d4f6 d5d6 a4d1 d6d1|Fork|0ErXg
+1680|4r1k1/5ppp/8/6P1/8/2R3K1/2Q5/2B3q1 w - -|c2g2 g1e1 g3h2 e1c3|Fork|0cRf9
+1680|6r1/1p2pp1k/pq1p3p/2pP1P2/2PbP1P1/P1N5/1P1QK3/7R b - -|g8g5 d2g5 b6b2 g5d2|Pin|0RK89
+1681|1r4k1/8/3pqppQ/1Br4p/P1n1P3/2P5/1P6/1KR4R b - -|c4d2 h6d2 b8b5 a4b5|Free piece|0z0de
+1682|r1b1kr2/p3n3/2p1pB1p/q2p4/1b3P2/PPNB4/2PQ2PP/R3K2R w KQq -|f6e7 b4c3 e7b4 c3d2|Fork|0jY6K
+1684|1rb3k1/1pb4r/2p5/2PPN3/P7/1RQ3P1/6Bq/1R3K2 b - -|c7e5 c3e5 h7f7 b3f3 f7f3 g2f3 c8h3 f1e1|Find the best move|14Gtz
+1684|7k/3b1q1r/1p6/pP2p1R1/P1p1N3/8/1P2Q1P1/5K2 w - -|f1e1 h7h1 e1d2 f7f4 e2e3 h1d1 d2d1 f4e3|Pin|0l5jK
+1684|r1b2rk1/ppp1bp1p/4pnp1/6B1/3P4/qBNQPN2/P4PPP/R5K1 b - -|a7a5 c3b5 a3b2 a1b1 b2b1 d3b1|Trapped piece|0R6IX
+1684|r4rk1/p3bpp1/p1q1pn1p/4N3/3P3B/1P6/P1R1QPPP/5RK1 b - -|c6e4 e2e4 f6e4 h4e7|Find the best move|0FQRd
+1686|6rk/4Q1pp/p4p2/1p1p4/2r5/P4PR1/5qPP/4R2K b - -|f2b2 e7g7 g8g7 e1e8 g7g8 g3g8|Mate in 3|135Go
+1687|1r1qkbnr/p4ppp/b1p1p3/2p5/4NP2/3PBN2/PPP3PP/R2QK2R w KQk -|e3c5 f8c5 e4c5 d8a5 d1d2 a5c5|Fork|0wYGV
+1687|r1b1qrk1/ppQ2ppp/2p5/8/2B1P3/P7/5PPP/3R1RK1 b - -|e8e4 c7f7 f8f7 d1d8 e4e8 d8e8|Mate in 3|11kSS
+1692|r3k2r/pp3ppp/2nQ1n2/4p3/5q2/1P3B2/P1P2PPP/R3R1K1 b kq -|a8d8 f3c6 b7c6 e1e5 f4e5 d6e5|Find the best move|0gen7
+1694|5rk1/p2q2bp/2n1b1p1/2p1p3/3pP3/1PPB3P/P2BN1PK/1R3Q2 w - -|f1e1 d4c3 e2c3 d7d3|Discovered attack|0R4uD
+1695|r2q1rk1/1p2bpp1/1np2n1p/p2P4/P7/2N1BN2/1P2QPPP/1RR3K1 b - -|c6d5 e3b6 d8b6 e2e7 f8e8 e7a3|Discovered attack|0Nmlj
+1696|2r1r3/1pq1n2k/p2p1Qp1/8/P1B1PP2/3R4/1P4PP/6K1 b - -|c7c4 d3h3 h7g8 h3h8|Mate in 2|0GY5k
+1697|8/3B4/5p2/p5p1/2p1k3/7P/3K4/8 w - -|d2c3 f6f5 c3c4 f5f4|Quiet move|11Adg
+1698|r7/3bpk1p/p1np1npQ/q1p5/1p2PP2/3P4/PPP3P1/1NKR1B1R w - -|d1e1 b4b3 b1c3 b3a2|Find the best move|0ZwrL
+1699|r1b2rk1/b2q2p1/p1n1p2p/1p2PpNQ/1P1pB3/P7/2P2PPP/R1B2RK1 w - f6|h5g6 h6g5 e4c6 d7c6|Find the best move|0ySmA
+1700|r1bq1rk1/ppbn2pp/2p2n2/3p1PB1/3Pp1P1/7P/PPP1NPBN/R2Q1RK1 w - -|b2b3 c7h2 g1h2 f6g4 h3g4 d8g5|Discovered attack|1268E
+1700|r5k1/5ppp/pqp1p3/1b1rP1B1/1bB3Q1/1P2P2P/5PP1/R2R2K1 b - -|d5e5 g5f6 b4f8 f6e5|Pin|0RYPm
+1701|rnr3k1/3qppbp/b2p2p1/p1pP4/3P4/PBPQBN1P/1P3PP1/R4RK1 w - -|b3c4 a6c4 d3c4 c5d4 c4c8 d7c8|Find the best move|0SILN
+1706|6k1/pp3r2/2p5/2Pr1n2/5R2/1P4P1/P4NRP/6K1 w - -|b3b4 f5e3 f4f7 g8f7 h2h4 e3g2|Trapped piece|0D2Ty
+1706|8/6r1/1k6/p1p5/2R2KP1/2P5/8/8 w - -|g4g5 b6b5 c4e4 a5a4 f4e3 a4a3 e3d3 a3a2|Quiet move|0vrsZ
+1707|r2qk2r/p2nbppp/1p3n2/2ppN1B1/3P4/2P5/PP3PPP/RN1QR1K1 b kq -|e8g8 e5c6 d8c7 c6e7|Find the best move|0SxyQ
+1708|2b2k1r/6p1/p2ppb2/2n5/1r1NP2q/2N1BQ2/1PP3B1/2KR4 b - -|h4h5 d1h1 h5h1 g2h1|Find the best move|0dsnm
+1711|4Q3/5npk/p6p/8/P2B2q1/4PpP1/1P3P1r/3R2K1 w - -|e8f7 h2h1 g1h1 g4h3 h1g1 h3g2|Mate in 3|0J7JM
+1715|8/8/1p6/3q4/6k1/5RP1/5RK1/8 w - -|g2h2 d5f3 f2f3 g4f3 g3g4 f3g4|Endgame|0N7OA
+1716|2k4r/pRp3pp/8/3r1pB1/8/5nPP/PQP1qPK1/5R2 b - -|f3g5 b7b8 c8d7 b2g7|Find the best move|0Aarr
+1717|8/8/8/4p1k1/4Pp1p/5K2/6PP/8 w - -|g2g3 f4g3 h2g3 h4h3|Endgame|0ety4
+1718|r3k2r/ppp1qppp/3Pp3/8/4p3/2P1P1B1/PP3PPP/3RKB1R b Kkq -|c7d6 f1b5 e8f8 g3d6|Pin|0fFyW
+1720|2r1r1k1/pp3pp1/7p/4q3/1P1b4/P1N2Q2/4BPPP/2R1R1K1 w - -|e2d3 e5e1 c1e1 e8e1 d3f1 c8c3|Find the best move|0gvsD
+1720|5rk1/4qb1p/6p1/pQ3pN1/3b3P/1P2pP2/1P4P1/2R1R1K1 w - -|g5f7 e3e2 g1h2 e7h4|Mate in 2|0avWw
+1721|r3r1k1/pb4pp/1pp1p3/5p2/3PPq2/2P2PN1/P4PQP/1R4RK b - -|f5e4 g3h5 f4f3 g2f3 e4f3 g1g7|Find the best move|0m6pA
+1721|r4rk1/pp1nq2p/2pb2pP/3p1bP1/4pP2/2N1P1B1/PPPQB3/2KR3R b - -|a7a6 c3d5 c6d5 d2d5 f8f7 d5d6|Find the best move|0BD1o
+1722|r3kq1r/pppb4/2nbBp2/6B1/8/2P5/PPPQ1PPP/3RR1K1 b kq -|d7e6 e1e6 e8d7 e6f6|Find the best move|0TxJU
+1725|1Q6/5ppk/p4n1p/7P/N1b1p3/4P3/P1r2rP1/3R2KR w - -|d1d8 f2g2|Mate in 1|0OsX9
+1729|2kr3r/ppp5/4p2p/2N5/2QPPp1q/2P2Pp1/PP1R1nP1/1R4K1 w - -|c4e6 c8b8 d2f2 g3f2|Find the best move|0kyAI
+1729|8/8/8/p3b3/P1B2pKp/1Pk1p2P/6P1/8 w - -|g4h4 c3d2 h4g4 e3e2 c4e2 d2e2|Endgame|00OQt
+1730|2rq3r/3knp2/p3p2p/1pbpPP2/3N2P1/3Q1N2/PPP5/2KR3R w - -|d4b5 a6b5 d3b5 c8c6|Defend|0yFcU
+1733|1k5r/ppqbbpp1/2p2n1r/4p1Q1/4P3/2N3PP/PPP2PB1/3R1RNK b - -|f6e4 g5e7 d7h3 e7c7|Free piece|08xX1
+1733|r2q1rk1/pp1bppbp/3p1np1/8/3BPPP1/2N5/PPP1B2P/R2Q1RK1 b - -|f6g4 d4g7 g8g7 e2g4|Find the best move|0PfDk
+1734|r5rb/3n1p1k/3p3p/p1pPp2p/PpP1PP1q/1P1QBN1P/6P1/4RRK1 b - -|h4h3 f3g5 h6g5 g2h3|Find the best move|0Ug7d
+1740|3rr1k1/ppp2ppp/1b6/1P6/2nB4/2N2N2/P1b2PPP/R1R3K1 b - -|c4d2 d4b6 d2f3 g2f3 c7b6 c1c2|Find the best move|0CAnT
+1741|1r5k/p3Q1b1/6BB/2p5/4P1b1/2q5/P4rPP/R4RK1 w - -|g1f2 g7d4 h6e3 c3e3|Mate in 2|0pDuP
+1743|8/1R4p1/3pr1kp/8/p2pq3/3QB3/5PP1/6K1 w - -|d3d4 e4b7 d4g4 g6f7|Free piece|0an4x
+1746|7r/2R4P/8/8/6P1/2p5/1k1p4/3K4 w - -|g4g5 h8h7 c7h7 c3c2 d1d2 c2c1q|Sacrifice|0C82b
+1748|1r1q2k1/5ppp/2R1rn2/pp1p4/3B2b1/2Q1P1P1/PP3PBP/4R1K1 w - -|e1c1 e6c6 c3c6 b8c8|Find the best move|0eQFI
+1749|5rk1/p5r1/3R3Q/1p5p/8/2P5/PP3qPP/4R2K w - -|e1g1 f2g2 g1g2 f8f1 g2g1 f1g1|Mate in 3|0iCzp
+1750|5rk1/3r2pp/1p2p3/1Np3b1/P1P1P1P1/1P1p3P/1R3P2/3R2K1 w - -|b5c3 g5f6 b2d2 f6c3|Endgame|13pa7
+1750|r4r2/p3ppk1/3p3q/1p6/3PnNQ1/2P2N2/PP4P1/2K3R1 b - -|g7h7 g4f5 h7g8 f5e4|Fork|06Ld1
+1751|8/5p2/5Rp1/Pp5p/3K1k2/1r5P/6P1/8 b - -|f4g3 f6f3 b3f3 g2f3|Endgame|0rH7J
+1752|r1br2k1/2R2ppp/p5q1/1p1P4/4P3/P2Q1PB1/6PP/1R4K1 w - -|f3f4 g6b6 g1h1 b6c7|Fork|0o9BF
+1754|r4rk1/p3ppbp/6p1/8/1B2n3/4PN2/P4PPP/R4RK1 w - -|b4e7 f8e8 e7a3 g7a1|Find the best move|01xZd
+1755|r2qk2r/pp1nbpp1/2p1pnp1/6B1/2BPN3/5Q2/PPP3PP/R4RK1 b kq -|f6e4 f3f7|Mate in 1|0fNjF
+1756|r1b2rk1/p4ppp/1p2p3/3p4/5PP1/P2Bq3/4N2P/R2Q1R1K w - -|d1c2 c8b7 d3h7 g8h8 e2d4 e3d4|Quiet move|0TQcf
+1757|8/1p2kp1p/3rp3/p2q1p2/6r1/P1QBK3/1P6/1R1R4 b - -|d5g2 c3c7 d6d7 c7d7|Find the best move|0iLQ5
+1763|r2q1rk1/p1p2pp1/1p1p3p/3Pn3/2PQ4/2P4P/P3RPP1/2B1R1K1 b - -|f8e8 f2f4 e5d7 e2e8 d8e8 e1e8|Fork|0XRgT
+1764|4r1k1/p4p1p/6p1/8/P1PQ3P/6q1/8/4RR1K b - -|e8e1 d4d8 g8g7 d8f6 g7h6 f6g5|Endgame|0c7Oj
+1766|r4r2/pp2k1p1/4p1Q1/2q4p/2p4P/6P1/P4P2/4RRK1 b - -|f8f6 g6g7 f6f7 e1e6 e7e6 f1e1|Sacrifice|0kdUp
+1771|2qr2k1/1b2bpp1/p3pn1p/1p1p4/4P3/PB3P2/1PPRNQPP/3R2K1 w - -|e4d5 e7c5 e2d4 e6e5|Pin|0MNZC
+1772|2r2bk1/5p1p/2R3p1/1pBPp2q/p3P3/Q4PP1/6KP/8 b - -|c8c6 d5c6 f8c5 a3c5|Endgame|0Aa2o
+1774|3R4/p4ppk/1bp3qp/1P2P3/8/3Q4/P4PPP/6K1 w - -|b5c6 b6d8 d3g6 h7g6|Endgame|0etHA
+1775|8/6r1/8/P1R3P1/5p1P/3k3K/2p5/8 w - -|h4h5 g7g5 c5g5 c2c1q|Deflection|0YDRD
+1776|6k1/1p4p1/2pr1n2/p7/7P/PR4Q1/1P3PPK/3q4 b - -|d1e1 g3d6 f6g4 h2g3|Free piece|0fTPk
+1776|rnb3k1/p1p3pp/1q3n2/7Q/2P5/3P4/PP3RPP/R1B3K1 w - -|h5e5 b6f2 g1f2 f6g4 f2g3 g4e5|Fork|0Gdmy
+1777|8/7p/3k1pp1/1p6/1P1K1PP1/6P1/8/8 b - -|f6f5 g4g5 d6c6 d4e5|Quiet move|0WFIJ
+1778|2r1k2r/1pq1bppp/p2p1n2/4pP2/2P5/PnNQBP2/4B1PP/1R2K2R b Kk -|b3a5 e3b6 c7c4 b6a5|Find the best move|13la1
+1779|r1b3k1/pp1nB1b1/1qpp2p1/3Pp2p/4Pr1Q/2PB4/PP1N1PP1/R3K1NR w KQ -|h4g5 b6f2 e1d1 f4g4|Find the best move|0u3RZ
+1780|5rk1/ppp1qppp/5n2/1B3b2/3rp3/7P/PPPNQPP1/R3R1K1 b - -|e7b4 c2c3 d4d2 c3b4|Fork|0aRJl
+1780|8/1R2kpp1/2p1q2p/p2pPQ2/8/2P4P/r1P2PP1/6K1 b - -|e7e8 f5h7 a2a1 g1h2 e6e5 g2g3|Endgame|0nhtz
+1780|r1bqk1nr/pppp1ppp/2n5/2b1P1B1/2B5/2P2N2/P4PPP/RN1QK2R b KQkq -|c5e7 d1d5 g8h6 g5h6|Find the best move|04Lnq
+1782|rn1qkb1r/ppp2ppp/5n2/3b4/8/1B2P3/PPP2PPP/RNBQK1NR w KQkq -|b1c3 d5g2 b3f7 e8e7|Find the best move|0Dmw6
+1784|8/8/7p/3p1ppk/2bP4/P1pNKPP1/7P/8 w - -|d3e5 f5f4 g3f4 g5f4 e3f4 c3c2|Endgame|0VCUu
+1785|r1k4r/1p2Rb2/p2p3p/QBpq2p1/3p4/P5P1/1PP4P/2K5 b - -|c8b8 a5c7 b8a7 b5c6|Pin|0mH0i
+1787|3r4/p3rpk1/1p1pq3/1Pp1b2p/P1P1Pp2/3P1PpP/3QN1P1/1R3R1K w - -|e2f4 e6h6 f4h5 h6h5|Find the best move|0NcpM
+1789|8/p7/2p1r1k1/8/PP2P3/2p1pP1P/6PK/3R4 w - -|d1c1 e3e2 h2g3 e6d6 g3f2 d6d1 f2e2 d1c1|Quiet move|0QaD3
+1789|r1q2r1k/pppb2p1/2nb1n1p/4ppN1/4P3/1QP3P1/PP1N1PBP/R1B2RK1 w - -|g5f7 f8f7 b3f7 d7e6 f7f6 g7f6|Sacrifice|02IwQ
+1790|r4qk1/1QR2ppp/4p3/p7/2R1P3/5P1P/6PK/3r4 b - -|f8d6 e4e5 d6e5 f3f4|Defend|0eSDF
+1791|r3k2r/pbq1bpp1/2p2n2/4p1Bp/2Q1P3/2N3P1/PP3P1P/R2R2K1 b kq -|f6g4 c3d5 c7a5 d5e7|Find the best move|0Qh0E
+1792|r1bqkb1r/2p2ppp/p4n2/1p2p3/3nP3/1BN2N2/PPPP2PP/R1BQ1RK1 w kq -|f3e5 d4b3 a2b3 d8d4 g1h1 d4e5|Fork|0aYR2
+1793|r3k2r/1bq2p1p/p2ppn2/1p2n1p1/4P3/PNNBQ2P/1PP2PP1/3R1RK1 w kq -|e3g5 e5f3 g2f3 h8g8 g5g8 f6g8|Pin|07TTy
+1794|r1bq1rk1/ppp1npb1/2np4/3Np1BQ/2B1P3/3P4/PPP2PPP/R3K2R b KQ -|c8e6 d5f6 g7f6 g5f6|Find the best move|06Hld
+1794|r5k1/p3qppp/2p1b3/2N1p3/3rP3/8/PPQ2PPP/R3R1K1 w - -|e1d1 d4c4 c2c4 e6c4|Find the best move|0d46y
+1795|7Q/4kppp/p3p3/1pN5/5Pn1/5qP1/PPP4P/R1BK3R w - -|d1d2 f3e3 d2d1 g4f2|Mate in 2|0WYqf
+1795|rR3k2/5P2/p1Npn1p1/2b3P1/2P1P3/3B4/3q2P1/1R3K2 b - -|f8f7 b1b7 e6c7 b7c7 f7e6 c7e7|Mate in 3|0sWQX
+1798|2k2r2/ppp5/3p4/1P2pnP1/2Pq4/3P2P1/P2BQRK1/8 w - -|e2e4 f5h4 g2h3 d4f2|Deflection|0xvHp
+1800|5rk1/5pp1/3p3p/4p1N1/8/PR6/1p3PPP/6K1 w - -|g5e4 f8c8 g2g3 c8c1|Quiet move|00gyK
+1800|8/1p3ppk/p5bp/7r/8/P3RNqP/1P3nP1/3QR1K1 w - -|d1e2 f2h3 g1f1 h3f4|Pin|0aGL6
+1801|k4r2/p7/3qP3/1BpP3p/P3Q3/5ppn/5P2/R3RK2 w - -|b5c6 d6c6 f2g3 c6a6|Find the best move|0lXbx
+1802|r1b1k2r/pp1p1pbp/1q2p1p1/n3P3/2BNQP2/8/P2N2PP/2R2RK1 b kq -|a5c4 d2c4 d7d5 c4b6|Find the best move|0MUwY
+1805|1r3n2/6bk/4q1pp/2p1N3/5P2/3Q2BP/1P4P1/4R2K b - -|b8b2 e5c4 e6f6 c4b2|Find the best move|0lgWX
+1807|r4rk1/p1p1b1pp/8/4p3/Q1bq4/6N1/PPP2PPP/R1B2RK1 b - -|f8f2 f1f2 d4d1 g3f1|Find the best move|04lT6
+1808|4r1k1/ppp2pp1/7p/8/4nQ2/q6P/6P1/B3R1K1 b - -|a3g3 f4g3 e4g3 e1e8|Endgame|0TAl1
+1809|2kr3r/ppp1qpb1/1nb4p/8/2pP4/P1N2NP1/1PQ1BPP1/2K1R2R b - -|g7d4 f3d4 e7g5 f2f4|Find the best move|0SAvG
+1809|r3r1k1/ppp1qpp1/5n1p/3pb3/7B/2P2N1P/PP2RPP1/R2Q2K1 b - -|e7d6 f3e5 e8e5 h4g3|Find the best move|0oxOO
+1809|r4rk1/pp6/2pqp2p/P1Np1np1/1P6/3Q4/2PB1PPP/4R1K1 b - -|b7b6 e1e6 d6c7 e6g6 g8h7 c5e6|Find the best move|0X45Y
+1810|4rr1k/p1p3pp/8/7Q/4Nq2/8/PP2RPPP/4R1K1 w - -|e4g5 f4f2 e2f2 e8e1 f2f1 f8f1|Mate in 3|11NEt
+1813|5K2/8/4k3/1Q6/8/P4q2/8/8 w - -|f8e8 f3a8 b5b8 a8b8|Mate in 2|0OajZ
+1815|rq3r1k/3bb2n/p1n1p1Q1/1pPp1pN1/3P4/1PNBR3/P4PPP/R5K1 b - -|e7g5 e3h3 f8f7 g6f7 b8g8 f7d7|Find the best move|12qwg
+1816|r1b2r2/ppp2pp1/1b2p1k1/4q1N1/5RQ1/8/P1PB2PP/R6K b - -|f7f5 g5f3 f5g4 f3e5 g6h7 f4f8|Discovered attack|0yPAP
+1817|r3qr1k/2p1b1p1/p3bp1p/1p2n3/7N/P1N4P/1PQB1PP1/3RR1K1 b - -|e8h5 e1e5 f6e5 h4g6 h8g8 g6e7|Fork|11MuH
+1818|rnb1kb1r/ppp2pp1/3p1q2/4p3/2B1P1p1/2NP1N2/PPP2PP1/R1BQ1RK1 w kq -|c1g5 f6g6 f3h4 g6g5|Find the best move|0Q40R
+1819|8/pp2Q1kp/6p1/8/8/2P5/3q1rPP/4R1K1 b - -|g7h6 e7h4 h6g7 h4f2 d2f2 g1f2|Endgame|0ygbI
+1819|r2qkb1r/pp3pp1/2n1p1n1/1B1pP2p/3Q2PP/8/PP1BNP2/2R1K2R b Kkq -|h5g4 c1c6|Find the best move|0rdIk
+1820|4r1k1/p5p1/8/6P1/4p1K1/1PBn4/P2P1b2/7R b - -|f2d4 c3d4 e4e3 d4e3|Free piece|0YacQ
+1821|2kr4/ppp2p1p/8/2n2b2/r7/2P1B2P/PP3PP1/1K1R1B1R w - -|b1c1 c5b3 a2b3 a4a1|Mate in 2|05ekI
+1822|3kr3/ppR1q1p1/5pQ1/3p3p/3PnB1P/6P1/PP6/6K1 b - -|e7b4 c7c8 d8c8 g6e8|Mate in 2|0b2kE
+1824|2kr4/ppp1qp1r/2npbn1p/2b1p3/4P3/2NP2Q1/PPPBNPPP/2KR1B1R w - -|c3a4 d8g8 g3h4 g8g4|Find the best move|0OEP8
+1825|5b1r/2Nk4/p1b5/2p5/1pQ5/6n1/PP1r1P1P/R4RK1 w - -|a1d1 g3e2 c4e2 h8g8 e2g4 g8g4|Mate in 3|0MRgX
+1825|8/pR3kpp/5p2/2pK1P2/7P/2rp4/5P2/8 b - -|f7f8 d5e6 g7g6 e6f6 f8e8 f6e6|Defend|03Cge
+1826|r4r2/6p1/Pp1N3n/2pP2k1/P1P2p1R/8/6K1/5R2 w - -|d6e4 g5h4 g2f3 h4h5|Free piece|07Uhs
+1827|5k2/p4p1p/7B/2p1n3/6R1/r6P/5PP1/6K1 b - -|f8e8 g4e4 f7f6 f2f4 e8d7 f4e5|Pin|0V9en
+1830|8/p2k1p2/b2b3p/3P4/2P1n2P/1PB5/P1P3P1/5R1K w - -|c3g7 e4g3 h1g1 d6c5|Fork|0QjFU
+1830|r1b1k2r/pp1pnppp/4p3/4P1Q1/3q4/BB6/2P2PPP/5RK1 b kq -|f7f6 g5g7 e7g6 e5f6|Find the best move|0nCA9
+1833|r1k4r/2bpnp1p/ppq2N2/2p1p3/2P1P2N/P2P1QP1/1P3P1P/R4RK1 w - -|h4f5 c6f6|Free piece|085lQ
+1835|8/5p2/pB4p1/P4p1p/3p1P1P/2k5/4K3/8 w - -|b6c7 c3c2 c7b6 d4d3|Endgame|06wQr
+1835|r4r1k/pppn1ppp/1b1p1q2/5P2/1PP1P3/PB3N2/4Q2P/2B2R1K b - -|d7e5 c1g5 e5f3 g5f6|Trapped piece|0Yz6h
+1836|2kn4/1pp5/p2p4/4pRp1/P3P2p/2PPr3/1P4K1/3R4 b - -|h4h3 g2f2 e3e4 d3e4|Trapped piece|0Wzln
+1837|1br2rk1/pb3ppp/1p1qpn2/3P4/2B2n2/PP3NN1/1B1Q1PPP/3RR1K1 b - -|f4d5 b2f6 d5f6 d2d6 b8d6 d1d6 b7f3 g2f3|Find the best move|0LPbX
+1837|rk1q1b1r/1p1bpQpp/p1npBn2/3N2N1/3pPP2/8/PPP3PP/R1B1K2R w KQ -|c1d2 d7e8 f7e8 d8e8|Trapped piece|0SL4I
+1838|1r4k1/1q3ppp/p1N2n2/1pp5/8/P1P2QP1/5P1P/4R1K1 b - -|g8h8 e1e7 b7e7 c6e7|Endgame|0WzJj
+1841|4r1r1/1b1q1p1k/pp4p1/2p3Qp/2P1PP2/6NP/PBP3P1/5RK1 b - -|b7e4 g3h5 d7d4 b2d4|Find the best move|0bHwH
+1842|2rq1rk1/pb3ppp/1p3b2/1Q1p4/3P1B2/1PN2N2/Pn1R1PPP/4R1K1 w - -|c3e2 a7a6 b5b4 f6e7 b4e7 d8e7|Trapped piece|10Ptt
+1842|r1b2r2/3kq3/p1nbp3/1p1pp3/3P2Q1/P1NB1R2/1PP2PPP/4R1K1 b - -|e5e4 c3d5 e4f3 d5e7|Pin|05l1n
+1843|8/5Qpk/3rp2p/1P6/P7/3q3P/r4PP1/2R2RK1 w - -|c1c7 d3f1 g1h2 f1a1|Defend|0SYWL
+1846|r2q1rk1/p4pp1/5b1p/1p2P3/3p4/1PNPQ3/1PP3PP/R4RK1 w - -|e3g3 f6h4 g3f3 d4c3|Find the best move|0KyBg
+1848|2r1kb1r/5ppp/4p1n1/p2pP1B1/Pp1q4/1RP2N2/2Q2PPP/1R4K1 b k -|c8c3 f3d4 c3c2 d4c2|Find the best move|0ZO9F
+1848|3r4/1b2k1pp/p1p1q3/7Q/8/1P6/P5PP/5R1K b - -|d8f8 h5c5 e6d6 c5d6 e7d6 f1f8|Endgame|0Nn8l
+1848|8/5pk1/5pqp/2Q5/3p1n2/P7/5PPP/4R1K1 w - -|g2g3 f4d3 c5d4 d3e1|Fork|0b8DH
+1850|r7/ppp2kpQ/2n2r1p/3p3B/1b1Pq3/4B1PP/PP3P2/R2K3R b - -|f7f8 h7h8 f8e7 h8g7 f6f7 g7f7|Deflection|0VTdp
+1850|rn1r2k1/1b2bp1p/1p4p1/pP2pq2/2B5/P1Q2PN1/1B4PP/R4RK1 b - -|f5g5 f3f4 e7c5 g1h1|Defend|0kAvd
+1851|4r1k1/6p1/1R6/p1Bp3p/3P1P2/P4QPb/7P/2q2BK1 w - -|g1f2 c1f1|Mate in 1|0kskw
+1851|r4rk1/1b2qpbp/p3n3/1p1p4/8/P1NP2R1/BPP3PP/R1BQ2K1 w - -|c3d5 b7d5 a2d5 e7c5 d3d4 c5d5|Fork|0A917
+1854|2r2q1k/Q5pp/5n2/2pP4/2P5/PP6/6PP/4R1K1 w - -|a3a4 f6g4 a7e7 f8f2 g1h1 c8f8|Defend|0ZAKY
+1854|r2q1rk1/1b1nb1pp/4pp2/p2p4/B2P1B2/2P1P1Q1/3N1PPP/R4RK1 b - -|d7b6 f4c7 d8c8 c7b6|Find the best move|0K9Vi
+1856|2r3k1/4bppp/4pn2/1Q2q3/n2N4/4B1NP/PP3PP1/2KR4 w - -|c1b1 a4c3 b2c3 c8b8|Pin|0ZycP
+1857|5rk1/p1p1p1b1/3p1pp1/2n5/6q1/1PN1Pn2/PBPPKP2/R2Q3R w - -|d1f1 f3d4 e2e1 d4c2|Mate in 2|0KQZa
+1858|8/1p2r2p/6p1/1R6/P1k1pP2/8/4KPP1/8 w - -|b5e5 e7e5 f4e5 c4d5 f2f4 e4f3 e2f3 d5e5|Endgame|0jA32
+1864|3r2k1/p5pp/1p1p2b1/1qp1p1Q1/3b2P1/P6P/1P4B1/4RR1K b - -|d8e8 g2d5 g8h8 g5e7|Find the best move|0kgcr
+1864|8/R5p1/3Bp1r1/p3P3/P6K/5k1P/8/8 w - -|a7a5 f3f4 d6a3 g6h6|Mate in 2|0vOIi
+1865|2r5/pp2k1p1/8/2q1ppN1/3p2n1/P7/1PPQ1P2/1K2R3 b - -|e5e4 g5e4 f5e4 e1e4 e7f7 e4g4|Fork|0ve6i
+1868|r3r1k1/1p4pp/2p2p2/2Ppq3/1P6/5P2/4NP1P/R2QR1K1 w - -|e2d4 a8a1 d1a1 e5e1 a1e1 e8e1|Find the best move|0JiXC
+1871|2r2r2/4b1pk/8/p1p1p3/qp2bp1N/5N1Q/1P3P1P/2RR2K1 b - -|h7g8 h3e6 g8h8 e6e7|Fork|0OsyJ
+1872|6rk/1p4qp/3P1Q2/1pP2p2/1P2p3/7R/5rPP/6RK w - -|f6h4 g7g2 g1g2 f2f1 g2g1 f1g1|Mate in 3|12Dnp
+1875|5k1r/R5p1/b4n1p/5P1q/5B2/P2p4/6PP/4Q1K1 b - -|a6b5 e1e7 f8g8 e7g7|Mate in 2|01aBw
+1876|8/7p/1p6/p7/k1P3P1/3K3P/8/8 w - -|h3h4 a4b3 h4h5 a5a4 c4c5 b6c5|Quiet move|0m4qP
+1879|5rk1/p1R1bpp1/1p3n1p/3p1qn1/1P1Pp1b1/PN2P1P1/1B1QNP1P/2R3KB w - -|c7e7 g5h3 g1f1 f5f2|Mate in 2|07syz
+1882|2kr1r2/p1p4R/1pP2p2/8/1P6/6P1/P6P/2b1R1K1 b - -|c1a3 e1e7 d8d1 g1g2 c8d8 e7c7|Defend|0DJTJ
+1884|r2qr1k1/p4p1p/2Q1b1pB/2P1b3/4p3/8/P3BPPP/2R2RK1 w - -|e2b5 d8h4 g2g3 h4h6|Find the best move|02rnG
+1885|2rq1rk1/pp3pp1/4p2p/3pP3/PPnP4/2P3QP/6P1/1RB2RK1 b - -|g8h8 c1h6 g7h6 f1f6 d8f6 e5f6|Sacrifice|0MBGC
+1886|3r4/1kq2p2/1p2p3/3r3p/PQ2NnpP/8/1P3PP1/R3R1K1 w - -|a1c1 f4e2 e1e2 c7c1|Deflection|0lx0b
+1889|rnbqk2r/pp2Bppp/4p3/3nP3/2pN4/2N5/PP3PPP/R2QKB1R b KQkq -|d5c3 e7d8 c3d1 a1d1|Find the best move|11Rad
+1893|4rk2/1p3ppp/p1pQ4/1q6/1P6/6P1/4r2P/3RR1K1 b - -|e2e7 d6e7 e8e7 d1d8 e7e8 e1e8|Mate in 3|0LrLA
+1893|8/pp3k2/1npQ4/3pP3/8/2P1b3/PP2b2q/1K1R1B2 b - -|e2d1 e5e6 f7f6 d6h2|Discovered attack|04Qe0
+1900|8/3b4/4k3/R1R2pK1/4p3/1P4r1/P7/8 w - -|g5h6 e6f6 a5a6 d7e6 a6e6 f6e6|Defend|0Mr8d
+1902|2r3k1/1pp3bp/p2p2p1/1q1P2B1/4r3/1P3N2/2RQ2PP/2R3K1 w - -|c2c7 c8c7 c1c7 b5b6|Find the best move|048Me
+1903|3qr1k1/p1p2p1p/2p1p3/4Q1p1/2PP1n2/2P2N2/Pr3PPP/R4RK1 w - -|f3g5 f4e2 g1h1 f7f6 e5e3 f6g5 a1e1 e2f4|Fork|0ghN7
+1903|r3k2r/pp3pp1/2np1q1p/5b2/Q2P4/5N2/PP2PPPP/R3KB1R w KQkq -|d4d5 f6b2 a1d1 f5c2 a4c2 b2c2|Fork|0ECMw
+1904|r4rk1/pp3pbp/1q2p1n1/3p1pB1/3Pn2N/2P2N1P/PP1Q1PP1/R3R1K1 w - -|d2c2 e4g5 f3g5 g6h4|Find the best move|0zYi2
+1907|4Rrk1/1p4pp/1p1p4/pP1b1P1q/P2P1nn1/3B1NP1/5PKP/2BQR3 w - -|c1f4 h5h2 g2f1 h2f2|Mate in 2|0cEO8
+1908|6k1/R5p1/4P2p/8/8/n4NP1/1p3PKP/3r4 w - -|e6e7 g8f7 f3e5 f7e8|Defend|0vXdm
+1908|r1b2rk1/p3n1b1/6pp/q2np3/2RpNPPP/3Q3N/1PPB4/3B1RK1 b - -|a5b5 c4c8 b5d3 c8f8 a8f8 c2d3|Find the best move|01C8M
+1909|r3k2r/p3pp1p/2Q2bp1/2p5/5B2/3P3P/PqP2PP1/R5K1 b kq -|e8f8 f4h6 f6g7 c6a8 b2b8 a8b8|Mate in 3|0wcto
+1910|r1b2rk1/p4ppp/2p5/6q1/4p1n1/2B3K1/PPB1NPP1/R2Q1R2 w - -|d1d2 g4e3 g3h2 g5g2|Mate in 2|0KoND
+1911|r2r2k1/1b2b1pp/pp6/5p2/1Pp1pP2/P1B1P3/3RB1PP/3R2K1 b - -|b6b5 d2d7 e7f6 c3f6 d8d7 d1d7 g7f6 d7b7|Fork|0rYfb
+1913|2r2r1k/pbq1Q1pp/1p1p1n2/8/3P1B2/2P5/PP1n1PPP/1BR1R1K1 w - -|f4d2 c7c6 f2f3 c8e8 e7f8 e8f8|Trapped piece|03NcI
+1919|4r3/pb1p1kpp/1pr2p2/4P3/1PP2R2/P2K2P1/1B5P/4R3 b - -|f7g8 e5f6 c6d6 d3c2|Defend|0I7wy
+1919|8/4Q2p/5ppk/p7/P3BP2/4n1PK/4q2P/8 w - -|e7f6 e2g4|Mate in 1|09kAc
+1920|2rq2k1/3bb2p/4prpP/pp1nN3/8/PB6/1P3PP1/RQB1K2R w KQ -|c1g5 f6f5 b1e4 e7g5|Fork|0vIwL
+1923|4k3/6R1/3Bp3/1P2P1Pp/3b1P2/4p3/7r/3K4 w - -|g7e7 e8d8 e7c7 e3e2 d1e1 d4f2 e1e2 f2b6|Discovered attack|02wsO
+1923|8/p4kp1/2p2p1p/Pp3P1P/3P2P1/2P2K2/R7/4r3 w - -|a2e2 e1e2 f3e2 f7e7|Defend|0UO8Y
+1924|4k2r/1bp3bp/p1n2pp1/4N1B1/B7/2PR4/P4PPP/6K1 b k -|f6e5 d3d8 e8f7 a4b3|Mate in 2|0jkyr
+1924|5k2/5Bpp/3p1b2/4pP2/8/1QP1q2P/1P6/R3K3 w - -|e1d1 e3d3 d1c1 f6g5|Mate in 2|0MNrM
+1924|8/3r1k1p/2p3p1/p1n2p2/2P4P/1P2KP2/P1N1R1P1/8 w - -|c2d4 f5f4 e3f4 d7d4|Deflection|0u3go
+1925|8/R1kp1p2/1p1bp3/n7/2P5/P7/1Pq4P/K4Q2 b - -|c7d8 f1f6 d6e7 f6h8 e7f8 h8f8|Mate in 3|0EJzG
+1926|8/1p6/p1k1ppp1/2P4p/PPP1KP1P/8/5P2/8 w - -|f2f3 a6a5 b4a5 c6c5 e4d3 c5b4|Deflection|0zo6A
+1927|5r2/8/kpBp4/3P4/P5RK/8/5p2/8 w - -|g4g6 f2f1q c6b5 f1b5 a4b5 a6b5|Promotion|03DEb
+1928|2rq1rk1/1p3ppp/p3pn2/1n1pN1B1/3P4/2PQ1P2/2B3PP/5RK1 b - -|g7g6 e5g4 f6g4 g5d8|Find the best move|09CGO
+1928|8/6rk/8/4R2K/4P2R/8/8/6r1 w - -|e5f5 g1g6 e4e5 g6h6|Mate in 2|0ptp9
+1928|8/8/p3p1kp/1p1p4/3P1p2/P1P3PP/1P5K/8 b - -|f4f3 g3g4 f3f2 h2g2 f2f1q g2f1|Quiet move|0TUQ5
+1928|r2q1rk1/pb3ppp/1p1p1b2/2pB4/4P3/2N2Q2/PPP2PPP/R4RK1 b - -|d8e7 e4e5 f6e5 d5b7|Find the best move|0Vmn7
+1929|5rk1/5pp1/1R1qb2p/p2p4/8/3BQ2P/5PP1/6K1 b - -|d5d4 e3e4 f7f5 e4e6 d6e6 b6e6|Endgame|0yh6u
+1931|8/Qpr3k1/2q3p1/5p1p/P1P5/3r3P/6P1/1R2R1K1 w - -|a7b8 d3d2 b8c7 c6c7|Endgame|0qqlv
+1932|2q3k1/1b4rp/pp2Q3/3p4/3P3P/4R3/PP3PPK/8 b - -|g7f7 e3g3 g8f8 e6d6|Pin|14YQp
+1934|8/6R1/2R2p2/5k2/6p1/7P/6PK/3q4 w - -|g7f7 g4g3 h2g3 d1b3 g3h2 b3f7|Fork|0e7V7
+1937|5Q2/p4R2/1p2p1pk/8/3b2q1/8/PP6/7K b - -|h6g5 f8e7 d4f6 e7f6|Endgame|0KzoV
+1939|r3k2r/pp3ppp/2pqp3/5n2/P2Pp3/1Pn1PP1P/2PNB1P1/R3QRK1 w kq -|d2e4 c3e4 f3e4 f5e3 e1f2 e3f1|Find the best move|0WP90
+1940|6k1/6p1/3KP3/p2p1R2/Pp4PR/4r3/P2r4/8 b - -|d2e2 f5f8 g8f8 h4h8|Mate in 2|0aOvw
+1941|3rr1k1/ppp3bp/6p1/1P1qNp1n/P1pP4/4P2P/2Q2PPB/R3R1K1 w - -|c2c4 e8e5|Find the best move|0PY1B
+1942|4b3/1r6/p1P5/P2K1p1k/1P1BpP2/4P3/8/8 b - -|e8c6 d5c6 b7b4 d4b6 b4b1 c6b7|Quiet move|0EJFo
+1943|3q2k1/1p3rb1/r2Bb1p1/2Pn1p2/P2Np2p/6P1/5PBP/1R1Q1RK1 b - -|d5c3 d4e6 d8d7 d1b3|Free piece|0dWDW
+1944|3krr2/ppp1b1Rp/2n1Q3/7p/2PP4/1P6/P4P2/2K1R3 w - -|d4d5 e7a3 c1b1 e8e6|Discovered attack|0G1Be
+1944|r4rk1/pp3ppp/n1p5/4Pb2/2P1p3/qPQ1P1P1/4NPBP/2R2RK1 b - -|a6c5 e2d4 f5g6 c1a1|Find the best move|0iIz8
+1945|6RQ/4kr2/p1b2p2/1p6/1P1q4/P3p3/6PP/4R1K1 w - -|h8h3 e3e2 g1h1 d4f2 h3e3 f2e3|Discovered attack|0WGja
+1947|8/1N2kp1p/2P1B1p1/p3P3/P7/2n5/5K2/8 b - -|e7e6 b7c5 e6e7 c6c7|Endgame|11ENv
+1947|8/2k5/P5p1/4K2p/5P2/8/8/8 b - -|h5h4 e5e4 c7b6 e4f3 h4h3 f3g3 b6a6 g3h3|Endgame|0FZOP
+1949|r5k1/1p3p1p/1b1p1PpN/3P4/p1p5/7P/1r6/4RR1K b - -|g8f8 e1e7 b6e3 e7f7|Endgame|0HM1z
+1950|1r2k2r/ppp3pp/4p3/2bqP2b/8/1Q1B3P/PP1B1PP1/R3K2R w KQk -|e1g1 d5b3 a2b3 b8d8|Find the best move|05Seu
+1955|5rk1/pp4pp/2b1R3/2N1Q3/2Pp2qN/3r2P1/PP2RP1P/6K1 w - -|c5e4 d3d1 g1g2 g4e2|Find the best move|0RHW8
+1957|r5k1/1p1r1ppp/pp2b3/3P1q2/3R1N2/P4P2/1P3P1P/2RQ3K b - -|a8d8 d5e6 d7d4 d1d4|Find the best move|0J2Aw
+1958|8/8/2p1pk1p/3r2p1/P3RPP1/8/7P/6K1 w - -|e4e5 d5e5 f4e5 f6e5 a4a5 e5d6|Defend|0uDuH
+1960|r5k1/pp1b2pp/2n1p1p1/3pP3/3P2Q1/P1P5/3qNKPP/2R4R w - -|h1d1 a8f8 f2g1 d2e3 g1h1 h7h5 g4g6 e3e2|Find the best move|02ESq
+1967|3q1rk1/p4ppp/3b1n2/1Q1p4/3B4/1P2P3/P1r2PPP/RN2K2R w KQ -|b5d3 c2c1 e1e2 c1h1|Skewer|0chSr
+1967|4r1k1/5ppp/p3n1r1/1pB4q/2pPQ2P/2P1pPP1/4P2K/R1R5 w - -|a1a6 e6c7 e4e8 c7e8 a6a8 g6e6|Defend|0kkd0
+1967|r1bqnrk1/2ppbppp/p7/1p2P3/3Q4/1B6/PPP2PPP/RNB2RK1 w - -|f2f4 c7c5 d4e4 c5c4 b3c4 b5c4|Trapped piece|0lLUh
+1969|2kr4/pp6/2p1R2p/7P/2P2b2/3B4/PP3rP1/1K1R4 w - -|e6e2 d8d3 e2e8 c8d7 d1d3 d7e8|Endgame|13ILL
+1970|r1b5/6bk/p1R2npp/1p1Pp3/1q2P1Q1/1N4B1/PP4PP/3N2K1 w - -|g4h4 g6g5 g3e1 b4b3 a2b3 g5h4|Find the best move|0RdRz
+1973|rn2r1k1/pppq1ppp/8/1P1n3b/3P4/2N1B1QP/PP3PP1/R3KB1R w KQ -|f1c4 d5e3 f2e3 d7d4 e1g1 d4c4|Pin|0HtYp
+1975|2k3r1/2q1bp2/p3p2p/B1p4p/2P1bP2/6rP/1Q3RPN/1R4K1 b - -|g3g2 f2g2 g8g2 b2g2 e4g2 a5c7 g2e4 b1e1|Find the best move|0DMtZ
+1979|r7/p3pp1N/1pn3k1/2p2b1R/4r3/1P3KP1/P1P1B3/R7 b - -|e4e2 h5g5 g6h7 a1h1 e2h2 h1h2 f5h3 h2h3|Mate in 4|0ARwj
+1984|r1bqk2r/pp3pp1/3p1n2/2pP4/4PQ1n/2NB3N/PPP3PP/R4RK1 w kq -|a1e1 h4g2 g1g2 c8h3|Attraction|0odRw
+1984|r3rbk1/5ppp/p2p4/1p1Qp3/4PPP1/1PP1q2P/PB6/1K1R1R2 b - -|e3h3 f4e5 a8a7 e5d6|Find the best move|03HfY
+1986|3k4/8/1rpn1p2/2R1pPp1/1pB3Pp/1P1K1P1P/P7/8 w - -|d3c2 d6b7 c5e5 f6e5|Trapped piece|0JJVO
+1987|4rr1k/6pp/p5q1/1p6/3P1Pb1/2P5/PP1N1P1P/R3R1KQ w - -|e1e8 g4h3 h1g2 g6g2|Mate in 2|07bmr
+1987|rnb2rk1/ppp1bppp/5n2/3qN3/4pB2/2NP4/PPP1QPPP/R3KB1R b KQ -|e4d3 c3d5 e7b4 d5b4|Find the best move|05iKg
+1989|r3kbnr/pp2pppp/2p3b1/q2n4/3P1BP1/NQ2PP2/PP5P/R2K1BNR b kq -|d5f4 b3b7 a8d8 b7c6|Find the best move|0l2wQ
+1990|8/8/4k3/1Pp1PpK1/p1N1bP2/8/8/8 b - -|e4d3 b5b6 d3e4 c4d6 e4d5 b6b7 d5b7 d6b7|Endgame|0LQSo
+1992|2r2rk1/1p2q1pp/4pnn1/pPPp4/Pp1NP3/1Q4NP/5PP1/2R1R1K1 b - -|g6f4 e4d5 f6d5 d4e6|Find the best move|07N5t
+1994|r2q1rk1/pp1bbppp/2n1p3/3pN2n/3P4/P1NBP1B1/1P3PPP/R2QK2R b KQ -|h5g3 d3h7 g8h7 h2g3 h7g8 d1h5|Discovered attack|0YbOL
+1995|r4r1k/p1p3pp/2p1Q3/3p4/2Pq2P1/1P1b1P2/P2R2BP/5R1K b - -|d4c3 e6e3 c3d2 e3d2 d3f1 g2f1|Find the best move|0tYyq
+1999|1r1q1r1k/3nb2p/p1pp1nB1/4p3/2p5/1PN1P1R1/PBQP1P1P/2KR4 b - -|h7g6 c2g6 f8f7 g6f7|Find the best move|0qfNQ
+1999|rn2kbnr/p6p/b1p1p1N1/3q1p1Q/PppPN3/4P3/1P3PPP/R1B1KB1R b KQkq -|h7g6 h5h8 f5e4 h8g8|Free piece|04HwQ
+2002|2rr1bk1/pb1q1pp1/1pn1pn1p/4N3/3P1B2/P1N1Q3/BP3PPP/3RR1K1 b - -|d7e8 e5f7 e8f7 a2e6|Pin|0Jb8P
+2003|3r2k1/5p1p/4pbp1/p4bB1/2P5/1P4Pq/P2Q1P2/2R2RK1 w - -|d2e3 d8d3 g5f6 d3e3|Find the best move|0SOjE
+2010|6k1/6pb/2q1R2p/p1Np4/2pP2P1/P6P/1rP5/3Q2K1 b - -|c6c7 e6e8 g8f7 e8f8 f7f8 c5e6 f8g8 e6c7|Fork|04tvr
+2011|8/8/4p3/ppk1p3/4Pp1p/P2K1P1P/2P3P1/8 w - -|d3c3 a5a4 c3d3 b5b4 a3b4 c5b4|Quiet move|0OIHm
+2012|2r1r3/1p3p1p/p3bBpk/3p4/8/2P3R1/PPB2bPP/2K1R3 w - -|e1e6 f2g3 e6e8 g3f4 c1d1 c8e8|Find the best move|0p6KC
+2015|r1bqrnk1/pppn1ppp/3bp3/3pN2Q/3P1P2/3BP1B1/PPP3PP/RN2K2R b KQ -|f7f6 d3h7 f8h7 h5f7 g8h8 e5g6|Mate in 3|0u2W2
+2016|r2q1rk1/1b2bppp/p3pn2/1p2R1B1/8/1BN5/PPP2PPP/R2Q2K1 b - -|f6d5 b3d5 e7g5 d5b7|Find the best move|0N3C2
+2016|r4k2/ppp3pq/8/4P3/2PP1p2/1P2NBbb/P5Q1/R2R2K1 w - -|g2h1 f4e3 f3g2 g3f2|Free piece|0n3uA
+2017|r5k1/1p1nrppp/pn6/3pB2Q/2qP4/2N3R1/PP3PPP/R5K1 b - -|g7g6 h5h7 g8h7 g3h3 h7g8 h3h8|Mate in 3|0ARtb
+2022|2k1rbnr/ppp2ppp/2bq4/4N3/8/2N5/PPPP1PPP/R1BQR1K1 w - -|e5f7 e8e1 d1e1 d6g6|Find the best move|0bhGs
+2022|rn1r2k1/5ppp/b3p3/p3N3/Bq1P4/2R2Q2/1P3PPP/4K2R b K -|b4a4 f3f7 g8h8 e5g6 h7g6 c3h3|Mate in 3|0nSr1
+2024|r1b2rk1/ppp2ppp/4qn2/3p4/4PP2/2PB4/PBP3PP/R2Q1RK1 w - -|e4d5 e6b6 g1h1 b6b2|Fork|0ckES
+2026|R1b1nrk1/5qpp/2p1pp2/1p1n4/1b1P4/2N2NP1/1BP2PBP/4Q1K1 b - -|f7b7 a8c8 b7c8 c3d5 c6d5 e1b4|Discovered attack|0lsTG
+2028|6k1/P5pp/2p5/5p2/8/1P5q/2P1K3/R4R2 b - -|h3g4 f1f3 g4g2 e2e3|Defend|0BM8x
+2028|6rk/1p2p3/1p2b2p/2p1n3/8/8/PPP2P2/R1BR3K w - -|d1e1 e6d5 f2f3 e5f3|Endgame|0HWhQ
+2030|8/4k1p1/8/4PPKp/pp5P/5n2/1P6/1B6 w - -|g5f4 f3d2 b1a2 b4b3|Endgame|0u5OJ
+2034|r5k1/N2p2pp/1pb1pq2/8/2P5/6Q1/1Pn2PPP/R4RK1 w - -|a1c1 c2d4 f1e1 a8a7 g3b8 g8f7|Quiet move|095vY
+2035|3r1rk1/pp3ppp/1np1b3/2P1P3/5B2/1B6/P4PPP/R2R2K1 b - -|e6b3 d1d8 f8d8 c5b6 b3e6 b6a7|Find the best move|0Ix1T
+2037|6k1/bp3pp1/pq5p/8/3p1Q2/PN1P2P1/1PP1rP2/1R4K1 w - -|b3d2 g7g5 f4f3 e2d2|Endgame|0ZjPl
+2038|5rk1/p1P2q2/4b2p/1p2Q1p1/4N3/1P4PP/1PP3P1/6K1 b - -|e6d5 e4f6 f7f6 e5f6 f8f6 c7c8q|Promotion|0GXjE
+2038|8/p3k2p/1p6/2p3p1/P1PbPp2/8/4K1P1/3R4 b - -|e7e6 d1h1 h7h5 h1h5|Endgame|0nu1B
+2041|1r4k1/2p2ppp/8/p3rb2/P1K5/1B3P2/Rb1N2P1/3R4 w - -|a2b2 b8b4 c4c3 e5e3|Mate in 2|06Gr2
+2041|2k5/3qrpQ1/2p1p3/1p2P3/p2PK3/8/2P5/6R1 b - -|f7f6 e5f6 d7d5 e4e3 e7g7 f6g7|Sacrifice|0Qa3b
+2042|r2r2k1/3qbp1p/4p1p1/p5N1/1pPnQP2/1P2B3/P5PP/R4RK1 w - -|a1d1 d4e2 g1f2 e2c3 d1d7 c3e4 g5e4 d8d7|Fork|0H7vi
+2043|1r6/3bk3/2p5/Np5K/pP1PpR1P/P3P1p1/6P1/8 w - -|f4e4 e7f6 e4f4 d7f5 f4f5 f6f5|Defend|0Z95Q
+2044|r2qk2r/p2nbppp/4b3/1QppN1B1/3p4/8/PPP2PPP/RN2R1K1 w kq -|e5d7 d8d7 b5d7 e8d7 g5e7 d7e7|Find the best move|0iDpK
+2047|3rr1k1/pp2qp1p/1npR1bp1/8/4P3/1PN2NP1/P1P1QP1P/2KR4 w - -|d6d8 e7a3 c1d2 e8d8 d2e1 f6c3|Find the best move|0C50u
+2047|r5k1/pp2q1bp/2pp2p1/4nr2/2P5/1P2BP2/P3B1PP/1R1QK2R w K -|e3d4 e5f3 g2f3 e7h4 d4f2 g7c3 e1f1 h4h3|Sacrifice|0tLQw
+2048|8/3r4/p2P2kp/1p3p2/3R1K1P/2r3P1/8/1R6 b - -|c3c4 d4c4 b5c4 f4e5|Endgame|0En60
+2048|8/k2N2p1/1r2P2p/2Q5/1r6/3R4/P1K5/4q3 w - -|d7b6 e1b1 c2d2 b4b2|Endgame|060hl
+2050|5rk1/1p3pbp/4p1p1/4P3/p1rP4/Pn1RBN2/1P3PPP/1R4K1 w - -|f3d2 c4c1 b1c1 b3c1 d3c3 c1e2 g1f1 e2c3|Fork|0BU3R
+2051|4rrk1/1pp3pp/p2p1pN1/2b3B1/7Q/7P/b5P1/4R2K w - -|e1e8 f8e8 g5f6 h7g6|Find the best move|0Ql1u
+2054|5r2/N5kp/5np1/2r5/5p2/P1B4b/NP2B3/1R4K1 w - -|c3b4 c5g5 g1h2 f8e8|Find the best move|0bYDe
+2055|2r3k1/p3p2p/1p1P1ppb/4P3/8/PP1R1N2/5KPP/8 b - -|f6e5 d6d7 c8d8 f3e5|Endgame|0g2vm
+2056|5r2/ppp2Bkp/6p1/2P3q1/1PQP1R2/8/6PP/4rR1K w - -|h2h4 g5f4 f1e1 f4h4 h1g1 h4e1|Fork|0NQ6e
+2058|r2qr3/1bpn1p1k/1p1p3n/p2Pp1pQ/2P1P3/P1PB1P2/R5PP/2B2RK1 b - -|f7f6 f3f4 e8g8 f4g5|Find the best move|0q7Jo
+2060|8/5p2/5k1p/6p1/4K1P1/6P1/5P2/8 b - -|f6g6 e4e5 h6h5 g4h5|Endgame|0YKyf
+2061|7r/1p6/3R1p2/1p6/1N1Pk1p1/4P1P1/4KP2/7r b - -|h8a8 d6f6 a8a2 b4a2|Endgame|0RQKF
+2062|8/P7/1Q1K2pk/4pq2/8/7p/1P6/8 b - -|h3h2 b6e3 h6h7 a7a8q|Promotion|0GhOA
+2063|3B2k1/5p1p/6p1/p2p4/Pp1P4/nPr3RP/5PP1/6K1 b - -|a3c4 g3c3 b4c3 b3c4 c3c2 d8g5|Defend|13uDm
+2063|5R2/1pQ3pk/1p1p3p/4q3/3pP3/3P3P/1PP3P1/r5K1 w - -|g1f2 e5g5 f8h8 h7h8 c7c8 h8h7|Endgame|01d0S
+2063|r3k2r/1p2ppbp/1qnp2p1/p7/2PNn3/1P4PP/PB2PPB1/1R1Q1RK1 b kq -|e4f2 g2c6 b7c6 f1f2|Find the best move|0Ql7G
+2064|8/8/p5k1/2pnq3/P3N1R1/5K2/7P/8 b - -|g6f5 g4g5 f5e6 e4c5|Endgame|02YSN
+2066|5r2/8/p7/3pk3/5pK1/7P/PP3RP1/8 w - -|g2g3 f8g8 g4f3 g8g3|Endgame|0Cwfs
+2068|2r3k1/pR3pp1/2n4p/3p4/3P1q2/P1P2N1P/2Q1rPP1/2R3K1 w - -|c2d1 c6d4 b7b4 d4f3|Find the best move|0oy6U
+2068|r1r3k1/p2bbp2/4p1p1/q2pPP1p/3B4/2N5/PP1Q1RPP/R5K1 b - -|e6f5 e5e6 c8c4 e6d7|Find the best move|13xpP
+2069|5r1k/ppp2Bp1/6Qp/4B2R/3P2b1/1P6/P4K2/b1q5 b - -|c1d2 f2g3 d2e3 g3g4 f8f7 g6f7|Defend|0EMlm
+2069|8/6p1/7p/p6K/P2PkN2/4P1b1/8/8 w - -|h5g6 g3f4 e3f4 e4f4 g6g7 h6h5|Defend|0UehK
+2072|8/8/7p/5KP1/5p2/8/4kPP1/8 b - -|h6g5 f2f3 e2f2 f5g5|Quiet move|0mf5n
+2074|4r2k/pp1R3p/6p1/2P1qp2/1Q6/6P1/PP5P/7K w - -|d7b7 e5d5 h1g1 d5d1|Endgame|07s0Q
+2074|r1bqk2r/ppp2ppp/2n5/2bpp3/6n1/3P1NP1/PPPNPPBP/R1BQ1RK1 w kq -|f3e1 c5f2 f1f2 g4e3 d2b3 e3d1|Sacrifice|0AyuM
+2077|rn3rk1/pp3ppp/8/q4b2/2BN4/2P5/PB1Q1PPP/R5K1 b - -|f8d8 d2g5 h7h6 g5f5 a5f5 d4f5|Find the best move|0xEv1
+2079|3r3k/1Q1p3p/1p4pb/p3p3/1q2B3/3R2P1/PPP2P1P/6K1 w - -|d3d7 d8d7 b7d7 b4e1 g1g2 e1e4|Fork|0vLYu
+2080|4r2k/1p6/p6p/3b4/P3NqP1/2PP4/1P2Q3/R6K w - -|a1f1 e8e4 f1f4 e4e2|Discovered attack|0Jv5z
+2080|6rk/p1q3r1/1p2p3/4pp2/3PP3/2P4P/PP2Q3/R5RK b - -|e5d4 e2h5 g7h7 g1g8 h8g8 h5e8 g8g7 a1g1|Deflection|0zwik
+2082|6k1/2q2p1p/6p1/3p1p2/1Q3P2/1PP1R1K1/2r3PP/8 b - -|g6g5 e3e8 g8g7 b4f8 g7g6 f8g8 g6h5 g8g5|Mate in 4|0i7el
+2083|5rk1/1b4p1/2p1p3/ppP2p1Q/5P2/1P1PBKR1/q5PP/8 b - -|a2b3 g3g7 g8g7 e3d4 e6e5 d4e5 f8f6 h5g5|Pin|0lrPq
+2084|2rn4/1R3p2/3NpPk1/8/8/1P2K2P/8/8 w - -|b7f7 c8c3 e3d4 d8f7|Endgame|0a4Bb
+2085|8/2k2B2/p2p3n/1ppPp2P/4KP2/8/PP6/8 b - -|e5f4 f7e6 f4f3 e4f3|Quiet move|067Ep
+2086|r4rk1/pbq1bppp/2pp1n2/8/4N3/3B1Q2/PPP2PPP/R1B1R1K1 b - -|c6c5 e4f6 e7f6 f3f5 g7g6 f5f6|Find the best move|0Jmdg
+2087|r1bqr1k1/1p2bpp1/p1n1pn1p/2p5/P2pPB2/1B1P1N1P/1PP1QPP1/RN1R2K1 b - -|e7d6 f4d6 d8d6 e4e5 d6e7 e5f6|Fork|0w5oa
+2090|4r1k1/1pQ2ppp/6r1/1P1p4/4n2q/P3P1P1/1B3PK1/3R1R2 w - -|d1d5 e4g3 f2g3 h4e4 f1f3 e4d5|Fork|0OEQ7
+2091|r2qkb1r/pp1n1ppp/2p5/3pn3/2P3b1/1PN1PNP1/P4PBP/R1BQ1RK1 w kq -|c4d5 d8f6 d5c6 b7c6 f3e5 g4d1|Find the best move|0YnyK
+2093|r2qk2r/pppb2b1/3pp3/5p2/6Qn/2PP1B2/PP2PP2/RNB1K2R w KQkq -|g4g7 h4f3 e2f3 h8h1 e1e2 d8e7|Discovered attack|0k0Ms
+2093|r4r1k/1b1p2pp/p2P4/2P5/7q/1Q3p2/1P3PPP/RN2R1K1 w - -|b3b7 h4g4 b7f3 f8f3|Pin|14TtR
+2095|8/6k1/8/pprP2P1/4PP1P/P2K4/2p5/n1R5 w - -|h4h5 b5b4 h5h6 g7h7 a3b4 a5b4|Defend|0oT26
+2095|Q7/1R3pkp/2N2p2/P7/4p1n1/4b3/2r3P1/R5K1 w - -|g1f1 c2f2 f1e1 e3d2 e1d1 g4e3|Mate in 3|0NnxT
+2098|3r1rk1/5ppp/p4qb1/8/6P1/4PN1P/PP2QP2/R1B1K2R w KQ -|h3h4 g6d3 e2d1 d3e4 f3d4 e4h1|Find the best move|0Wj7s
+2100|5rk1/pp4bp/3p2p1/1P6/Q1P1N3/3pqP1P/P2R2P1/5K2 b - -|f8f3 g2f3 g7d4 d2f2 e3c1 f1g2 d4f2 e4f2|Quiet move|03Wag
+2103|6k1/5p2/p1qb2r1/1ppp1Q2/4nB2/P3R1PP/1PP3K1/5R2 w - -|g3g4 g6f6 f5f6 e4f6|Find the best move|0Q9oI
+2104|2r3k1/4bppp/bQn1p3/3p4/2pP4/1N2P1B1/1K1NqPPP/1RR5 w - -|b6a6 c4c3 c1c3 e2a6|Discovered attack|0Bg0q
+2105|4r1k1/2p2p1p/pbNp1pbB/1p1P4/8/1P5P/1PqQ1PP1/4R1K1 b - -|e8e4 c6e7 g8h8 e7g6 h7g6 d2c2|Find the best move|0XK6z
+2105|8/p3k3/P3p3/1P1p1p2/N1nP1K1p/4PP2/8/8 b - -|e7d7 b5b6 c4b6 a4b6 d7c7 b6a4|Defend|0euUa
+2106|1r1q1r2/5pk1/p1b1pnpp/2p1Q3/2P3N1/1P2B2P/P4PP1/1R4K1 b - -|h6h5 g4f6 d8f6 e3h6 g7h6 e5f6|Deflection|0F5zV
+2106|6k1/8/7p/p3RKp1/P6r/3N4/8/8 b - -|h4a4 f5g6 g8f8 d3c5 a4d4 c5e6 f8e7 e6d4|Fork|0hid4
+2108|5k2/3R4/r4B2/6P1/2np1K2/8/8/8 b - -|c4d6 f6e7 f8f7 d7d6|Endgame|0YRVR
+2110|5rk1/p1R2pb1/bp2p1p1/4P3/1q3PQ1/1B6/PP1r1BP1/4R1K1 w - -|b3e6 d2f2 g1f2 b4d2 f2g1 d2e1|Sacrifice|0VluJ
+2110|8/3Q1pkp/p3p1p1/P2pP3/1q1NnP2/2r1P2P/6P1/4R1K1 b - -|b4a5 d4e6 g7h6 d7f7 c3c7 f7f8|Pin|0tL8D
+2110|8/8/6p1/1p3p1p/2pk1P1P/P4P2/1P2K3/8 b - -|c4c3 b2b3 c3c2 e2d2 c2c1q d2c1|Quiet move|0uwRS
+2112|6rk/p6p/1p1qPp2/2p2P2/3p4/P2P1Q1P/1P6/4R2K b - -|g8g3 e6e7 g3f3 e7e8q h8g7 e1e7 d6e7 e8e7|Promotion|0vQzg
+2113|2k4r/pp3ppp/2p1b3/8/2P1n3/P1B5/1P3PPP/3K1B1R w - -|c3g7 h8g8 d1e1 g8g7|Endgame|0UjjI
+2114|6k1/R4pp1/4p2p/1P1b4/3P4/Br2P1P1/5P1P/5K2 w - -|a7a5 d5f3 a3b4 b3b4|Quiet move|13VDX
+2115|8/p7/8/1PP1p3/4K1k1/2b3P1/8/8 b - -|g4g3 b5b6 a7b6 c5c6|Endgame|01oWi
+2116|2Q5/5k1p/p2p1p1q/1bbP4/5pBP/8/PB3PP1/6K1 b - -|h6h4 g4e6 f7g7 c8g8 g7h6 g8f8|Endgame|0xHro
+2117|r1bqk2r/pppp2pp/3P1n2/4np2/2P1p3/B1P1P2P/P4PP1/R2QKBNR b KQkq -|b7b6 d6c7 d8c7 a3d6 e5d3 d1d3 e4d3 d6c7|Find the best move|0xPVp
+2118|r1b4r/ppk2ppp/2p5/3n2B1/2P5/6P1/P1P1B2P/2KR3R b - -|d5c3 g5f4 c7b6 c4c5 b6c5 f4e3|Attraction|00IFk
+2118|r4rk1/2Rnqpp1/p3p2p/3bP2Q/3PN3/3B4/5PPP/1R4K1 b - -|f8c8 c7d7 e7d7 e4f6 g8h8 f6d7|Sacrifice|0JLLE
+2119|2q2rk1/1R3ppp/r1B1p3/p1p5/3bPP2/4B2P/2P1QK2/1R6 w - -|b1b6 a6b6 b7b6 c8c7 b6a6 c7f4|Pin|0BBwK
+2119|2r1k2r/Qbq1bppp/1pn1p3/1B1p4/3Nn3/2P1B3/PP3PPP/RN3RK1 b k -|e8g8 b5c6 b7c6 d4c6 c7c6 a7e7|Skewer|0C9gT
+2120|rnb1k2r/pp6/2p2p1p/3Pp3/Bb5q/2N2P2/PP2N1P1/R1BQ1RK1 w kq -|d5c6 b4c5 e2d4 c5d4 d1d4 h4d4|Find the best move|0UBwB
+2121|3r1rk1/pppq1ppp/8/n2np1N1/8/P1P5/1PP1QPPP/R1BR2K1 w - -|c3c4 d5c3 d1d7 c3e2|Find the best move|0IaLe
+2121|5k2/2R5/p3pP2/1p1br1P1/2p2rRK/2P5/PP6/8 b - -|f4f1 c7c8 f8f7 g5g6 f7f6 c8f8 f6g7 f8f1|Skewer|0aDgk
+2122|r2n1rk1/1pp1qppp/pb1p1n2/3Pp1B1/PPB1P1b1/1QP2N2/5PPP/RN2R1K1 w - -|c4e2 b6f2 g1f2 f6e4 f2g1 e4g5|Attraction|0O5TI
+2124|r1b1kb1r/pp3ppp/1qnppn2/2p5/4P3/2NPBN2/PPPQBPPP/R3K2R b KQkq -|b6b2 a1b1 b2a3 c3b5 a3a2 e1g1|Defend|037u7
+2124|r1bq1rk1/ppb3pp/4p3/3p4/1P1p2P1/P1N5/4BPNP/R2Q1RK1 w - -|d1d4 d8d6 f2f4 c7b6|Pin|0sfn0
+2127|3q2k1/7n/2r2ppp/1p1p4/1P1BpQ2/3bP1PB/2r2P1P/R3R1K1 b - -|g8g7 a1a7 c6c7 d4b6 c7a7 b6d8|Find the best move|0SjcB
+2128|2r3k1/p2q2p1/1p3p2/4b3/1B1pP3/P4K1R/1P6/7Q b - -|a7a5 h3h8 g8f7 h1h5 g7g6 h8h7|Endgame|0iFbN
+2128|2rq1rk1/4ppbp/Q2p2p1/3Nn3/1p2n3/1B2B2P/PPP2PP1/1R2R1K1 b - -|e4c5 a6c8 d8c8 d5e7 g8h8 e7c8|Fork|0vsOe
+2129|1kbr1b2/ppp2q1r/7p/1PNn1pp1/2BB4/P2P3P/2PQ1PP1/R3R1K1 w - -|d2a5 f8c5 d4c5 b7b6|Find the best move|121f0
+2129|8/8/p5p1/2pk1p1p/5P1P/1PP1K1P1/8/8 w - -|e3d3 c5c4 b3c4 d5c5|Endgame|03zgW
+2137|8/7R/8/3n3p/2k2p2/2p5/4K1PP/8 w - -|h7h5 f4f3 e2f3 c3c2|Endgame|07hDM
+2138|2q1k2r/R3b1pp/3p4/1p1P1p2/5Q2/1P5P/1Pr3P1/2B2RK1 w k -|f4f5 c8f5 f1f5 c2c1|Find the best move|0dx3t
+2140|4r1k1/2qn1ppp/p2p1P2/2pP2P1/P1Pp1R1Q/1r5P/1P4BK/1R6 b - -|d7e5 g2e4 e5g6 e4g6 f7g6 f6f7 c7f7 f4f7|Fork|06IaP
+2145|7k/6p1/4Q2p/P4p2/4Bqb1/2P5/1P1r1PPP/4R1K1 w - -|e4d5 f4f2 g1h1 d2d5|Endgame|054TA
+2146|1r2r1k1/2qb1p1p/3p1Bp1/3Pn3/Np2P1PP/1Pp2P2/4QN2/R5K1 b - -|b8a8 e2e3 e8e6 d5e6|Find the best move|0uRpF
+2148|2r5/8/7P/1k4P1/p7/8/P1p2P2/4RK2 b - -|c2c1q e1c1 c8c1 f1g2 c1c5 f2f4|Defend|0xDQe
+2150|r6k/pp3p2/3qrn1p/2p2Q2/3p3B/1P3P2/P6P/R5RK b - -|a8e8 a1e1 f6h7 f5f7|Skewer|0lIdO
+2152|1q5k/6p1/1p4rp/4r3/1P3p2/1Q5P/5PP1/2R1R1K1 b - -|e5g5 b3f7 h8h7 e1e8 g5g2 g1h1 b8e8 f7e8|Endgame|0HncT
+2155|r5k1/5pp1/p1p4p/4r3/2P1pq2/P1Q4P/BP3P2/R4RK1 w - -|f1d1 e4e3 c3e3 e5e3|Find the best move|0pDfA
+2156|1r1qb3/6kp/3p2p1/1p6/1P1QP3/5P2/P5PP/2R4K b - -|d8f6 d4a7 e8f7 a7b8|Fork|0BCge
+2156|8/p7/4P1p1/1k1p4/3P1r1p/5N1P/6P1/6K1 b - -|b5c6 f3e5 c6d6 e6e7 d6e7 e5g6 e7d6 g6f4|Fork|129f7
+2158|r1b1k1nr/ppp2ppp/1b3q2/3PN3/1PBn4/8/PBPP1PPP/RN1QK2R w KQkq -|e5g4 c8g4 d1g4 d4c2 e1d1 f6b2|Fork|0RzM4
+2159|2r2rk1/1p3p2/p3p1p1/1P2Pq1p/3pN2P/R5P1/2P1QPK1/8 b - -|a6b5 a3f3 d4d3 c2d3 f5e5 e4f6 e5f6 f3f6|Endgame|0ovqF
+2160|2kr3r/ppp3pp/5n2/3Nnp1q/5pb1/2P2N2/PPK1B1PP/R1BQ3R w - -|d5f6 d8d1 f6h5 d1h1 f3e5 g4e2|Find the best move|0d6pB
+2160|3Rn1k1/3R1pp1/1qp1r2p/r4Q2/1pP4P/1P3PP1/1P4K1/8 b - -|b6e3 d8e8 e6e8 f5f7 g8h8 f7g7|Mate in 3|0ob4Z
+2162|rn4nr/pp1k1p1p/2p3q1/3pQ1B1/B3b3/2P4P/P1P2PP1/3RR1K1 b - -|f7f6 d1d5 e4d5 e5d5 d7c8 d5e6|Pin|0N1Af
+2163|r7/5p1p/4p1p1/3k4/p2P4/3K2PP/1R2PP2/8 b - -|a4a3 b2b6 f7f5 f2f3 a3a2 e2e4 f5e4 f3e4|Mate in 4|0lZ3j
+2166|r1b2rk1/1p3qp1/p2b3p/2pP4/2B1N1n1/2N1P3/PP3PPP/R2QR1K1 w - -|e4d6 f7f2 g1h1 f2h4|Find the best move|0xbZR
+2167|8/2P2pbk/pP2p1p1/2P4p/5P2/4p2P/6P1/7K w - -|c7c8q e3e2 h1h2 e2e1q c8d7 h5h4|Promotion|0PWLk
+2169|8/5R2/6p1/1PPB2k1/1b5p/7P/P5PK/r7 w - -|f7c7 b4e1 g2g3 e1g3 h2g2 g3c7|Fork|0aR1s
+2170|rn1q3r/pp3kpp/1b3n2/1b6/1P6/P1N2N2/3P1PPP/R1BQK2R w KQ -|c3b5 h8e8 e1f1 d8d3|Find the best move|0gJfd
+2171|2kr2r1/pppb1pQ1/7p/8/2B1n2q/2P1B3/P4PPP/RN2R1K1 w - -|g7h6 g8g2 g1g2 d7h3|Sacrifice|077SA
+2171|7k/pp2Q2p/6p1/2pP4/3b4/8/Pq1KR1PP/8 w - -|d2d3 c5c4 d3e4 b2e2 e4d4 e2e7|Skewer|0xP8W
+2172|4r1k1/pppb1ppp/2p2Q2/8/8/1qP2P2/2R4P/4KBR1 w - -|f1e2 b3b1 e1f2 b1g1 f2g1 g7f6|Fork|0mVlt
+2172|8/8/p6p/3k2p1/3p2P1/1P1K4/P4P2/8 w - -|a2a4 a6a5 f2f3 d5c5 d3e4 c5b4 e4d4 b4b3|Quiet move|0qlSa
+2176|2kr3r/Qp1bq3/2pb3p/3p1p2/6p1/6P1/PP1BNP1P/R4RK1 b - -|d6b8 a7a8 e7c5 d2e3 d5d4 e3d4|Find the best move|0oIAL
+2177|3r2k1/Bp3ppp/6n1/8/4b3/7P/PP2NPP1/5RK1 w - -|a7d4 e4d3 d4b6 d8e8 e2c1 d3f1|Endgame|0lb7I
+2179|5r1k/2b1Npp1/1p2p2p/1qn5/3Q4/P7/3R1PPP/3R2K1 w - -|d2b2 b5e8 e7d5 e6d5|Trapped piece|025gx
+2179|7r/8/3R2kp/1r1b1p2/2p5/7P/5R1K/4B3 b - -|g6g5 e1d2 f5f4 f2f4|Endgame|0obc4
+2184|5rk1/1p1rbpp1/p6p/5P2/4R1Q1/P2B4/1qP2PPP/4R1K1 b - -|b2a3 f5f6 e7f6 g4d7|Pin|0xeEF
+2188|3rr1k1/pp3pp1/2n1b2p/6q1/8/2PB2NP/P1Q2PP1/3RR1K1 b - -|c6e5 h3h4 g5f6 g3h5 e5f3 g2f3|Find the best move|0glGe
+2188|r1b1r1k1/ppp2pp1/3b1q1p/4N3/8/2PB4/PP3PPP/R1BQR1K1 b - -|d6e5 f2f4 c8g4 d1g4 e5d4 g1f1|Defend|0Vv3b
+2190|r2qk2r/ppp2p1p/3p1np1/1B1Pb3/4P1b1/2N2N2/PPP3PP/R2Q1RK1 b kq -|f6d7 f3e5 g4d1 b5d7 d8d7 e5d7|Pin|0WU31
+2191|2r3r1/4k3/3p1p1p/1R2pN2/4P1p1/2P3P1/2BK1n2/8 b - -|e7e6 b5b7 f2e4 c2e4|Quiet move|10gGh
+2191|r1k3nr/p1p2Qpp/2pbN3/8/7q/2N5/PPPB1P2/R4RK1 w - -|d2f4 g8h6 f7g7 h8g8 g7g8 h6g8|Pin|0CapR
+2191|r3r1k1/ppp1qppp/5nb1/1P6/2PN1p2/Q6P/1P1RPPP1/4KB1R b K -|a8d8 a3e7 e8e7 d4c6 d8e8 c6e7|Attraction|0ts9G
+2200|r3r1k1/ppp2pp1/3b3p/8/3Bn1q1/3Q1N2/PPP2PP1/3RR1K1 b - -|e4c5 e1e8 a8e8 d4c5 d6c5 d3b5 c5f2 g1f2|Fork|0eVWl
+2201|r1q2rk1/pb3ppp/1p2p3/n1b5/Q3B3/2P2NB1/PP3PPP/3R1RK1 b - -|b7c6 e4h7 g8h7 a4h4 h7g8 f3g5|Sacrifice|0pOAB
+2203|1r4k1/5p1p/1N1p2p1/B2P1qn1/3rR3/5PP1/1PK5/R4Q2 w - -|a1e1 g5f3 f1f3 f5f3 e4d4 f3f2|Find the best move|09aRu
+2203|rn1q1rk1/1b2npbp/pp1p2p1/3Pp1B1/2B1N3/5N2/PPPQ1PPP/R4RK1 b - -|f7f5 e4d6 d8d6 g5e7 d6e7 d5d6|Discovered attack|0Wyin
+2204|r3r1k1/1b4p1/p2q1pNp/5P2/2Bpp3/1P5P/P1P2QP1/R5K1 b - -|b7d5 f2d4 a8d8 a1d1 g8h7 c4d5|Quiet move|0kzBj
+2205|r5r1/ppk1qp1p/3p4/2pP4/3n1P2/8/PPP3PP/R1BQ1RK1 w - -|c2c3 g8g2 g1g2 a8g8|Sacrifice|0Ef6N
+2208|k1r1r3/6pp/1Nnpqp2/1Q6/B7/8/PPP3PP/2K5 b - -|a8b8 b6c8 b8c8 b5c6|Discovered attack|0KJE9
+2209|2r2rk1/1p1b3p/p3p1pP/3BQn2/3P2q1/1P4P1/P4P2/2R1R1K1 b - -|g4d4 d5e6 f8f7 c1c8|Pin|0FUyD
+2211|2r3k1/p3np2/4p3/1p1p4/3P2p1/q1P1P3/2Q1KPP1/3R3R b - -|c8c3 c2h7 g8f8 h7h8 e7g8 h1h7|Endgame|0rXVg
+2211|r3r1k1/pp1n1p2/3p1qpQ/2pP3p/2P1B3/4R3/P4PPP/1R4K1 b - -|d7b6 e4g6 f6g6 e3g3|Pin|0LoRJ
+2213|8/pp6/6p1/3k4/3PpP2/1P2K3/P7/8 b - -|a7a6 b3b4 b7b6 a2a4 d5d6 e3e4|Quiet move|108Lv
+2213|r3r1k1/1p3pp1/7p/p2P4/PqB1nQ2/1P5P/1B4P1/3R1K2 b - -|e8e7 d5d6 e4d6 f4d6 e7e1 f1f2 e1d1 d6d1|Find the best move|0MiTz
+2215|r1bR4/1p6/p3qnkp/r3p3/6P1/1P2Q2P/P1P2N2/1K5R b - -|a5d5 d8h8 f6g8 e3e4|Find the best move|0cgSX
+2218|8/pp3k2/2p4p/2Pp2p1/PP1PbpP1/7B/5K1P/8 b - -|b7b6 c5b6 a7b6 a4a5 e4d3 h3f1 b6a5 b4a5|Endgame|0AFCm
+2222|8/pp3R2/1kp2p2/5P2/2K3p1/P2p2P1/1P3PP1/3r4 w - -|f7d7 d1c1 c4b3 c6c5|Defend|0vsWd
+2223|r1b1r1k1/p2pppbp/2p2np1/3N4/1q6/1B3Q2/PPPB1PPP/R3R1K1 b - -|b4d6 d2b4 d6d5 b3d5|Find the best move|0CpmL
+2226|1k1r4/ppp3p1/6p1/1P6/P2p4/3Qp2q/8/2RK1R2 w - -|f1f7 e3e2 d1d2 h3h6|Endgame|0Jy6a
+2228|r1bkr3/p2p1ppp/1p1b1qn1/1Qp2n2/5P2/N1P2NP1/PP4BP/R1B2RK1 b - -|c8b7 f3e5 g6e5 f4e5|Find the best move|0Ojin
+2229|8/1q3n1P/p2kpQ2/2p3B1/1p2r3/8/P1P5/4R2K w - -|e1e4 b7e4 h1g1 e4h7|Endgame|0lROy
+2229|8/8/6p1/4kp1p/7P/4K1P1/5P2/8 b - -|e5f6 e3f4 f6e7 f4g5 e7f7 g5h6|Endgame|0xqAX
+2231|3r2r1/1kpp3p/5p2/pp1Rn3/q1n1PN2/2B2pP1/1PP4P/1K2RQ2 w - -|c3e5 f6e5 b2b3 a4b4 f4d3 c4d2|Pin|0ywCl
+2232|r1b3k1/1pp1q1pp/8/p7/1n3B2/6NP/P5PK/4RR2 b - -|e7c5 f4d6 c8d7 d6c5|Find the best move|0kvzp
+2234|r2qk1r1/pbppbp2/1pn1pn2/4B1Q1/3PP2p/P1NB4/1PP1NPPP/R4RK1 w q -|g5h4 c6e5 d4e5 f6e4 d3e4 e7h4|Discovered attack|0zYKW
+2236|2R2bk1/5p2/4n2P/3npNPK/5p2/5P2/2p5/8 b - -|e6c5 c8f8 g8f8 h6h7 f8e8 h7h8q|Sacrifice|09G02
+2237|r1b1k2r/pp3pbp/1q2p1p1/3pPnB1/3N4/2N5/PP2BPPP/1R1QK2R b Kkq -|f5d4 g5e3 d4e2 e3b6|Find the best move|0AikS
+2237|r4r2/p3qpk1/1p1p1np1/2p1p1Qp/2P1P1P1/1P1P4/P3N1K1/2R2R2 b - -|f8h8 e2g3 e7e6 f1f6 e6g4 g5g4|Find the best move|0IKsc
+2239|5rk1/5bb1/P3qn2/2pp4/6pB/1B1r4/PP1N2P1/R2Q1RK1 w - -|h4f6 e6e3 f1f2 g4g3|Find the best move|0lgJt
+2239|5rk1/ppQ3pp/3p4/3Pp3/4q3/1K6/PP6/R6R w - -|a1f1 f8f1 h1f1 e4d3 b3b4 d3f1|Fork|0frDP
+2239|8/1pk3pp/p7/2p1Pp2/8/P3K1P1/1PP4P/8 b - -|c7c6 e3f4 g7g6 f4g5 c6d7 g5f6|Endgame|0EccL
+2241|2q5/4k2p/1p3ppP/3Qn3/1P3N2/6P1/5P1K/8 b - -|c8c6 f4g6 h7g6 d5c6 e5c6 h6h7|Sacrifice|0nIx9
+2243|1Q2N3/4rpkp/2p3p1/2Pp4/8/4PP1P/5PK1/q7 b - -|g7h6 b8f4 g6g5 f4d6 e7e6 d6f8 h6g6 f8g8|Fork|0LwaR
+2244|3r2k1/6pp/1p2p3/2p1P2q/2P1pP2/3rP3/Q5PP/4RRK1 w - -|a2a6 d3d2 f1f2 d2f2|Endgame|101DY
+2245|r1b1k1nr/p1qppp1p/6p1/1N2b3/3B4/8/PPP2PPP/R2QKB1R b KQkq -|c7a5 b2b4 a5b4 c2c3 b4a5 d4e5|Defend|0UOXE
+2246|1k1rr3/7p/R5p1/1ppp1p2/2q1b3/2P2NP1/5QPP/2R3K1 b - -|b8b7 f3d2 b7a6 d2c4 d5c4 f2c5|Find the best move|0NxKQ
+2246|1r4k1/pbp4p/5qp1/2Qp1pn1/8/2N1r3/PPP1B1PP/R4R1K b - -|f6e7 c5a7 e7e8 e2b5 c7c6 c3d5|Find the best move|0GLi8
+2247|8/p1p5/1p1pk1p1/1P3p2/P1PP2pP/5PP1/6K1/8 b - -|g4f3 g2f3 d6d5 c4d5 e6d5 f3f4|Endgame|0nhHm
+2249|2k2r1r/1ppq2p1/p1pb1n2/4p1p1/4P1P1/3P1NBP/PPP3K1/R2Q1R2 b - -|f6g4 h3g4 d7g4 f3g1|Defend|0HDsU
+2251|4qB1k/pp4pp/4K3/2Q1P3/2P5/3r2PP/P7/R6R w - -|f8e7 e8d7 e6f7 d3f3|Mate in 2|02YZG
+2253|8/8/bp4pk/p2Pp2p/2PbP2P/NPr5/2K3R1/4R3 w - -|c2d2 c3b3 d5d6 a6c8 a3c2 d4c3 d2c1 c3e1|Skewer|0zUrX
+2254|4rr2/3Q3p/p1p3pk/5p2/N1N1P2q/1P1P1RnP/P1P2RP1/6K1 w - -|e4f5 e8e1 f2f1 g3f1|Find the best move|0A9XM
+2254|6bk/ppr3p1/3bRN1p/2p5/6Pq/PP6/1B3P2/Q3R1K1 w - -|f6g8 h4g4 g1f1 g4h3 f1e2 h3e6|Find the best move|0tuP1
+2255|1r4k1/p1q1bppp/2p1b3/3p4/3N4/4B3/P3Q1PP/5R1K w - -|d4e6 f7e6 e3f4 e6e5 f4e5 e7d6|Find the best move|0CHz4
+2256|3r3r/R1pk2pp/Q7/2P1p3/2P3qP/3P1p2/3B1P1K/5R2 w - -|a6b5 d7e6 b5c6 d8d6 c6f3 g4f3|Defend|0u928
+2257|1k4r1/1bp2q2/pp2p3/4p3/2P4Q/4b2P/PP3PP1/R1B1R1K1 w - -|c1e3 g8g2 g1f1 f7f3|Find the best move|0XZHa
+2258|5rk1/5ppp/pq2pn2/1p6/8/2N2Q1P/PP1rRPP1/2R3K1 b - -|f8d8 e2d2 d8d2 c3d5|Find the best move|0FwcZ
+2260|r4b1r/ppNk1ppp/3pb3/2n1p3/2B4q/4QP2/PPPP1P1P/R1B1K2R w KQ -|c7a8 h4c4 b2b4 c4b4|Free piece|0QCph
+2262|8/7p/1p4p1/p1b3P1/P1P4P/1P2p2k/3K4/4B3 w - -|d2e2 h3g4 e1c3 g4h4|Endgame|0Rh6M
+2262|8/8/2k1pp2/3p2p1/2PP1P2/3KP1P1/8/8 b - -|g5f4 c4d5 e6d5 e3f4|Endgame|0zY4y
+2262|r1bq1rk1/ppb2p2/2n5/2P1N3/3Pp3/6Q1/PP4P1/RN3RK1 b - -|g8h7 f1f7 f8f7 g3g6 h7h8 e5f7|Mate in 3|14ORb
+2263|r3k1r1/3b1pBp/2q3pP/n2QP1b1/3P4/5N2/5P2/R4K1R w q -|a1a5 a8a5 d5c6 d7c6|Find the best move|0B9M9
+2267|2rq1rk1/1b3p2/3pB1p1/p1p5/Pp4N1/3P2NP/2PQ2P1/b4RK1 w - -|e6c8 a1d4 g1h1 b7c8|Find the best move|0xYBV
+2267|8/1p2B3/p2p4/5K2/P1k2bP1/8/8/8 b - -|f4e5 e7f6 e5f6 f5f6|Endgame|0TEpS
+2269|1r4k1/p4pp1/4p2p/3q3P/3Pn3/Pr3N2/1PR1QPP1/1K5R w - -|h1e1 e4c3 c2c3 b3c3|Pin|0RO37
+2269|r1b2rk1/pp1q1ppp/1b3n2/5PB1/2Bp4/2P5/PP4PP/RN1Q1RK1 w - -|g5f6 d4c3 g1h1 d7d1 f1d1 c3c2|Discovered attack|0yqQZ
+2270|r2r2k1/5pb1/p1p1p1p1/6N1/3q4/2P3BQ/PP4PP/4R2K b - -|d4d5 h3h7 g8f8 g5e6 f7e6 e1f1|Sacrifice|08DZy
+2272|2r2rk1/pp3p2/4p1p1/n2pq3/3Bn1Q1/2P4P/PP3P2/R3KBR1 b Q -|e5c7 g4h5 e6e5 d4e5|Pin|08U8Z
+2274|1n6/r3k2p/3NP2n/2p2Q2/1p3P2/1P2P1RP/P6K/q7 w - -|g3g7 a1g7 d6c8 e7d8|Free piece|0CWkX
+2277|7k/2p2p2/4qn2/3p1NrP/p2P4/2P1PP2/P1QK4/4R3 w - -|e3e4 d5e4 f3e4 g5g2 e1e2 f6e4|Endgame|0SFdy
+2277|8/6KP/6n1/6k1/5b2/8/1p6/1R6 w - -|h7h8q f4e5 g7f7 e5h8|Skewer|0YyIh
+2279|1k1r3r/ppp2p1p/6p1/2b1q3/4B3/6PP/P1PB1P2/R2QR1K1 w - -|e4b7 e5g3 b7g2 g3f2 g1h1 d8d2|Pin|0i15s
+2279|6r1/pr2k3/2p1p2p/1pP2Pp1/3Pp3/P1Q5/qP2B1PP/5RK1 b - -|g8f8 d4d5 a2d5 c3g7|Endgame|0OADO
+2280|5Q1R/pp1r1p1p/4p3/1q4b1/1P1P2Pk/P6P/5P2/6K1 b - -|f7f6 f8e8 g5f4 h8h7 d7h7 e8b5|Endgame|0cg4A
+2283|2kr4/pp3Np1/4p1p1/3p3r/4nP2/1PP1BQn1/P5PP/2b2RK1 w - -|f7d8 c1e3 f3e3 h5h2 e3g3 e4g3 g1h2 g3f1|Find the best move|08OfC
+2284|1k6/1pp5/pr3p1N/n2rp3/1q6/1PpP3P/P1P2PP1/K1QR3R w - -|h6g4 a5b3 c2b3 d5a5|Sacrifice|0u7M1
+2296|8/8/5k1p/1p3pp1/pP3P2/P4PKP/8/8 b - -|f6e6 f4g5 h6g5 f3f4 g5g4 h3g4|Endgame|0qtW5
+2297|rnbq1rk1/p4ppp/1p1b4/2p5/8/3BBN2/P1P2PPP/R2Q1RK1 b - -|b8d7 d3e4 d7f6 e4a8|Find the best move|09ZuB
+2298|1r3k2/pp1R1pp1/7r/4qp2/5n1p/PQ5P/5PP1/2R2BK1 b - -|e5e6 b3b4 f8g8 b4f4 e6d7 f4b8|Fork|11o4N
+2299|1k1r1b1r/1p6/p1b1p3/3NP1qp/2PQ4/8/PP3B1P/2R2R1K b - -|e6d5 d4a7 b8c7 c4d5|Pin|0F26o
+2301|3r3r/4qb2/1Qnk1p1p/2pp2p1/2B5/4PNP1/PP3PP1/2KR3R w - -|e3e4 d8b8 e4e5 f6e5|Find the best move|0PFwE
+2301|8/5p1B/5p1P/2bk4/6P1/1r4B1/6K1/8 b - -|c5e3 h7e4 d5e4 h6h7|Sacrifice|0jJ0t
+2302|2kr4/pppn1p1p/5P1Q/6r1/5q2/3B4/PPP3PP/RNK1R3 w - -|b1d2 g5e5 e1e5 f4h6|Discovered attack|0uHj1
+2302|5b2/5Qp1/3p1p1k/2qB1b2/5P2/1PP3P1/P4n2/K4R2 w - -|f1c1 c5e3 c1h1 f2h1|Find the best move|0una9
+2302|8/R5pk/1p5p/3pq3/6RP/P5PK/8/8 b - -|d5d4 a7g7 e5g7 g4g7 h7g7 h3g4 d4d3 g4f3|Defend|0cb4d
+2304|8/5r1k/1p4pb/8/8/pP1PQ1P1/q4PK1/7R b - -|g6g5 e3b6 a2f2 b6f2 f7f2 g2f2|Endgame|030nT
+2304|r5k1/1b4pp/1p6/pBppq3/P5Q1/1P2P3/2P3PP/5R1K b - -|e5e3 g4d7 a8f8 d7b7|Endgame|0b352
+2304|rnbr2Bk/pp2Q1pp/2p5/7N/3qP3/P7/1P3PPP/1R3RK1 b - -|d8g8 f1d1 c6c5 d1d4|Find the best move|0ls88
+2306|r2q1rk1/pp2b1pp/2p5/3bN3/3PQB2/4P2p/PP3P2/2K3RR w - -|g1g7 g8g7 f4h6 g7h8 e5g6 h7g6|Free piece|0og94
+2307|1n2kb1r/2R1Q1p1/pr1p1p1p/3P2PP/p4q2/P6B/1PP2P2/1K2R3 b k -|f8e7 c7c8 e8f7 g5g6|Mate in 2|0B3cj
+2307|r2qk2r/p2nbpp1/2Q1p2p/2p1p3/N1P5/3PB3/PP3PPP/R3K2R w KQkq -|a4c5 e7c5 e3c5 a8c8 c6a4 c8c5|Skewer|0Zz9N
+2308|8/5p2/5p1p/4pPP1/4K2P/1pk1N3/8/8 b - -|h6g5 h4h5 g5g4 h5h6 g4g3 e4f3|Quiet move|0ydHc
+2309|3rr3/Rpp5/2k4p/1p2p1p1/1P1nN1Q1/3q3P/6P1/R6K b - -|e8g8 a1c1 c6b6 a7b7 b6b7 e4c5 b7b6 c5d3|Fork|0KoOH
+2311|8/8/3k2p1/N5K1/1pP5/1P5P/b7/8 w - -|g5g6 d6c5 a5b7 c5b6|Defend|0Wxwu
+2313|2kr3r/2p2pp1/R2bpn2/1p3q1p/2Pn4/5B2/3N1PPP/2BQ1RK1 b - -|b5c4 d1a4 f5b5 a4b5 d4b5 f3c6|Find the best move|07coZ
+2313|3r1r2/2qn2kp/p4pp1/1p1Pp3/7Q/P2P1N2/1P4PP/4RR1K b - -|c7c2 f3d4 e5d4 e1e7 f8f7 e7f7 g7f7 h4h7|Sacrifice|0XLf7
+2313|8/1p6/p1p3kp/P2pP3/1P1P2K1/2P5/8/8 b - -|h6h5 g4f4 h5h4 f4g4|Defend|0cufe
+2314|kr6/p1p1b1p1/Bn2Pq2/P6p/4pP2/1QP2p2/1P3P1K/R5R1 w - -|g1g3 f6h4 h2g1 e7c5|Find the best move|0oiWd
+2314|r2qkb1r/pp3p1p/2n5/1N1pPbpn/Q4B2/8/PP2PPPP/2KR1BNR w kq -|f4d2 a7a6 b5d6 f8d6|Find the best move|1081X
+2315|r1r3k1/3p4/2p1p1PB/q3pn1Q/2pP3P/2b5/P4P2/5RK1 b - -|d7d6 h6g5 c8c7 g5f6 c7g7 f6g7 f5g7 h5h7|Quiet move|0JInv
+2318|r4rk1/ppB3pp/2n1pn2/2bq4/3p2b1/3P1N2/PPP1BPPP/RN1Q1RK1 w - -|f3h4 g4e2 d1e2 e6e5|Defend|0jDA2
+2319|8/1p6/1P4k1/2PP1p2/4p1pK/4P1P1/4r3/7R b - -|e2e3 c5c6 b7c6 b6b7 e3b3 d5c6|Endgame|0mMGo
+2320|2k1rbnN/1pp3pp/p1p2q2/8/6P1/2N1Bb1P/PPP1QP2/R4RK1 w - -|e2d2 f6h4 f1d1 f8d6|Defend|0xTWa
+2321|8/5p2/5p1k/5K1P/3r2PR/p7/8/8 w - -|f5f6 d4f4 f6e5 a3a2 e5f4 a2a1q|Promotion|0OVoI
+2322|4rrk1/1p4pp/p1n5/3pq3/3pn2Q/P2B2NP/1PP4P/4RRK1 b - -|e5g5 e1e4 f8f1 d3f1 g5h4 e4h4|Find the best move|0fvR1
+2323|1r6/6pk/6Rp/4Pp1q/2Qp1P2/P7/8/1rKN2R1 w - -|c1c2 h5d1 g1d1 b8b2 c2d3 b1d1|Mate in 3|0BRGl
+2324|8/8/8/5K1P/3k1p2/1P3P2/3b4/8 b - -|d4e3 f5g4 d2c3 h5h6|Endgame|0r8TS
+2324|8/p2R3P/k6r/8/6P1/1p6/6P1/6K1 w - -|g4g5 h6h7 d7h7 b3b2 g1h2 b2b1q|Sacrifice|0Ybfu
+2327|6k1/1p3p2/p7/P1N3p1/3PP3/5K1p/7q/5Q2 w - -|f1f2 h2f4 f3e2 h3h2|Endgame|0DQGU
+2328|r2k3r/3b4/1nnb1qp1/p2p1pN1/1ppP1B2/2P3NB/PP1QR2P/2K1R3 b - -|d8c7 e2e6 d7e6 e1e6 f6e6 g5e6|Sacrifice|0oIKx
+2329|1n1k1b1r/1p4pp/4b3/r1Pn1p2/2p1p3/P1N1P3/1BB2PPP/R3K1NR b KQ -|h8g8 c3d5 e6d5 a1d1 a5c5 b2d4|Pin|0U9KS
+2329|r3r1k1/1bn2pp1/p5qp/2QP4/Pp2NP2/6P1/1P4NP/3RR1K1 b - -|e8e4 c5c7 e4e1 g2e1|Free piece|121cP
+2330|8/5k2/2p5/pp3P1p/2pP1K1P/P1P5/8/8 w - -|f4e5 b5b4 a3b4 a5b4 c3b4 c4c3|Endgame|0NNZr
+2334|6k1/3q1rp1/1ppP1pQ1/2n2P1B/p7/2P1B3/r6P/6RK b - -|c5e4 g6f7 d7f7 h5f7 g8f7 d6d7|Fork|0aDpr
+2335|Nnb2k1r/5pp1/p1q4p/1p6/5Bn1/3B4/PPPQNbPP/R4R1K w - -|h2h3 c6g2 h1g2 c8b7 d3e4 b7e4|Mate in 3|0z2xO
+2335|r5rk/ppp2p2/2n2q2/4p2p/1PPpP1b1/P2P2Np/1B1N1P1K/R3Q1R1 w - -|g3f5 g4f5 e4f5 g8g1|Discovered attack|0FIZ8
+2337|4r1k1/pp3p2/3p1Ppq/5P2/4r3/6RP/PP3Q2/6RK b - -|e4e2 g3g6 f7g6 f6f7 g8f7 f5g6 f7e7 f2e2|Sacrifice|01A5W
+2338|8/8/R4pr1/2kPP3/3n2Pp/2p4K/6B1/8 w - -|g2e4 f6f5 a6a5 c5b4 e4f5 d4f5|Defend|0c14Y
+2339|2r1k2r/3n1b1p/pq1P2p1/4b3/1p2N3/3QP3/PP2B1PP/4RRK1 b k -|f7c4 e1c1 c4d3 c1c8 b6d8 c8d8 e8d8 e2d3|Sacrifice|0SDxu
+2341|6k1/5pp1/2R1p2p/8/P1B5/1P4P1/1q3Q1P/3r2K1 w - -|g1g2 d1d2 c6c8 g8h7 c4d3 f7f5 c8c2 d2f2|Pin|00EJb
+2341|8/8/5p2/PR6/4KPP1/r6p/6k1/8 w - -|b5b2 g2g3 e4f5 a3a5|Defend|09RPE
+2343|r1b2r2/pp4pp/2pq4/3n1k2/2npR3/7Q/PPPN1PPP/4R1K1 b - -|f5g5 h3h4 g5g6 d2c4 d6f6 c4e5 f6e5 e4e5|Find the best move|092o0
+2344|8/3k4/2bbp3/3p3p/pNpPpP1P/2P1P3/1R5K/8 w - -|b2a2 d6b4 c3b4 d7c7 f4f5 e6f5 b4b5 c6b5|Endgame|14kg4
+2344|r2qk2r/pp3ppp/5n2/2b1n3/6B1/8/PPPP1PPP/RNBQ1RK1 w kq -|f1e1 c5f2 g1f2 d8d4 f2f1 f6g4|Sacrifice|09Ko8
+2346|8/8/p3k1pp/4p3/1PP3p1/P2K3P/8/8 w - -|h3g4 h6h5 g4h5 g6h5 d3e2 h5h4 e2f3 e6f5|Quiet move|0VV8n
+2347|8/8/4p1kp/3pP3/3P2PK/1n6/4N3/8 w - -|g4g5 h6g5 h4g4 g6h6|Defend|081MG
+2347|r4rk1/p1pb1p2/3p1Pq1/3P4/1p3Q2/8/PP4PP/R4R1K b - -|a7a5 f1f3 g6h7 f3g3 g8h8 g3g7 h7h5 g7g5|Quiet move|0PatZ
+2348|r1b2rk1/1p3p1p/p1n1p1p1/8/1P3B2/P2qPN1P/1Q1N1PP1/3K3R b - -|c6a7 f4h6 f7f6 h6f8 c8d7 f8c5|Find the best move|141qx
+2356|2k4r/pppb1Q2/3p2p1/4p1q1/2B5/2P3Pn/PP1N1P1P/R4RK1 w - -|g1g2 d7c6 d2f3 h3f4|Pin|0EYNZ
+2356|r1bq3r/pp4pp/2p1k1n1/3nP3/1bB1N3/5Q2/PPP2PPP/R1B1R1K1 b - -|b4e1 e4c5 e6e7 c1g5 e7e8 g5d8|Skewer|0l74X
+2357|8/6k1/7p/8/5pP1/5K1P/8/8 b - -|g7g6 f3f4 g6f6 h3h4 f6e6 f4e4|Quiet move|0K2Jo
+2358|6k1/5p2/4bQp1/1B3p2/P7/1p4PP/1P1q1P1K/8 w - -|h2g1 d2d1 b5f1 e6c4|Pin|0cSXS
+2358|6r1/pQ3p1k/8/3R4/8/P1P5/5qPP/7K w - -|d5h5 h7g6 b7e4 f7f5 h5f5 f2f5|Endgame|0V9FG
+2359|r1b2rk1/1p3ppp/p1n5/6PN/q2pQ2P/2PB4/1P3P2/2KR3R b - -|a4a1 c1c2 a1a4 c2b1 g7g6 h5f6|Defend|09WuH
+2360|r1bqk2r/pp1p3p/3Pp1pb/2P1P3/1P1p4/P2BnN2/4Q1PP/R1B1K2R w KQkq -|f3d4 d8h4 e2f2 h4d4 f2f6 e3g2 e1e2 d4g4|Fork|06ZhZ
+2362|1qrr4/pp2bpk1/2p3p1/3P4/4P1pP/1QN4n/PP3B2/1BRR1K2 w - -|c3e2 h3f2 f1f2 b8h2|Attraction|0ARQM
+2363|r4bnr/pp1k2pp/4p3/q7/2Q2B2/8/PP2PPPP/R3KBNR w KQ -|b2b4 f8b4 e1d1 a8c8|Find the best move|0Wn5l
+2364|8/5ppp/8/1p3PPP/1k2K3/1P6/8/8 w - -|g5g6 f7g6 f5g6 h7g6 h5g6 b4b3|Endgame|0rQBC
+2366|8/1PKnk3/8/p5P1/7P/8/8/8 b - -|a5a4 g5g6 d7c5 g6g7|Endgame|0cT7C
+2372|5k2/4r1p1/P4p2/1PP4p/2Q5/4Pq2/5P2/1K1R4 w - -|b5b6 f3d1 b1b2 e7d7|Free piece|08Jd8
+2373|r4rk1/5p1p/bqp1P1pQ/5B2/p7/2p2R1P/PP4PK/4R3 b - -|c3b2 e6f7 f8f7 f5e6 b6b8 g2g3|Pin|0JpQO
+2375|rnbk2nr/ppp2Qpp/8/4b3/2Bqp3/8/PPP2PPP/RNB2RK1 b - -|g8h6 c1g5 e5f6 f7g7|Pin|0Yn8j
+2381|r3k3/2p1p1B1/ppnq2p1/5b1p/2Q5/2P5/4BPP1/6KR b q -|b6b5 c4g8 e8d7 g8a8 d6d2 e2f1|Skewer|0LihW
+2383|6k1/4qn2/Q1p1p1pP/4Pp2/5r2/7P/P1PR1NK1/8 w - -|f2d3 e7g5 g2h2 f4f3|Endgame|0pcl5
+2389|r1b2Qn1/pp6/k1n5/7q/2NP4/2P4P/PP4P1/5RK1 b - -|b7b5 f8a3 a6b7 f1f7 h5f7 c4d6 b7c7 d6f7|Fork|04Agi
+2391|5rk1/pp4b1/4pq2/2Pp1b1Q/7R/2N3P1/PPP5/2KR4 w - -|g3g4 f5g6 g4g5 f6f5|Find the best move|0m0zC
+2392|8/p7/2p2ppk/1q6/2nP2P1/2pR4/PP2Q3/1K6 w - -|d3h3 h6g5 b1c2 c4a3 b2a3 b5e2|Pin|041Ts
+2398|2kr1b1r/1pp1npp1/p1p2q2/4p2p/3PP1b1/2P2N1P/PP1N1PP1/R1BQ1RK1 b - -|e7g6 h3g4 h5g4 f3h2 f6h4 d1g4 h4g4 h2g4|Discovered attack|0D4wO
+2402|6k1/p4pp1/1nrqp3/1QNp4/3PP2p/2N5/P7/K5R1 b - -|d5e4 c5e4 d6d4 g1d1 d4d1 c3d1 c6c1 a1b2|Find the best move|0A3Mt
+2404|6k1/ppb2pp1/2n2np1/8/1P2q3/P3NNPP/1B1Q1PK1/8 b - -|c7e5 b4b5 e5b2 b5c6 e4c6 d2b2|Find the best move|0MFB1
+2405|r1b3k1/1p4bp/pqnrp1p1/3p2N1/8/1P1B1Q2/P4PPP/2R1R1K1 b - -|d6d7 e1e6 b6d8 c1e1|Defend|0gs7M
+2406|4rr1k/p4p2/3pb2p/4qB1Q/3p4/6RP/PP3P2/R6K b - -|e6f5 h5h6 f5h7 f2f4|Find the best move|0KzTH
+2407|5rk1/2Qp2p1/1p5p/3q4/P4p2/8/2P1r1PP/R5RK w - -|c7b6 f4f3 b6b3 d5b3 c2b3 f3f2 g1f1 f8e8|Defend|08KQy
+2409|8/8/8/4k3/2R5/3K2P1/Prp2P2/8 b - -|c2c1q f2f4 e5d5 c4c1|Endgame|0htoF
+2409|r4rk1/3R2pp/5p2/4p3/1Pq1P3/5Q2/1P4PP/3R3K b - -|c4b4 f3g4 f8f7 d7f7 g8f7 d1d7|Attraction|0lIdV
+2412|4k3/2b4p/2P3p1/2N2p2/1r2p3/7P/6P1/2R4K b - -|e8e7 c5a6 c7f4 c6c7 f4c7 a6b4|Fork|0RUAA
+2412|6rk/p2Q4/5p2/5rqp/4B3/1P2bp1P/P5P1/R4R1K w - -|f1g1 e3g1 a1g1 f3g2|Find the best move|0Ck6J
+2413|2r1r1k1/5ppp/pp1p2q1/2n5/P2B4/2P2Q2/1P3PPP/R3R1K1 b - -|c5a4 f3c6 e8f8 c6a4|Find the best move|0gMoC
+2414|r4r1k/pbp2pp1/1p1ppq1p/n6R/5B2/2PB2PQ/PPP2P1P/R5K1 b - -|b7f3 f4g5 f6g5 h5g5|Pin|05cR1
+2415|8/6pp/8/3kP3/1p1P2P1/rPpK3P/4R3/8 b - -|a3b3 e5e6 c3c2 d3c2 b3c3 c2d2|Endgame|00D12
+2415|8/8/2P5/2R5/1P4pk/7p/2r5/6K1 b - -|c2b2 c6c7 b2b1 g1f2 g4g3 f2e2|Defend|0xfNN
+2416|7k/pp3p1p/1nn1pNp1/3pP3/5PB1/1P1R4/1r3PKP/8 b - -|c6b4 d3h3 h7h5 g4h5 h8g7 h5g4|Endgame|0MnmO
+2416|8/6pp/3r1k2/8/ppPpR3/3K1P2/P5PP/8 w - -|e4d4 d6d4 d3d4 a4a3 d4c5 b4b3|Endgame|0kqPH
+2419|8/1R6/P5pk/1K1B4/8/8/7p/3r4 w - -|b5c5 d1d5 c5d5 h2h1q d5c5 g6g5|Attraction|06F9M
+2419|r3k3/2Qn3p/4q1p1/1P1Rp3/3pP3/5P2/2P3PP/6K1 b - -|a8a3 d5d6 e6d6 c7d6|Endgame|0qGoE
+2419|rnb4r/pp2bkpp/4pn2/2p2P2/2q5/8/PPPP1RPP/RNBQ2K1 b - -|f6e4 d1h5 f7f6 d2d3 e6f5 d3c4|Fork|09uC7
+2420|2r1k2r/ppq2p1p/3p1p2/3Pp2b/4P3/4QN1P/P4PP1/R2R2K1 b k -|c7c5 e3h6 h5f3 d1c1 h8g8 c1c5|Sacrifice|0ePMH
+2420|8/5p2/5b2/2BpPk2/2r2P1p/6PK/3R3P/8 b - -|f6e5 d2d5 h4g3 h2g3 c4f4 g3f4|Pin|0eyfh
+2422|8/p7/8/1p1p1pkp/3P4/2PK2P1/PP5P/8 w - -|h2h3 h5h4 g3h4 g5h4 d3e2 h4g3|Endgame|0qmm4
+2424|8/3k4/5p2/1p2pN2/1Pp1P1P1/2P3K1/8/4n3 b - -|e1c2 g3f2 c2a3 f5e3 a3b1 e3d5|Endgame|0rieS
+2428|8/8/2b2p2/p1N2P2/Pk1K4/8/8/8 w - -|c5e4 c6e4 d4e4 b4a4 e4d5 a4b5|Defend|0Ph4T
+2430|4r1k1/1PB2pbp/q2p2p1/3Q2N1/1P2p3/7P/5PPK/2n5 b - -|e8f8 b7b8q f8b8 d5f7 g8h8 c7b8|Deflection|0hVXq
+2430|8/8/4p3/pp1pP1k1/2pP2p1/P1P1P1K1/1P6/8 w - -|g3f2 g5h4 f2g2 g4g3 e3e4 d5e4 d4d5 e4e3|Endgame|0eeuf
+2431|6k1/2p2pq1/1p1pnR1p/1P4pQ/2P1P3/3PB1PP/r3n1BK/8 w - -|e4e5 e2f4 g3f4 g5f4 e3f2 a2f2|Sacrifice|08WWs
+2432|3rr1k1/pp3p1p/6p1/6P1/3N1Q2/3R4/q1P2P1P/6K1 b - -|e8e7 d4f5 a2a5 f5e7|Endgame|0aczV
+2437|2r5/6k1/p3b3/1pRpNp2/1P1P1P1q/P7/4K3/4Q3 b - -|h4f4 e1g1 g7f6 g1g6 f6e7 g6g7 e7d6 e5f7|Endgame|06shh
+2437|8/8/2p2k2/1p2rp2/p2R2pP/P1P3P1/5PK1/8 b - -|e5d5 d4d5 c6d5 g2f1|Defend|01clX
+2438|2R1Q3/1p3rbk/p2p4/3Pp1q1/4P1Pn/5p2/PP2BBP1/6K1 b - -|f3e2 e8f7 g5g4 f7g8 h7h6 g8e6 g4e6 d5e6|Find the best move|0b4xg
+2438|2R3R1/5p1p/5kp1/p4n2/4q3/6PP/3Q1P1K/4r3 w - -|d2b2 f6g5 b2d2 g5h5 d2e1 e4e1|Defend|10nFw
+2438|3rk2r/p1p2ppp/3bb3/4p3/8/1P3QPq/PBP2P1P/RN3RK1 b k -|d6c5 f3c6 d8d7 c6c5 e6d5 f2f3 d5f3 c5f2|Fork|0mw6b
+2438|4r2k/1b3Bpp/ppq2b1B/2p5/P2p2Q1/3P4/1PP2RPP/5rK1 w - -|g1f1 e8f8 f7b3 g7h6|Find the best move|03jUK
+2440|2r1k1r1/3pnp1p/2qBp1p1/p3Q3/8/1bR2P1N/1P1R2PP/2K5 b - -|c6b7 e5f6 e7f5 h3g5 f5d6 d2d6|Find the best move|0PN0E
+2445|r5k1/5ppp/p1n5/1b1p4/8/1R2P3/P1P2PPP/1R4K1 b - -|b5c4 b3b6 c4b5 a2a4 b5a4 b1a1|Endgame|0HAKk
+2446|8/4bk1Q/p5p1/1p3p2/3Pp3/P3P1P1/1P1B3K/q7 b - -|f7f6 d4d5 a1b2 h7h8 f6f7 h8b2|Skewer|0SL13
+2446|r2q1rk1/1pp2ppp/p1b2n2/4P3/8/4R3/PPBB1P2/R2Q2K1 b - -|f6d5 c2h7 g8h8 e3h3 d5f4 d2f4 d8d1 a1d1|Quiet move|06ujk
+2449|3R4/8/p6p/7P/1P2k1p1/3p2K1/P1b5/8 w - -|g3g4 e4e3 d8e8 e3f2|Defend|06Vpf
+2449|6r1/pp2kb1p/2pp1n2/7r/3PP3/2N1Q3/PPP3PP/5R1K w - -|e4e5 h5h2 h1h2 f6g4 h2h1 g4e3 e5d6 e7f8|Fork|13PRT
+2450|8/2k2K1p/6p1/2P2p2/p7/7P/P5P1/8 b - -|c7c6 h3h4 c6c5 f7g7 c5d4 g7h7|Quiet move|0VknI
+2450|8/pN2kpp1/PP2p3/6Pp/1b5r/8/3pK3/3R4 b - -|h4e4 e2d3 e4e1 b6a7 e1d1 a7a8q|Promotion|0Xnb9
+2453|5rk1/6p1/p1PP3p/8/3Rp3/4q3/6QK/5R2 b - -|f8f1 d4e4 e3d3 e4e8 g8h7 g2e4 d3e4 e8e4|Endgame|0gddK
+2454|7r/pR1pk3/4p3/2qP1p1p/6rP/2P2RP1/1P4K1/3Q4 b - -|h8g8 d5e6 c5c6 d1d7|Pin|12wCN
+2456|1R6/5p1k/4p1pp/q3P3/2p1Q2P/r1P5/5PP1/6K1 b - -|a5c3 e4f4 c3e1 g1h2 a3f3 f4f3 e1e5 f3g3|Endgame|03LhU
+2457|8/6k1/3P3p/2p1R3/1p2P2P/3r4/6PK/8 w - -|e5d5 d3d5 e4d5 g7f8|Defend|0PHhA
+2457|rn1q1r1k/1p3p2/p1pp1bpB/4p2Q/4P3/1PNP3P/1PP3P1/R4RK1 w - -|h6g5 h8g8 g5f6 d8b6 g1h2 g6h5|Sacrifice|0xobX
+2460|2k5/2P1Kp2/p3bP1p/P2N2pP/8/8/8/8 w - -|d5b4 g5g4 b4d3 c8c7|Quiet move|0f4WQ
+2465|1r1qkr2/5p1R/3p1b1p/p1p5/4P3/p3BP2/BPPQ1P1P/2KR4 w - -|a2b3 a3a2 b3a2 f6b2 c1b1 b2c3|Discovered attack|0nt3K
+2467|8/8/3kppp1/1B2p3/1K2P3/2r5/R3n3/8 b - -|c3g3 a2a7 g3b3 b4b3|Quiet move|0mI4w
+2467|r1bk1b1r/p1p2pp1/1pp4p/4Pn2/8/2N2N1P/PPP2PP1/R1BR2K1 b - -|c8d7 g2g4 f5e7 e5e6 f7e6 f3e5|Pin|0Exzv
+2467|r5k1/4ppbp/3q2p1/2Qb4/3P4/3NB3/R4PPP/5RK1 b - -|a8a2 d3b4 d6c5 d4c5 d5e6 b4a2|Find the best move|0Hlb1
+2470|8/8/pp1p1k1p/2pP2p1/2P1K1P1/1P5P/P7/8 w - -|e4e3 f6e5 a2a3 b6b5 e3d3 b5c4|Endgame|05VnQ
+2470|r3q1r1/pppb1p1k/3p1B1p/7Q/3PP3/3P1R2/PP4PP/R5K1 w - -|a1e1 d7g4 h5d5 c7c6 d5d6 g4f3|Fork|0DYqt
+2473|r1bq3r/2p2kp1/1p1p3p/p1bNpP2/4P1Q1/3P3P/PP4P1/n1BK3R b - -|c8b7 g4g6 f7f8 f5f6 g7f6 h1f1|Find the best move|12kNa
+2474|2r3k1/2q1ppbp/p5p1/3pP3/3B4/1P3Q2/P4PPP/3R2K1 w - -|f3d5 c8d8 d5f3 c7c2 g1f1 g7e5 f3e2 c2e2|Endgame|0LSXT
+2475|2r1R2Q/1p3pp1/p4k2/8/5n2/3q3b/PP3PP1/RN4K1 w - -|e8c8 d3d1 g1h2 d1g4 h8h3 f4h3|Find the best move|09qlE
+2477|r2qk2r/p2nbppp/2n5/2p1p3/4N3/3Q4/PPPP1PPP/RNB1K2R w KQkq -|e4d6 e7d6 d3d6 c6b4|Find the best move|02Oku
+2478|r1bq1rk1/ppp1b1pp/4p3/3pNn1Q/5PP1/2NB4/PPP4P/R4RK1 b - -|g7g6 e5g6 h7g6 h5g6 g8h8 g6h5 h8g7 g4f5|Find the best move|0EEiZ
+2485|8/1p3pkp/p5p1/q2pQ3/3P4/1P6/P1r2PPP/4R1K1 b - -|g7h6 e5f4 h6g7 e1e7 c2c1 f4c1|Endgame|0U9to
+2486|1r6/5pk1/4pNp1/4P2P/5PP1/2P3K1/8/rB1R4 b - -|b8b1 d1d8 b1g1 g3h4 g1h1 h4g5|Quiet move|0WtJw
+2487|2r3k1/p6p/1q3ppB/2rpp3/P7/3QP2P/5PP1/3R2K1 b - -|c5c1 d3d5 g8h8 d1c1 c8c1 g1h2 c1c8 d5f7|Endgame|0MQY4
+2488|r5k1/4b1P1/1N1p2pB/p3p2p/1p2b3/1P6/P1P2R2/2K5 b - -|a8b8 b6d7 b8c8 d7f6 e7f6 f2f6 e4d5 f6f8|Fork|0tTuZ
+2489|8/8/5P2/1p5P/6q1/p1k5/5RK1/7R w - -|g2f1 a3a2 f2a2 g4d1 f1g2 d1d5 g2g1 d5a2|Fork|0jpwo
+2490|4r1k1/1p3ppp/p1n2bb1/2P5/1PQp1q2/PB3N1P/1BP2PP1/R5K1 w - -|c2c3 c6e5 f3e5 f6e5 g2g3 f4d2|Find the best move|033uv
+2494|r4rk1/p1p2ppb/1pn4p/2p2P2/3pPQPq/P2P3P/1PPN3K/R4R2 b - -|g7g5 f4c7 a8c8 c7d6|Find the best move|0FGQR
+2495|r1b1r1k1/pp3ppp/8/2pq4/1nNPn3/1P3N1P/P3BPP1/RQ2R1K1 w - -|d4c5 d5c5 c4e3 e4f2|Find the best move|02uKZ
+2499|2r2r2/1b1pqpk1/4pRpp/4P3/1P1NPQPP/p1P5/1P3R2/7K w - -|d4b5 a3a2 f2f1 b7a6 c3c4 a6b5|Find the best move|07f51
+2499|3rr1k1/5p1p/1Q4p1/q1P5/5B2/2p1P2P/P4PP1/R5K1 b - -|a5a3 f4h6 a3b2 b6f6 b2a1 g1h2 c3c2 f6a1|Sacrifice|07Ivz
+2500|4r3/p6k/1p1p2p1/1P1Rn2p/4Pr2/1B3PqP/PPQ1KRP1/8 w - -|c2c3 e5f3 g2f3 e8e4 e2d3 g3f2 f3e4 f4f3|Discovered attack|12XjW
+2501|5k2/1p6/8/4p2B/1R2Pp1p/3r1KpP/8/8 w - -|f3e2 d3e3 e2f1 f4f3 h5f3 e3f3|Endgame|00YHj
+2503|8/8/7p/2kpp1p1/4Pp2/2PK1P1P/5P2/8 w - -|d3e2 d5e4 f3e4 c5c4 e2d2 f4f3 d2c2 h6h5|Defend|0AjG3
+2503|r7/3pRR1P/3k4/1b2p3/1p2P1B1/1P6/2P4r/3K4 w - -|e7d7 b5d7 f7d7 d6c6 d1c1 a8a1 c1b2 h2h1|Endgame|0t4Ff
+2504|8/6p1/2p2pp1/1pPk1p2/pP1P1P1P/P1n1K1P1/3N4/8 b - -|c3e4 d2e4 f5e4 h4h5 f6f5 h5g6|Endgame|0sbIt
+2509|8/2r2kpp/1q2pp2/p1p4P/Q1R5/3P1BP1/P2rPPK1/8 b - -|g7g5 h5g6 h7g6 c4h4 c5c4 h4h8|Quiet move|0RMxj
+2510|2rr2k1/4bpp1/p1b1pn1p/1p1q4/3B4/1PPQ2N1/P1B1R1PP/5R1K b - -|b5b4 f1f6 e7f6 d3h7 g8f8 g3f5 d5f5 c2f5|Sacrifice|0Nb4D
+2510|r2r3k/1bq1bp1p/p4n1B/1p2pR2/4P1n1/P1NB2Q1/1PP3PP/5R1K w - -|f5f6 d8g8 h6g7 g8g7|Quiet move|0LOAz
+2512|r1b1r1k1/4q3/2pp2p1/p1n4p/2PRn3/P1P1BP1P/2Q1B1P1/3R2K1 b - -|e4g3 c2g6 g8h8 e3g5|Fork|07F4Q
+2517|6k1/5pp1/1p2pn1R/p1q1N3/2Pr4/P2r1Q1P/1P3PP1/4R1K1 w - -|e1e3 c5e5 f3a8 d4d8 a8d8 d3d8|Find the best move|0WIFf
+2518|4rk2/pppqrp1B/2nb1B2/3p4/3P4/2P5/PPQN1Pb1/R4RK1 w - -|f6e7 c6e7 h7f5 e7f5|Find the best move|0vgn3
+2518|6k1/7p/6p1/5p2/1Bp2P2/2PpKNP1/7P/r7 w - -|e3d4 a1a2 d4c4 d3d2 f3d2 a2d2|Endgame|0o2kL
+2520|8/1p6/4p3/2k1P3/1p1n1P1P/3K4/2p5/2R5 w - -|h4h5 b4b3 h5h6 c5b4 d3d4 b3b2 c1c2 b2b1q|Sacrifice|10aTZ
+2525|r3k2r/p4ppp/Q1p5/3pp3/4n2q/2b1BP2/PPP3PP/R2K1B1R w kq -|b2c3 e4c3 d1d2 e8g8|Defend|0fhz2
+2526|5r2/1p2b2k/p2p2qn/P2Pp3/4P2n/1Q3B1N/1P5P/4BR1K w - -|b3b7 h4f3 f1f3 f8f3|Find the best move|0bjdh
+2526|r1bq1rk1/pp4bp/4p1p1/3pB3/2pP2n1/2P5/PPB1NPPP/R2QR1K1 w - -|e5g7 d8h4 g7f8 h4f2 g1h1 g4e3 e2f4 e3d1|Fork|0EaAT
+2528|3r2k1/6pp/pq2pp2/8/Pp3n2/2N2P2/1QP4P/R4KR1 w - -|c3e4 b6e3 c2c4 b4c3 b2f2 e3d3|Find the best move|04kzM
+2529|1R6/8/8/2k5/4P3/p5P1/1p1N1PKP/r7 w - -|e4e5 a1d1 d2e4 c5d4|Defend|0yaBs
+2529|6k1/4qp1p/4p1pP/1P1pP3/3P2P1/1R2PQ2/6K1/r7 w - -|b5b6 e7h4 b3b2 a1h1 f3g3 h1g1 g2g1 h4g3|Deflection|0gBV7
+2530|3r1rk1/5p2/pp2p1pQ/1b3q1p/8/1B3R2/PPP3PP/4R2K b - -|f5g4 h2h3 g4f3 g2f3|Find the best move|0gR65
+2531|8/1p3p1p/p6K/6P1/1P3k2/7P/P7/8 b - -|f4g3 h6h7 g3h3 h7g7 h3g4 g7f6|Endgame|14fFa
+2531|8/8/8/6k1/4r1p1/5pP1/7P/5RK1 w - -|f1f2 e4e1 f2f1 e1f1 g1f1 g5f5 f1e1 f5e5|Defend|0g7zf
+2533|3rrbk1/pp3ppp/8/5b2/3PNP1q/3p1Q1P/PP1B2P1/4RRK1 w - -|f3d3 h4e7 d3b5 f5e4|Find the best move|12OHv
+2533|r1b1q2k/p1b3pp/2N5/8/8/4B2n/PPQ3P1/3R1R1K w - -|c2e4 h3f2 f1f2 e8h5 h1g1 c7h2|Fork|0ZfHA
+2535|1K6/R1P5/6pp/8/5p2/6kP/2r5/8 w - -|c7c8q c2c8 b8c8 g3h3 a7a6 g6g5|Defend|0uNsl
+2535|r2q1r2/p1pn1pk1/1p1p2p1/4bPNp/2B3Q1/7R/P1P2PPP/4R1K1 w - -|h3h5 g6h5 g4h5 d7f6|Find the best move|0Rgd2
+2537|r1bq1r2/1ppp2kp/2n3p1/p1b1p3/P2PQ2P/1BP5/1P2NPP1/R1B1K2R b KQ -|e5d4 h4h5 d7d5 c1h6|Find the best move|0veGb
+2538|8/p7/2p1pk1p/1PPp4/P6p/4P2P/6K1/8 b - -|c6b5 a4b5 f6e7 g2f3 e6e5 f3g4 e7e6 g4h4|Endgame|0ltw4
+2543|3rk2r/2p1bppp/p1p2n2/4p1B1/4P1b1/2P2N2/PP3PPP/RN2R1K1 b k -|f6e4 g5e7 e8e7 f3e5|Find the best move|09OqU
+2544|2r5/8/p6p/1pPk4/6P1/4K3/P6P/2R5 b - -|c8c5 c1c5 d5c5 e3e4|Defend|0V6Q8
+2544|r2qkb1r/2p2ppp/p2p4/1p1Qn3/4n3/1BP2P2/PP3P1P/RNB2RK1 b kq -|e4g5 f1e1 f8e7 c1g5|Find the best move|0Zx4e
+2546|8/6kp/1p1p1qp1/pN1P1b1r/PpP2p2/1P3P1P/6PK/2RQ4 w - -|b5d4 f5h3 g2h3 f6h4 h2g1 h4h3 g1f2 h3h2|Sacrifice|0ISls
+2547|1r3r1k/3q2pp/3bB3/1p4P1/p2N3P/P1BP1R2/1PP5/2K2R2 b - -|d7e7 f3f8 b8f8 f1f8 e7f8 d4f5|Find the best move|0cMX1
+2547|8/2pQ1pk1/pp2r3/2p3p1/2P5/4PqP1/PP1R1P2/6K1 w - -|d2d5 e6f6 d5g5 g7h6 d7d2 h6g5|Quiet move|0DUKK
+2548|8/p7/1p6/7p/PP3K2/2P4k/8/8 b - -|h5h4 f4f3 a7a5 b4b5|Defend|0UyHY
+2552|2kr3r/2p1qp2/1p1p1nb1/p5N1/P1B1P1P1/1QPP4/5P2/1R2R1K1 b - -|f6g4 c4a6 c8d7 a6b5 c7c6 b5c6|Find the best move|0JJMk
+2552|6rr/p2Q4/4pk2/2p5/8/1P5q/P1P2PP1/3RR1K1 w - -|g1f1 h3g2 f1e2 g2g4 e2d2 g8d8|Pin|0xLrx
+2552|r1b1k2r/ppp2ppp/2p5/4P3/8/2Q1B1P1/P1P2P1P/2KR1B1q b kq -|h1h2 e5e6 e8g8 e6f7|Find the best move|0u0Qv
+2553|8/8/Rpr2kp1/4p2p/1PP4P/4K1P1/8/8 b - -|c6e6 e3e4 e6d6 c4c5|Endgame|0SyvZ
+2555|2kr4/p1r1R3/1pB5/5p2/2QP4/P7/KP3q2/8 b - -|f2d4 c6b7 c8b7 e7c7 b7b8 c7c8 d8c8 c4d4|Pin|0s1x0
+2556|4r1k1/1p3qpp/p3b1n1/4p3/4Qp2/P1BR4/1PP2PPP/4R1K1 w - -|c3e5 e6f5 e4d4 f5d3 c2d3 f7e6 d4e4 g6e5|Skewer|067bD
+2557|4r2k/7p/1N4p1/p1p5/5q2/1P6/P3p1PP/2QR2K1 w - -|c1b2 h8g8 d1e1 f4e3|Defend|0VVti
+2559|8/2R3pk/7p/4p3/3p4/3bP1KP/2p3P1/8 w - -|g3f3 d3c4 c7c4 d4d3 f3f2 d3d2 c4c2 d2d1q|Sacrifice|0R3rg
+2559|8/2p5/p7/1p1k4/8/PPPK4/8/8 w - -|c3c4 b5c4 b3c4 d5e5 c4c5 e5d5|Endgame|0F3tI
+2562|r2q1rk1/2p2nbp/1B1p2p1/4p1N1/4P1P1/1bN4P/PP1Q1P2/2KR3R w - -|b6c7 d8c7 a2b3 f7g5|Free piece|00Xop
+2567|5b2/4pk2/4N1pp/p2P4/1pP3P1/1P6/8/1K6 b - -|h6h5 c4c5 h5h4 c5c6 h4h3 e6g5|Quiet move|0BIpm
+2568|2q3k1/2p1Rppp/3p4/2p2P2/p5PP/b1P2Q2/1r1K1P2/4R3 w - -|d2d3 c5c4 d3e3 d6d5|Defend|0mBk4
+2573|7k/8/p2p4/1p4RK/6R1/5q2/P4P2/8 b - -|f3h3 h5g6 h3f3 g4g3|Endgame|09ON7
+2574|1k2r3/1b6/pq2p2p/1pp1n3/5p2/3B4/PP3PPP/2RQ1RK1 w - -|d1e2 e5d3 e2d3 e8g8|Find the best move|0tnlM
+2574|1r4k1/5pp1/1r1p3p/1Bp3qP/PnR5/4R1P1/1P2Q1K1/8 b - -|b4c6 b5c6 b6b2 e3e8|Find the best move|0YaEz
+2575|8/8/3p4/pkpP4/4K3/8/1N6/8 w - -|e4f5 a5a4 b2d3 b5c4|Quiet move|0Wkjq
+2576|1r3q2/7k/pp6/2pnp3/P1Np4/1P1P4/2PQ3P/4R1K1 w - -|e1e5 f8f3 d2g5 b8g8 g5g8 h7g8|Pin|0U52w
+2577|3r4/pp1P2k1/2p2Qp1/6p1/5pn1/1BP4R/PP2rP1P/3R2K1 b - -|g7f6 h3h7 e2e7 d1d6 f6e5 h7e7 e5d6 e7e6|Deflection|0jmqi
+2578|7r/pppknBp1/3p1n2/4p3/4P3/P1NP4/1PP3Pr/R1B2RK1 w - -|c1g5 f6g4 g2g3 h8h3 c3e2 h2e2|Quiet move|0cK1u
+2579|r2q1r2/ppp3k1/4p1p1/3p4/3Pn3/3BP2P/PPP2P2/R2QK2R w KQ -|h1g1 d8h4 g1g2 e4f2|Find the best move|0jeP9
+2580|r4rk1/1bp2ppp/p4q2/1p1nR3/3P4/1BP4P/PP3bP1/RNBQ1K2 w - -|b3d5 f2d4 d1f3 f6e5|Discovered attack|0PCPV
+2581|k2r4/1p6/6n1/pP3pq1/P2P3p/5P2/5P1B/3QRK2 w - -|d4d5 h4h3 e1e6 g5g2 f1e2 g2h2|Fork|0Jf6d
+2582|3r1k2/1b3p1p/1q2p1p1/1Nb1P3/1nP5/1P4Q1/1P4PP/R4R1K w - -|g3h4 b7g2 h1g2 d8d2 g2h3 d2d3|Sacrifice|0Gviy
+2583|6k1/1Q3pp1/1n1R1b1p/1qp1p3/8/2B5/rPP2PPP/2K1R3 w - -|b7b6 a2a1 c1d2 f6g5 f2f4 g5f4 e1e3 b5f1|Pin|130M7
+2584|4k1r1/1b3ppp/8/q1bnP3/1p2p2P/1Q6/1PPBB1P1/3K2RR w - -|g1f1 a5a1 d2c1 d5e3 d1d2 b7d5 b3e3 c5e3|Fork|0gaOL
+2584|8/4qkpp/1p2rp2/1Pn5/1QP5/5PP1/PB1PN2P/RN3K1n w - -|b2d4 e6e2 b1c3 e2h2|Find the best move|0BHNq
+2585|r1bq1rk1/pp1p1ppp/2p5/4P2Q/2B5/2b5/P1P2PPP/1RB2RK1 b - -|b7b5 c1g5 d8c7 g5f6 g7f6 c4d3|Sacrifice|0Yrts
+2590|r7/p3qkp1/1p4p1/3Nn3/Q7/4PP2/PP3K2/6R1 b - -|e7c5 a4f4 f7e6 f4e4 a8f8 g1g6|Fork|00Gz6
+2592|8/5p2/5k2/3Pp2p/p3K2P/P5P1/8/8 w - -|d5d6 f6e6 g3g4 e6d6 g4g5 d6e6|Defend|0Lgv3
+2594|4rk2/5pp1/Q2Rn1r1/4p3/4P3/2P1q1P1/PP1N3P/3R2K1 w - -|g1g2 e6c5 a6c4 g6d6 d2f1 e3e4 c4e4 c5e4|Discovered attack|0l1gq
+2595|4r2k/4r2p/Q2b2p1/1p1P1p2/2p5/P4P1R/1P1q3P/1B4RK b - -|d6c5 a6g6 c5g1 b1f5|Pin|0uEQn
+2595|5rr1/p2pnN1k/bpnNBbp1/q7/4P1Qp/4B3/P4P1P/2RR2K1 b - -|d7e6 e3g5 f6g5 f7g5|Find the best move|0gPyU
+2599|1q2k1r1/3b1p2/2Q5/2pp4/1p1P4/2P1PPb1/1PB1K3/1N3R2 w - -|c6c5 g3d6 c5d5 b8b5 d5b5 d7b5 c2d3 g8g2|Find the best move|0v0pt
+2601|2b2rk1/pp2qpp1/1n2p2p/4N3/1bPQB3/1P5P/PB1R1PP1/6K1 b - -|b4d2 e5c6 e7g5 c6e7 g8h8 e7g6 g5g6 e4g6|Find the best move|0KJWH
+2603|8/8/p3p3/1p1k1pp1/3P4/3K1P1P/PP6/8 w - -|b2b3 b5b4 f3f4 g5g4 h3h4 d5d6|Quiet move|0tYOA
+2604|7k/p5pp/1pr5/2b5/4P2q/1QP2P2/PB5P/R6K w - -|a1d1 c6d6 b3c2 h4f2 c2f2 d6d1 h1g2 c5f2|Sacrifice|0BJ8K
+2604|r1k2b1Q/2pbq2p/1pn1B3/p4P2/8/8/PpP1N1PP/1R3RK1 w - -|b1b2 d7e6 f5e6 c8b7|Defend|0kpNE
+2605|5r2/1p1q3k/p6p/2Q1p3/4P3/4R1PK/PPP4P/8 w - -|g3g4 h6h5 e3g3 h5g4 h3h4 d7d8|Pin|0x03f
+2608|3rr1k1/1bp2pp1/pp1p3p/4n1q1/3B4/P1PB3P/2P1QPPN/R4RK1 w - -|d3e4 e5g6 d4e3 g6f4 e3f4 g5f4 f2f3 d6d5|Quiet move|0MTIf
+2608|5rk1/p1p2R2/2pq3p/3p2pQ/3b4/2NP2P1/Pr4PP/5R1K b - -|f8f7 h5f7 g8h8 f1e1 b2b8 e1e7 d6e7 f7e7|Quiet move|0Y2Un
+2608|r1b4r/5ppp/1k2p3/1p2N3/1P6/4P1B1/3K1PPP/2R5 b - -|c8b7 e5d7 b6a7 g3c7|Defend|0RG1T
+2613|3r2k1/1p1Prpp1/p1p4p/P7/1Q6/6P1/1PRR1PKP/4q3 b - -|e7e2 b4b6 d8d7 d2e2|Endgame|0Uleb
+2613|5rk1/ppr2pbp/1q1p2p1/1R1P1b2/2PNp3/1PQ1B2P/5PP1/5RK1 b - -|g7d4 e3d4 b6b5 c3e3 b5e8 d4f6|Sacrifice|09uTb
+2613|8/6p1/2p4p/1pPpk3/1P6/3K3P/5PP1/8 w - -|g2g3 g7g5 g3g4 e5f4 d3e2 f4e4 f2f3 e4d4|Quiet move|0lUKR
+2614|b3k2r/4bp2/p2pp1P1/4n3/q1rNP3/1N2Q2p/4BR1P/3R3K b k -|f7f5 g6g7 h8g8 e3h6 a8e4 h1g1|Defend|0gSZ2
+2617|3r2rk/p3b2p/2n2p2/2pnNPPq/1p1p3P/3P1Q2/PPP3B1/R1B1R1K1 b - -|h5h4 e5f7 h8g7 e1e4|Fork|00pny
+2621|8/2N5/8/1p1n1PPp/p1k5/P1b3B1/6K1/8 w - -|c7d5 c4d5 g5g6 d5e4 g3d6 e4f5|Endgame|104Vi
+2623|4r1kb/pp3p1p/6pP/4q3/Pr2N1Q1/5P1K/8/2R1R3 b - -|b4b2 e4g3 g8f8 e1e5|Discovered attack|0N9Y0
+2623|r2qr1k1/pN3pb1/6pp/2pP2nn/P1P3b1/3B1N2/1P3PPB/R2Q1RK1 b - -|g5f3 g2f3 d8h4 f3g4 g7e5 h2e5 e8e5 d1f3|Find the best move|0ckLX
+2624|2r1r1k1/1b2qpbn/pB4p1/1p4Pp/4P2P/5P2/PPPQN3/1K1R2NR w - -|d2d7 b7e4 d7e7 e4c2 b1a1 e8e7|Fork|0ucbq
+2625|2b3rk/6p1/6Qp/p3qN2/8/KP6/2B4P/8 b - -|e5c5 a3b2 a5a4 f5e3|Defend|0jA2x
+2628|r4k1r/pR3pbp/3p2p1/2pP1P2/8/2q5/P3B1PP/3Q1R1K b - -|g7e5 d1a4 e5f6 a4d7|Find the best move|0yQHi
+2635|6r1/pp5k/3p1q1p/3P1p2/2P1pNrp/2P1R3/PP2QPP1/R4K2 w - -|g2g3 h4g3 f2g3 g4f4 g3f4 f6h4 e2g2 g8g2|Sacrifice|0SZII
+2638|8/p7/2k2p2/3p2p1/5n2/2P1RKQ1/PP1q4/8 w - -|g3f2 d2d1 f3g3 d1h1|Defend|0sKHC
+2640|3Rr1k1/p3rppp/8/8/2p5/P4QP1/1q3PKP/3R4 b - -|c4c3 d1d7 b2b3 f3a8 g8f8 d7e7 f8e7 d8e8|Pin|0Igdf
+2641|r3k2r/p1p2p2/1bp2pq1/4p3/1PP5/P2P1Q1p/5PP1/RNB2RK1 w kq -|c4c5 h3g2 f3g2 h8g8|Pin|0QTkg
+2641|rn2k2r/1b2qpQp/p2pp3/4P3/3N4/1BP5/P1P2nPP/2KR3R b kq -|h8f8 e5d6 e7d6 d4e6 d6a3 c1b1 f7e6 g7b7|Find the best move|0Pixy
+2644|8/2k3n1/8/8/KPP5/P7/8/8 b - -|c7b7 a4b5 g7f5 b5c5|Defend|0fbOF
+2645|3r2k1/5pp1/p3p3/4Pn1Q/1p3P2/3p3R/qP1N1K1P/8 b - -|g8f8 h5g5 f7f6 e5f6 a2d5 h3h8|Endgame|0zh83
+2646|r1b1kb1r/1p1ppppp/2q2n2/1N2P3/3B4/2N5/2P2PPP/3QKB1R b Kkq -|f6e4 c3d5 e7e6 b5c7 e8d8 f1b5 c6c7 d5c7|Fork|0hYuX
+2649|r1q2r2/p2n4/2p1k1Q1/1p1p4/3PPb2/2P5/PP3PP1/1K1R3R b - -|e6e7 h1h7 e7d8 e4e5|Defend|0usdF
+2650|6k1/pp3ppp/2n3q1/3pr1B1/4b3/2P3Q1/P4PPP/3RR1K1 w - -|c3c4 e5g5 e1e4 f7f6 e4g4 g5g4|Quiet move|0Duhy
+2650|6k1/pp6/5PPp/4P3/3p4/1bP5/7P/qBKR3R b - -|b3d1 f6f7 g8f8 h1f1 d1f3 f1f3|Endgame|0Gt0d
+2650|r3r1k1/1p3pp1/7p/3N1b1B/1P1b1P2/3n3P/4N2K/1RB2R2 w - -|d5c7 e8e2 h5e2 a8a2 c1b2 d4b2|Pin|0SKu8
+2651|6k1/BN3pp1/1P5p/3pP2n/P4Pq1/3r2P1/5QK1/2R2R2 w - -|c1c2 h5g3 f2f3 d3f3 f1f3 g3e4 g2h2 g4f3|Discovered attack|12YxL
+2654|3r2k1/pb3r2/1pq1p2Q/4bp2/8/2PB1P1P/PP4P1/3R1RK1 w - -|d3f5 d8d1 f1d1 f7f5 d1d8 g8f7|Defend|0LnAJ
+2656|5rk1/8/R4pK1/5P2/8/8/8/8 b - -|g8h8 a6f6 f8g8 g6h6|Defend|0FEKi
+2656|8/p7/Pp6/1P2p1kp/1P2Pp2/5P2/6P1/7K w - -|h1h2 g5h4 h2h1 h4g3 h1g1 h5h4 g1h1 g3f2|Quiet move|0Pp2I
+2656|r3kbnr/ppB2pp1/2n2q1p/4p3/2Bp2b1/5N2/PPP2PPP/RN1QR1K1 b kq -|a8c8 c7e5 c6e5 c4b5 e8d8 d1d4|Sacrifice|0iGok
+2657|4r3/8/p7/1p2k2P/2p1bR2/P1K1B3/1PP3p1/8 w - -|h5h6 e8g8 f4h4 g8g3|Pin|07bZf
+2658|5rk1/6p1/3NP2p/2p2P1P/1p2Q3/3P1P1K/8/6q1 b - -|g1d4 e4d4 c5d4 e6e7 f8a8 f5f6|Endgame|0d5Ew
+2658|r1b2rk1/pp1p1ppp/1bn2n2/8/2B1P2q/1NN5/PP3PPP/R1BQ1RK1 w - -|c3d5 f6g4 c1f4 b6f2 f1f2 h4f2|Find the best move|03uVM
+2659|2r2b2/p2r1p1k/2q1pB1p/2n1P2Q/1pPR3P/6P1/PP3P2/3R2K1 b - -|c8c7 h5e2 f8g7 e2c2|Quiet move|0uWoA
+2660|6k1/1p2r3/p1q2pp1/2p5/1PP1Q1R1/P5Pp/1B3P1P/6K1 w - -|g4g6 g8f8 g6f6 c6f6 b2f6 e7e4|Defend|13u0T
+2660|8/5p1p/4pPpk/8/4PKPP/R7/8/1r6 b - -|g6g5 h4g5 h6g6 a3a8 e6e5 f4e5 g6g5 a8g8|Quiet move|0ewdp
+2661|r2k1b1r/p4ppp/1nQ5/3pP2b/1q1B4/2N5/P3PPPP/R3KB1R w KQ -|a1b1 b4d4 e2e3 d4e5 f1a6 a8b8|Free piece|0WQOg
+2662|8/3k1p2/3P3p/4K1p1/8/8/5P1P/8 b - -|h6h5 h2h3 g5g4 h3h4 g4g3 f2g3|Quiet move|0cgXN
+2663|rnbqkb1r/1p3ppp/p2p4/8/2B1Ppn1/2N2N2/PPP2PPP/R2QK2R b KQkq -|g4e5 f3e5 d6e5 c4f7 e8e7 d1h5 d8d6 c3d5|Find the best move|0D5Ms
+2664|2rqrk2/1b3pp1/p7/1p1n2RQ/3p4/2NB4/PP3PPP/2R3K1 b - -|e8e6 g5d5 b7d5 h5h8 f8e7 c3d5|Sacrifice|0ryvR
+2667|8/2p2p1p/2k3p1/p1b5/2P3P1/1P1K1P1P/3B4/8 b - -|c5b4 d2b4 a5b4 g4g5 c6d6 d3d4|Quiet move|0XGi5
+2669|r2q2nr/p2k2p1/Q3p1Bp/1p1pP3/3n2Pb/3K1P2/PP1B4/RN5R b - -|d4c6 g6e8 d7e8 a6c6 e8f7 h1h4|Deflection|14CEy
+2670|8/5k2/8/6P1/KP6/P7/8/2b5 b - -|f7g6 b4b5 c1e3 a4a5 g6g5 b5b6 g5f4 a5b5|Quiet move|0GjEN
+2671|8/1p6/7k/p7/P2Kp2p/5b1R/2P5/8 w - -|d4e3 h6g5 h3h2 g5g4 c2c4 h4h3|Endgame|0JspT
+2673|r5k1/7p/5PpR/2rpnq2/3Q4/Pp2P3/1P2NP2/1K5R w - -|b1a1 f5c2 a3a4 a8c8|Defend|0GaZj
+2674|3r3k/4Q1p1/5pBp/4p3/3p4/P4RP1/1q3PKP/3r4 b - -|d8c8 f3f6 b2b3 g6f7 b3d3 f7e6|Endgame|0miH7
+2675|1b5k/ppq2p1b/2p1pp1p/2n4Q/2N1PP2/PPN3rP/2P3BK/3R4 w - -|h5c5 c7f4 c3e2 g3g5 e2f4 b8f4 h2g1 g5c5|Discovered attack|01PDg
+2676|8/1K6/1P2nk1p/4p3/1PP3P1/7n/8/8 b - -|e6d4 b7c8 e5e4 b6b7 e4e3 b7b8q|Promotion|0Wgwr
+2677|8/2p5/pp4P1/5K2/PP2Bp1k/8/1b3P2/8 b - -|a6a5 b4a5 b6a5 e4f3|Defend|0F5Rb
+2678|3r1r2/p1q2pkp/1pnNp1p1/2p5/6b1/1QP1RN2/PP3PB1/3R2K1 w - -|e3d3 g4f3 g2f3 c6e5 d6b5 c7e7|Defend|0pQib
+2683|8/pq4p1/6kp/1p3p1r/1Pp1PP2/P5P1/2Q3K1/3R4 b - -|f5e4 g3g4 h5h4 g2g3 b7e7 c2d2 g6h7 d2d5|Quiet move|0wino
+2684|r3k1nr/p2qbppp/1p2p3/2p1N3/3Pb3/P1P5/1P3PPP/R1BQK2R b KQkq -|d7d5 d1a4 e8d8 c3c4|Find the best move|0fzax
+2686|r2qk2r/4bR1p/p3p1pB/1p1p4/8/2PB1Q2/PP3PP1/7K b kq -|d8c7 h6g5 h8f8 f3g3|Find the best move|0QXT8
+2687|8/8/pp3ppp/4b1P1/P1P4P/P4K2/Bk6/8 b - -|b2a2 g5h6 a6a5 h4h5 g6h5 f3e4 e5c3 e4f5|Endgame|0mpuI
+2688|5b2/p7/1p6/2ppPkpp/3Pp3/BPP1P2P/P4KP1/8 w - -|f2g3 c5d4 a3f8 d4e3 c3c4 d5d4 e5e6 f5e6|Quiet move|0KjoP
+2689|r7/P7/5p2/1k4pp/7P/3K2P1/8/R7 b - -|b5b6 g3g4 h5g4 h4h5|Defend|0ozSA
+2691|1r4k1/p1R2pp1/2p1p3/2P1PnNp/2QP3P/q7/5PP1/6K1 b - -|b8b1 g1h2 g7g6 c7f7 a3c1 c4c1|Defend|0yGZU
+2691|2rq1rkn/1p2npp1/p3p2P/3pP1N1/3P4/2P5/3Q1P2/R4K1R b - -|g7g6 g5e4 e7f5 e4f6|Quiet move|0cKGA
+2691|r4rk1/pppq1pp1/3p4/3N4/3nPQpP/8/PPPK4/6RR b - -|d4f3 f4f3 g4f3 d5f6 g8h8 g1g5 d7b5 g5b5|Pin|0SUW8
+2697|8/3Q3p/p5p1/8/2k5/2p5/PqP3PP/7K w - -|d7c6 c4d4 c6d6 d4e3 d6d1 e3f2|Endgame|0muLD
+2697|8/3r2kp/6p1/P7/4P3/R2n1R1P/3r1PP1/5K2 w - -|a5a6 d2d1 f1e2 d3c1 e2e3 g6g5|Defend|025Om
+2697|r7/5p1k/ppPp2p1/1P5p/P1r2P2/6P1/1R5P/5R1K b - -|a8a7 a4a5 a6b5 a5b6 a7a6 b6b7 a6b6 b2a2|Defend|0PpLj
+2700|5r1k/pbq4B/1p5R/6P1/3P4/P1P5/5PP1/4R1K1 b - -|h8g7 h7b1 f8h8 e1e6|Quiet move|0JzXp
+2702|8/1N2kp2/pqn1p1rp/3pPp2/1P1P2r1/P3P2Q/2R3P1/2R3K1 b - -|c6d4 b7d6 d4c2 d6c8 e7f8 c8b6|Fork|12M0x
+2702|8/6p1/pp5p/2p5/P1P1p1Pk/1P2K2P/8/8 w - -|e3e4 a6a5 e4d5 h4h3 d5c6 h3g4 c6b6 h6h5|Quiet move|03ASa
+2703|1r4k1/p3b1p1/2bnp1BP/q2p3P/n1p2B2/2P1PPR1/PP1Q4/1K1R4 b - -|b8b2 d2b2 a4b2 h6g7|Sacrifice|0Wiuk
+2706|8/5p2/5Bk1/1p2KpP1/2p5/8/8/8 w - -|e5d5 g6h5 d5e5 h5g4|Endgame|14Fng
+2709|2Q5/1pp3pk/p1n1R2p/8/3q1r2/7P/PPP2PPN/6K1 w - -|c8c7 d4f2 g1h1 c6d4 e6h6 h7h6 h2g4 f4g4|Endgame|0Lj3q
+2710|5rk1/3q2pp/3P4/1pbQP3/2p5/6P1/1P4K1/7R b - -|g8h8 h1f1 f8g8 d5c5|Endgame|0gUXW
+2712|r1bq2kr/ppp3p1/3pP2p/2b1n1N1/3p4/6Q1/PPP2PPP/RNB1R1K1 b - -|d8f6 g5e4 f6e6 f2f4 e5g6 e4c5|Find the best move|0j15I
+2714|3r1br1/1pp4k/p2p2pp/1B1Pqn2/8/1P1P3Q/P1P2PRP/1RB4K w - -|c1b2 e5e7 b1g1 e7f7 b5c4 b7b5|Quiet move|0tnpm
+2714|8/3Q2pk/pq1p1r1p/1p6/1pn1N3/7P/P2r1PP1/2R2RK1 b - -|f6f4 e4d2 c4d2 c1c6 b6c6 d7c6|Find the best move|09Ebl
+2714|8/6kp/pq1pr3/1p1Rp3/4Qb1P/PP3P2/2P3K1/5R2 w - -|e4f5 e6g6 g2h1 b6d8 f5h3 g7h8 f1d1 g6g3|Endgame|0kCUh
+2716|4k1N1/1b1n1p2/pp1Pp3/2r5/2P3pq/1P2B1p1/P3Q1P1/1BRR2K1 w - -|g8h6 c5h5 g1f1 h4h1 e3g1 h5h6|Deflection|0YMKH
+2717|2r3k1/5p2/4p1pP/3pP3/qB3P1Q/P7/2r3P1/5RK1 b - -|c2c1 h4f6 c1f1 g1f1 c8c1 f1f2|Defend|0T0x0
+2718|5rk1/pp6/3qp2p/3p2p1/6n1/2PBQ1P1/PP3PP1/R5K1 w - -|e3a7 f8f2 a1f1 f2f1 g1f1 d6g3|Endgame|0wLHE
+2718|6k1/6p1/6Qp/p3r3/2P2R2/1P2p2P/P5PK/q7 w - -|f4g4 e5e7 g4e4 a1b1 g6e8 e7e8|Quiet move|02PiE
+2720|5bk1/2r1q2p/Q2p2p1/3P1b2/1P6/P1N1Pp2/3B1P2/2KR3R w - -|a3a4 e7e4 c1b2 e4c2 b2a3 f8g7|Pin|0tmod
+2720|r5k1/1b2q3/p2p4/1p1Pp1N1/4PpP1/Q4P2/1PR4K/8 w - -|g5e6 b7d5 e6c7 a8c8|Endgame|0fuqu
+2721|8/1p6/p3pBkP/6P1/3P2K1/1P6/r7/8 b - -|a2b2 d4d5 b2e2 g4f3 e2e1 f3f2 e1c1 d5e6|Endgame|10gFl
+2721|r1b4Q/ppppkp1p/2n5/2bnp3/2B1P3/8/PPPP1qPP/R1BK2NR w - -|g1f3 f2g2 h1f1 d7d6 d2d4 c8g4 c1g5 e7d7|Fork|0qUGd
+2722|r1b5/1pq4k/p2p2rp/3P1p1Q/4pP2/8/P1P4P/BR3R1K b - -|b7b5 f1g1 c7f7 g1g6 f7g6 h5h4 g6f7 b1g1|Defend|0tTxF
+2722|r2q1r1k/p1p3p1/3bB2p/2p5/8/2Q5/PPPB1PPP/R5K1 w - -|d2h6 d8f6 c3f6 f8f6 e6d5 c7c6|Fork|0wE7b
+2722|r2qk2r/pp1nbppp/2p1pn2/6B1/8/2N2QP1/PPPR1PBP/5RK1 b kq -|e8g8 g5f6 e7f6 f3d1 d8a5 d2d7|Quiet move|0wWpw
+2726|2r3k1/2q1p1bp/2r5/p2pN1p1/3PpP2/PPQ1P1Pb/1BR4P/6K1 w - -|c3c6 c7d8 c6c8 h3c8|Quiet move|0ZjJ5
+2727|1r2r3/4pRbk/p2pP1p1/q1p3Bp/4P2P/2NQ4/p5P1/K4R2 w - -|g5e7 a5a3 f7g7 h7h8 d3d2 b8b1|Sacrifice|09oCo
+2727|3q1rk1/1p2ppbp/4b1p1/p3B3/1Q1Pn3/P2BPN2/2r2PPP/R3K2R w KQ -|b4b7 e4c5 b7b5 e6d7 b5c5 c2c5|Find the best move|0Ag3d
+2727|6k1/p4r2/P2pb2Q/1pp1p3/8/1P1P1qP1/2P5/2R1R1K1 w - -|h6g6 g8h8 g6h6 f7h7 e1e3 f3f5|Defend|0k7At
+2727|r3k3/1p3p1p/2q2n2/p1B1Qb2/8/P3pP2/2P3rP/2KR2NR b q -|f5e6 d1d6 g2c2 c1c2 c6a4 c2d3 a4b3 d3e2|Find the best move|0xKuR
+2728|8/8/2pk3p/2Np3P/1P2bP2/6p1/P1PK4/8 w - -|d2e3 d5d4 e3e2 e4c2 e2f3 d6d5|Endgame|0QFiu
+2729|2r1r1k1/1p3pp1/3p2bp/p2Pq3/2p1PNP1/5B1P/PP1RQP2/3K3R w - -|f4g2 c4c3 b2c3 c8c3 g2e3 g6e4|Find the best move|0nODS
+2729|8/8/5k2/p6K/6P1/P1p2n2/2N5/8 w - -|h5h6 f6e5 g4g5 e5e4 g5g6 f3h4 c2e1 e4e3|Defend|0t4Nn
+2729|r4k2/5p2/3p4/1P3p2/8/4Q3/5B1q/1R2K3 w - -|e3g3 h2h1 e1d2 h1d5|Endgame|105sj
+2730|3r1r2/2p2kp1/p7/1p1p3Q/5n2/2P3qP/PPB5/R4R1K b - -|g7g6 f1f4 f7g7 h5g4 g3g4 f4g4|Find the best move|0cRl1
+2735|6k1/1pp2p2/p4N1p/4P3/1Pq2P2/b6r/P1r2B2/1Q2R1K1 b - -|g8h8 b1d1 h3d3 d1g4 d3d8 g4h4 d8g8 f6g8|Quiet move|0E1lP
+2737|r2q1rk1/ppp2pp1/2np1n1p/3N4/3bP2B/3B1Q1P/PP3PP1/1R3RK1 b - -|g7g5 e4e5 d4e5 f3f5 f8e8 f2f4 e5d4 h4f2|Defend|0nWzA
+2738|r5k1/1p3p1p/pqpbr1pB/5P2/3PB3/6Pb/PP3Q1P/R3R1K1 b - -|e6e8 f5g6 h7g6 e4g6 f7g6 f2f6 d6e5 f6g6|Sacrifice|0ySet
+2739|8/8/8/4n2k/5p2/4p2K/8/6R1 w - -|h3g2 h5h4 g2f1 f4f3 g1g8 e3e2|Endgame|0rVmd
+2742|1krq1b1N/1p1b1Qpp/5n2/4p1N1/3n4/8/PPPP1PPP/R1B2RK1 w - -|c2c3 d4e2 g1h1 d7c6 d2d4 c6d5|Find the best move|09Lco
+2742|r2qk2r/pp3pp1/4p3/5b1p/1P1Pp2P/P4Nb1/1B2P1B1/2RQ1RK1 w kq -|f3e5 e8g8 d4d5 d8h4|Find the best move|0D2bS
+2746|4q3/1Q1N2kp/3p4/1p1Pn3/1Pp2p2/P4B1P/6PK/8 b - -|e5d7 b7b5 c4c3 b5c6|Endgame|0NYka
+2749|6k1/5p1p/1q2pPpP/p2pP3/1p1n3P/1P3Q2/P1rBN3/2R3K1 w - -|c1c2 d4f3 g1g2 b6a6|Free piece|0XYhM
+2752|1k2r3/ppp3p1/1q2P3/8/5pP1/PN6/1PP1Qb2/1K1R4 b - -|f2e3 e6e7 b6f6 d1d7 c7c6 g4g5 f6e7 d7e7|Endgame|0Figr
+2753|8/6p1/n3pp1p/1pk5/4P3/1P1K3P/2N2PP1/8 w - -|f2f4 a6b4 c2b4 c5b4 d3c2 b4a3 c2c3 e6e5|Endgame|0EytC
+2754|R1b5/5Pkp/6pn/1p1P4/2p5/2P1qp1P/8/Q1KR4 w - -|d1d2 h6f7 a8c8 f3f2 c1c2 e3e1|Sacrifice|0c3sk
+2757|rr5k/4q1pp/b7/3R4/8/1Q2B3/PpP2PPP/1K5R w - -|e3c5 e7e2 c5b4 a6c4|Find the best move|10c82
+2758|5rk1/1RR2pbp/p3p1p1/2Pp4/3PnQ2/P5PB/5P1P/3q2K1 w - -|g1g2 e4d2 b7b1 d1b1|Quiet move|0aASS
+2758|8/2r2pkp/p4Qp1/1q6/1P6/7P/2r3P1/4RR1K b - -|g7h6 f1f4 c2c4 e1e5 b5e5 f6e5|Quiet move|02ti8
+2759|r4rk1/1p4b1/p1p5/5Nq1/2P1P1n1/1P3KP1/P1Q5/2R4R b - -|g5e3 f3g4 f8f5 e4f5 g7e5 c2d1|Free piece|0Mx4D
+2763|r2n1r2/5p1p/2q3p1/pp2Q1k1/2p5/P4RPP/1P4K1/R7 b - -|f7f5 e5e7 c6f6 e7e3 f5f4 f3f4|Fork|0UB3l
+2765|6k1/5p2/pb2b2P/8/2p3p1/4rP2/PP3QKP/3R4 w - -|f2c2 g4f3 g2g3 f3f2 g3f4 e3d3|Discovered attack|0ggdN
+2768|4rrk1/ppp2ppp/3n4/3P4/2P3Q1/1PN3P1/P2q1P1P/R3R1K1 w - -|c3e4 d6e4 e1e4 d2c3 a1d1 f7f5|Find the best move|0Cb7E
+2770|rn4k1/p5pp/3qpr2/1p1bN2B/2pP2Q1/2P5/5P1P/R3K1R1 b Q -|g7g6 h5g6 d6e5 g6e4 f6g6 d4e5 g6g4 g1g4|Discovered attack|0hXpC
+2773|7k/R4K2/p4P2/8/1p6/4r3/8/8 b - -|h8h7 f7f8 h7h6 f6f7 h6h7 a7e7|Discovered attack|07x5U
+2773|q3kb1R/3n1pQ1/r2p4/1Np1p1P1/1n6/1P2PP2/PBPP4/1K6 b - -|a8b7 b5c7 e8e7 h8f8 d7f8 g7f6 e7d7 c7a6|Pin|0yq9J
+2774|rnb1r1k1/ppp2ppp/8/3pN3/3P1B2/b1P1Q3/P1P1BPqP/1K1R1R2 b - -|f7f6 f1g1 g2h3 g1g7 g8g7 d1g1|Sacrifice|0J7DA
+2776|r2q3k/p5R1/1p4QP/2p5/7b/P2P4/1PPK4/R4r2 b - -|h4g5 d2e2 f1f2 e2e1 d8e8 g6e8 a8e8 e1f2|Defend|0tEwv
+2782|3r4/2k5/R7/4n1Pp/2p1B3/2Kp1P2/PP1R2P1/7r w - -|f3f4 h1c1 c3b4 d8d4 b4c5 d4e4|Endgame|0uUc3
+2782|6k1/Qp1r1pb1/1R6/2P5/3P1Br1/4Pq1p/3R2P1/6K1 w - -|a7a8 g8h7 a8a2 d7d4 b6h6 g7h6 a2f7 g4g7|Pin|0gYBk
+2783|8/Qp6/2pk4/2n2pP1/BKP1r3/P7/1P3P2/1r6 w - -|b4a5 b1b2 a7b8 d6e7 a4c6 b7b6 b8b6 b2b6|Endgame|0eFct
+2784|6k1/6p1/3K4/2pPp1P1/2P1Np2/r4P2/8/8 b - -|a3f3 d6e7 g8h7 d5d6 f3d3 e4c5 d3d4 d6d7|Endgame|05MGM
+2784|8/2r2p2/3k2p1/p1R5/P2K4/8/6P1/8 w - -|c5c7 d6c7 d4c5 g6g5|Defend|09wi7
+2788|8/5p2/4p1pp/k1Kp4/1p3P2/1P2PP1P/8/8 b - -|h6h5 h3h4 a5a6 e3e4|Quiet move|0nM9E
+2788|8/8/p4pp1/Pr2Pk1p/1PK4P/8/8/4R3 b - -|b5e5 e1e5 f5e5 c4c5 e5e6 b4b5 a6b5 a5a6|Endgame|0o2k6
+2789|2krb2r/2p4p/p1p1N1pn/3p4/5q2/1R6/P1P2PPP/1R4K1 b - -|f4e4 e6c5 e4e1 b1e1 d8d6 b3a3 e8d7 a3a6|Find the best move|0Vvbn
+2793|8/8/R1P5/P4p1p/5Pp1/6kP/6r1/5K2 w - -|c6c7 g2c2 h3g4 f5g4 a6e6 c2c7 e6e3 g3h2|Defend|0Jgrn
+2793|r1r3k1/ppq3bQ/4p2p/4n3/3p4/2P5/PBB2PPP/4R1K1 b - -|g8f8 b2a3 f8f7 c2d1 c8h8 d1h5 f7f6 h7e4|Quiet move|005yO
+2794|r4r2/bpk2pp1/2p4p/p1N5/P1Qp2q1/2P5/1P3PP1/3RR1K1 b - -|a8d8 e1e7 c7c8 d1e1 a7c5 c4c5|Quiet move|09b5I
+2797|8/8/2k1n3/2P1p3/2K1P2p/4BP2/8/8 w - -|e3g1 e6g5 f3f4 e5f4 g1h2 f4f3 c4d3 g5e4|Endgame|0QjMc
+2798|8/5k2/5P2/3pP3/4b2p/4K3/2p5/6R1 w - -|e3f4 f7e6 g1a1 h4h3 a1a6 e6f7|Endgame|0Z9fz

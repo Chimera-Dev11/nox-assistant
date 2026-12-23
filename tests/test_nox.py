@@ -450,7 +450,6 @@ def test_chess_data(monkeypatch):
     monkeypatch.setattr(nox, "get_json", fake)
     assert nox.chess_stats("player")["ratings"] == {"rapid": 1200, "puzzles": 1800}
     assert "error" in nox.chess_stats("../x")
-    assert nox.chess_puzzle()["url"].startswith("https://www.chess.com/")
 
 
 def test_widgets_can_only_open_safe_things(opened):
@@ -1287,7 +1286,7 @@ def test_mac_words(said, tool):
 def test_mac_tools_do_their_thing_and_big_ones_always_ask(monkeypatch):
     did = []
     monkeypatch.setattr(nox, "osa", lambda script: did.append(script) or "40,false")
-    assert nox.handle("turn it up") == "Volume 52" and "52" in did[-1]
+    assert nox.handle("turn it up") == "Volume 40" and any("volume 52" in x for x in did)       # it says what the Mac says
     nox.save_settings({"danger": True})
     before = len(did)
     assert nox.handle("shut down my mac") == "Shut down your Mac?" and len(did) == before
@@ -1778,6 +1777,12 @@ def no_ai(monkeypatch):
     monkeypatch.setattr(nox, "save_place", lambda words: (Path("/tmp"), "USB", {}))
     monkeypatch.setitem(nox.HOOKS, "dictate", lambda kind: None)
     monkeypatch.setattr(nox, "yt_ready", lambda: False)
+    monkeypatch.setattr(nox, "take_picture", lambda: None)
+    monkeypatch.setattr(nox, "claude_tab", lambda: "Google Chrome")
+    monkeypatch.setattr(nox, "pause", lambda s: None)
+    monkeypatch.setattr(nox, "Screen", lambda pid: type("S", (), {"walk": lambda self, **k: []})())
+    monkeypatch.setattr(nox.Keyboard, "__init__", lambda self, pid, app: None)
+    monkeypatch.setattr(nox.Keyboard, "key", lambda self, *a: None)
     monkeypatch.setattr(nox, "online", lambda: True)
     nox.JOB.trusted, nox.JOB.depth, nox.JOB.waits = False, 0, False
     return done
@@ -2094,7 +2099,7 @@ def test_secret_commands_move_the_moon(ran):
     assert nox.handle("6-7") == "Not you too" and app.mood == "dance"
     assert nox.handle("make me a sandwich").startswith("Poof")
     page = (Path(nox.__file__).parent / "tab.html").read_text()
-    assert all(f".tab.{trick} " in page for _, trick, _ in nox.SECRETS) and ".tab.confused " in page
+    assert all(f"{trick}:\"" in page for _, trick, _ in nox.SECRETS) and "confused:\"" in page
     assert nox.secret_talk("jump to conclusions") is None and nox.secret_talk("hide everything") is None
     nox.store_sequence({"name": "Bed", "phrase": "good night", "steps": [{"type": "open_app", "value": "Safari"}]})
     assert nox.secret_talk("good night") is None
@@ -2111,3 +2116,144 @@ def test_the_moon_shows_how_it_went(monkeypatch):
     app.start(broken, "voice", "open Blorp")
     finish(app)
     assert app.mood == "confused"
+
+
+# ---------------------------------------------------------------- how long an answer stays
+def test_long_answers_stay_longer():
+    short, medium = nox.read_time("Tokyo"), nox.read_time("word " * 40)
+    long = nox.read_time("This is a sentence with a few longer words in it, and it keeps going. " * 12)
+    assert short == 5 and 5 < medium < long < 90 and nox.read_time("word " * 5000) == 90
+    a, b = nox.read_time("cat " * 60), nox.read_time("encyclopedia " * 60)
+    assert 0.12 < (nox.read_time("cat " * 160) - a) / 100 < 0.25 and b > a                 # under 0.25 seconds a word, more for long ones
+
+
+def test_the_moon_brings_answers_down():
+    app = nox.Nox()
+    app.start(lambda: "Tokyo", "voice", "what is the capital of japan")
+    finish(app)
+    said = []
+    while not app.bubbles.empty():
+        said.append(app.bubbles.get())
+    assert said[-1] == ("Tokyo", 5) and app.tab > time.time()
+
+
+def test_short_and_long_answers(ran, monkeypatch):
+    asked = []
+    monkeypatch.setattr(nox, "post", lambda path, body, **k: asked.append(body) or {"message": {"content": "Okay."}})
+    nox.chat("why is the sky blue")
+    assert "one to three" in asked[-1]["messages"][0]["content"]
+    nox.chat("explain why the sky is blue")
+    assert "five to ten" in asked[-1]["messages"][0]["content"] and asked[-1]["options"]["num_predict"] > 400
+    assert "long" in nox.handle("long answers") and nox.load_settings()["long"]
+    nox.handle("short answers")
+    assert not nox.load_settings()["long"]
+
+
+# ---------------------------------------------------------------- timers
+def test_many_named_timers(ran):
+    nox.handle("set a pizza timer for 10 minutes")
+    nox.handle("set a timer for 5 minutes")
+    app = nox.Nox()
+    app.ui_timer(90, "3D print")
+    with nox.reminders() as items:
+        assert [(i["label"], i["timer"]) for i in items] == [("Pizza", 600), ("Timer", 300), ("3D print", 90)]
+    assert [w["label"] for w in app.waiting] == ["3D print", "Timer", "Pizza"]
+    assert "Pizza: " in nox.handle("how much time is left")
+    assert nox.handle("cancel the pizza timer") == "Canceled the pizza timer"
+    with nox.reminders() as items:
+        assert len(items) == 2
+
+
+@pytest.mark.parametrize("said, answer", [
+    ("60 miles per hour in kilometers per hour", "96.56 kilometers per hour"), ("5 square feet to square meters", "0.4645 square meters"),
+    ("how many stacks in 3 chests", "81 stacks"), ("2 gb to mb", "2,000 mb"), ("1 horsepower in watts", "745.7 watts"),
+    ("5 feet in centimeters", "152.4 centimeters"), ("72 degrees fahrenheit in celsius", "22.2 degrees Celsius"), ("5 feet in pounds", None)])
+def test_more_units(said, answer):
+    assert nox.convert(said) == answer
+
+
+# ---------------------------------------------------------------- showing Claude the screen
+@pytest.mark.parametrize("said, yes", [
+    ("screenshot this and send it to Claude", True), ("take a screenshot and paste it in the newest Claude tab", True), ("show Claude my screen", True),
+    ("Screenshot this, and send it to Claude", True), ("send this to claude", True), ("take a screenshot", False), ("ask Claude to write a story", False)])
+def test_screenshot_words(said, yes):
+    assert bool(nox.SHOT.fullmatch(nox.clean(said))) == yes
+
+
+def test_screenshot_goes_to_claude_but_not_passwords(ran, monkeypatch):
+    log, front = [], ["Google Chrome"]
+    monkeypatch.setattr(nox, "take_picture", lambda: log.append("picture"))
+    monkeypatch.setattr(nox, "claude_tab", lambda: log.append("tab") or "Google Chrome")
+    monkeypatch.setattr(nox, "front_app", lambda: (front[0], 7))
+    ax = type("A", (), {"AXUIElementSetAttributeValue": lambda self, *a: log.append("focus " + a[0])})()
+    monkeypatch.setattr(nox, "Screen", lambda pid: type("S", (), {"AX": ax, "walk": lambda self, **k: [("search", "AXTextArea"), ("message", "AXTextArea")]})())
+    monkeypatch.setattr(nox.Keyboard, "__init__", lambda self, pid, app: None)
+    monkeypatch.setattr(nox.Keyboard, "key", lambda self, code, text=None, flags=0: log.append((code, flags)))
+    assert "press send" in nox.handle("screenshot this and send it to Claude")
+    assert log == ["picture", "tab", "focus message", (9, 0x100000)]                       # pasted, and never sent
+    front[0] = "1Password"
+    with pytest.raises(nox.NoxError):
+        nox.handle("screenshot this and send it to Claude")
+    assert log.count("picture") == 1
+
+
+# ---------------------------------------------------------------- the pages
+def test_pages_come_with_the_moon_and_puzzles(monkeypatch):
+    here = Path(nox.__file__).parent
+    monkeypatch.setattr(nox, "BASE", here)
+    window, tab = nox.page("ui.html"), nox.page("tab.html")
+    assert "/*MOON*/" not in window + tab and "makeMoon=" in window and "makeMoon=" in tab and "const CHESS=" in window
+    lines = nox.Nox().ui_puzzles().strip().split("\n")
+    assert len(lines) == len({x.split("|")[4] for x in lines}) == 1500 and all(len(x.split("|")) == 5 for x in lines)
+    assert [w["type"] for w in nox.default_dashboard()][:3] == ["buddy", "puzzle", "timer"]
+    kinds = set(re.findall(r"^ (\w+):\[", window[window.index("const W={"):window.index("const PEEK=")], re.M))
+    assert set(nox.WIDGETS) <= kinds
+    assert (here / "moon.js").exists()
+
+
+# ---------------------------------------------------------------- moods, sliders and hertz
+@pytest.mark.parametrize("said, mood", [("get surprised", "surprised"), ("be cool", "cool"), ("do the scared one", "scared"), ("make a sad face", "sad"), ("wink at me", "winking"),
+                                        ("look really angry", "furious"), ("say hi", "hi"), ("stare at me", "staring"), ("get a drink", None), ("look up happy meals", None), ("make me a sandwich", None)])
+def test_moods_on_command(said, mood):
+    did = []
+    nox.HOOKS["trick"] = did.append
+    assert bool(nox.pose_talk(said)) == bool(mood) and did == (["pose:" + mood] if mood else [])
+    here = Path(nox.__file__).parent
+    assert set(nox.POSES) <= set(re.findall(r"^ (\w+):\{", (here / "moon.js").read_text(), re.M))
+
+
+def test_the_moon_is_where_the_volume_is(ran, monkeypatch):
+    mac, seen = {"volume": 40}, []
+    monkeypatch.setattr(nox, "osa", lambda script: mac.update(volume=int(re.search(r"volume (\d+)", script)[1])) or "")
+    monkeypatch.setattr(nox, "mac_state", lambda: dict(mac, awake=False))
+    monkeypatch.setattr(nox, "pause", lambda s: None)
+    monkeypatch.setitem(nox.HOOKS, "slide", lambda kind, value: seen.append((kind, value, mac["volume"])))
+    assert nox.handle("put the volume up") == "Volume 52" and nox.handle("volume to the middle") == "Volume 50" and nox.handle("max volume") == "Volume 100"
+    assert all(kind == "Volume" and shown == real for kind, shown, real in seen)           # never a guess
+    assert [x[1] for x in seen][-1] == 100 and len(seen) > 15
+
+
+def test_brightness_and_screens_that_cant(ran, monkeypatch):
+    light = {"now": 50}
+    monkeypatch.setattr(nox, "pause", lambda s: None)
+    monkeypatch.setattr(nox, "brightness", lambda: (lambda: light["now"], lambda n: light.update(now=n)))
+    assert nox.handle("make the screen brighter") == "Brightness 65" and nox.handle("brightness 20") == "Brightness 20"
+    monkeypatch.setattr(nox, "mac_state", lambda: {"volume": None, "awake": False})
+    with pytest.raises(nox.NoxError, match="speaker"):
+        nox.handle("louder")
+
+
+def test_hertz(ran, monkeypatch):
+    used, modes = [], {60: "m60", 144: "m144"}
+    quartz = type("Q", (), {"CGDisplayModeGetRefreshRate": staticmethod(lambda m: 60)})
+    monkeypatch.setitem(sys.modules, "Quartz", quartz)
+    monkeypatch.setattr(nox, "screen_rates", lambda: (1, "m60", modes, {240: (1920, 1080)}))
+    monkeypatch.setattr(nox, "use_rate", lambda screen, mode: used.append(mode) or True)
+    assert nox.handle("put the screen on 144 hertz") == "Your screen is on 144 hertz now" and used == ["m144"]
+    assert nox.handle("set my monitor to 60 Hz") == "It's already on 60 hertz"
+    with pytest.raises(nox.NoxError, match="1920 by 1080"):
+        nox.handle("put the screen on 240 hertz")
+    with pytest.raises(nox.NoxError, match="isn't compatible with 360 hertz. The most it can do is 144"):
+        nox.handle("360 hertz")
+    assert "most it can do is 144" in nox.handle("what hertz is my screen") and nox.handle("max hertz").startswith("Your screen is on 144")
+    assert used == ["m144", "m144"]

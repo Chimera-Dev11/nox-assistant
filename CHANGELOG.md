@@ -2,6 +2,30 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.21.0
+
+**New**
+- Tell him how to feel: "hey Nox, get surprised", "be cool", "wink", "say hi". The whole little moon comes down and does it, 25 ways
+- "Put the volume up" and he rides a slider. Where he is on it is the real volume at that moment. "Volume to the middle" and "max volume" work too
+- The same for the screen: "brighter", "brightness 70". It works with Apple screens and many others. If yours can't do it, he says so
+- "Put the screen on 240 hertz" changes it, or tells you the most your screen can do
+
+## 0.20.0
+
+**New**
+- The little moon is alive. Click him, spin him, throw him around or pet him with your mouse. He has 30 moods, looks at your cursor, gets grumpy if you poke him too much, and falls asleep when you leave him alone
+- With the window closed, just his face drops down: he listens, thinks, smiles and tells you the answer
+- Answers stay long enough to read. Every word adds a bit of time, long words add more, and he never leaves while he's talking
+- Short or long answers: say "long answers" or "short answers", or change it in Settings
+- 1,500 chess puzzles you can really play, from 600 to 2800, with no internet. They get harder as you get better. They come from lichess.org, which gives them to everyone
+- Nox draws its own icons, over 80 of them, for buttons, widgets and apps. You can still use emojis, or the Mac's own app icons
+- "Screenshot this and send it to Claude" pastes your screen in your newest Claude tab. You press send. It won't take a picture of a password app
+- As many timers as you want, with names: "set a pizza timer for 10 minutes", "how much time is left"
+- The converter does 16 kinds of things, from feet and cups to internet speed, binary, Roman numbers and Minecraft stacks
+
+**Changed**
+- A simpler start: hello, quick buttons, the moon, puzzles, timers and the converter. Everything else is in "Add a widget". If you already set up your home screen, it stays the way it is
+
 ## 0.19.0
 
 **New**

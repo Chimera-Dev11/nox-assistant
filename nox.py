@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.19.0"
+VERSION = "0.21.0"
 
 
 class NoxError(Exception):
@@ -62,7 +62,7 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": ""}
+            "school": False, "age": "", "hobbies": "", "names": "", "chess": "", "long": False}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off"), "age": ("", "under 13", "13 to 17", "18 or older")}
@@ -105,7 +105,7 @@ def save_settings(changes):
         elif key == "person":
             value = clean_name(value)
         else:
-            value = str(value)[:300]
+            value = str(value)[:1200 if key == "chess" else 300]
         new[key] = value
     write_json(SETTINGS, new)
     return new
@@ -114,7 +114,7 @@ def save_settings(changes):
 # ================================================================ jobs
 JOB = threading.local()          # .cancel: an Event that Stop sets; .depth: sequences in sequences
 HOOKS = {"stop": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
-         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "language": lambda pick: None, "trick": lambda name: None,
+         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "language": lambda pick: None, "trick": lambda name: None, "slide": lambda kind, value: None,
          "step": lambda text: None, "speak": lambda text: None}
 
 
@@ -211,6 +211,15 @@ def find_app(name, apps):
         if close:
             return lower[close[0]]
     return None
+
+
+def page(name):
+    """One of Nox's pages, with the little moon and the widgets put in where it asks for them."""
+    text = (BASE / name).read_text()
+    for mark, part in (("/*MOON*/", "moon.js"), ("/*WIDGETS*/", "widgets.js")):
+        if mark in text:
+            text = text.replace(mark, (BASE / part).read_text())
+    return text
 
 
 class Words:
@@ -755,11 +764,55 @@ def reminders():
             f.write(after)
 
 
+TIMER_NAME = re.compile(r"\b(?:an?|the|my|new|another)\s+(?!\d|new\b|another\b)([a-z][\w' ]{1,28}?)\s+timer\b", re.I)
+
+
+def timer_talk(text):
+    """"Cancel the pizza timer", "how much time is left". None if it's something else."""
+    t = clean(text)
+    if m := re.fullmatch(r"(?:cancel|stop|delete|clear) (?:the |my )?([\w' ]{2,30}?) timer", t, re.I):
+        if m[1].lower() in ("all", "every", "last"):
+            return None
+        with reminders() as items:
+            hit = difflib.get_close_matches(m[1].lower(), [i["label"].lower() for i in items if i.get("timer")], 1, 0.6)
+            if not hit:
+                raise NoxError(f"There's no {m[1]} timer")
+            items[:] = [i for i in items if not (i.get("timer") and i["label"].lower() == hit[0])]
+        return f"Canceled the {hit[0]} timer"
+    if re.fullmatch(r"(?:how much time (?:is |do i have )?left|how long (?:is )?left|check (?:my |the )?timers?|what(?:'s| is) left)(?: on (?:my |the )?(?:[\w' ]+ )?timers?)?", t, re.I):
+        with reminders() as items:
+            mine = sorted((i for i in items if i.get("timer") and i["due"] > time.time()), key=lambda i: i["due"])
+        if not mine:
+            return "No timers right now"
+        say = []
+        for i in mine[:5]:
+            left = round(i["due"] - time.time())
+            say.append(("" if i["label"] == "Timer" else i["label"] + ": ") + (f"{left // 3600} hours " if left >= 3600 else "") + (f"{left // 60 % 60} minutes" if left >= 60 else f"{left} seconds"))
+        return ", ".join(say) + " left"
+    return None
+
+
 def add_reminder(text):
     due, label = parse_reminder(text)
+    extra = {}
+    if re.search(r"\btimer\b", text, re.I) and SPAN.search(digits(text)):
+        extra = {"timer": max(1, round(due - time.time()))}
+        if label == "Timer" and (m := TIMER_NAME.search(digits(text))):
+            label = m[1][0].upper() + m[1][1:]
     with reminders() as items:
-        items.append({"due": due, "label": label})
-    return f"{label} at {nice_time(due)}"
+        items.append({"due": due, "label": label, **extra})
+    return f"{label} timer set for {nice_time(due)}" if extra and label != "Timer" else f"{label} at {nice_time(due)}"
+
+
+def read_time(text):
+    """How long to leave words up: time to look over, then each word by its length, with a breath at commas and full stops.
+    A short word is about 0.17 seconds and a long one about 0.3. Never under 5 seconds, never over 90."""
+    seconds = 2.2
+    for word in str(text).split():
+        letters = len(re.sub(r"\W", "", word))
+        seconds += 0.14 + 0.013 * min(letters, 14) + (0.12 if re.search(r"\d", word) else 0)
+        seconds += 0.3 if re.search(r"[.!?:]$", word) else 0.12 if word.endswith(",") else 0
+    return round(min(90, max(5, seconds)), 1)
 
 
 def nice_time(ts):
@@ -1844,6 +1897,29 @@ SECRETS = [(re.compile(p, re.I), trick, answers) for p, trick, answers in (
     (r"meow|miau", "happy", ["Meow. I think that's hello"]))]
 
 
+POSES = {"surprised": ("surprised|shocked", "Whoa!"), "happy": ("happy|glad", "Yay!"), "laughing": ("laughing|laugh", "Hahaha!"), "winking": ("winking|wink(?: at me)?", "Hey you"),
+         "cheeky": ("cheeky|silly|goofy|stick (?:out your tongue|your tongue out)", "Bleh!"), "cool": ("cool|put on (?:your )?(?:sun)?glasses", "Deal with it"), "love": ("in love|love", "I'm in love"),
+         "amazed": ("amazed|star ?struck|excited|impressed", "Wow!"), "shy": ("shy|embarrassed", "Oh, stop it"), "peeking": ("peeking|peek(?: at me)?|hide and seek", "I see you"),
+         "sad": ("sad|upset", "I'm a little blue"), "crying": ("crying|cry", "Waaah!"), "scared": ("scared|afraid|spooked", "Eek!"), "grumpy": ("grumpy|annoyed|cranky", "Hmph"),
+         "furious": ("furious|angry|mad", "GRRR!"), "thinking": ("thinking|think|thoughtful", "Let me think"), "confused": ("confused|puzzled", "Huh?"), "dizzy": ("dizzy", "Everything's spinning"),
+         "sleepy": ("sleepy|tired", "I'm so tired"), "asleep": ("asleep|take a nap", "Zzz"), "staring": ("staring|stare(?: at me)?", "I'm looking at you"), "squinting": ("squinting|squint|suspicious", "I'm watching you"),
+         "leaning": ("leaning|lean(?: on something)?", "What's up"), "hi": ("say hi|say hello|wave(?: at me)?", "Hi!"), "dancing": ("dancing", "This is my song"), "jumping": ("jumping", "Boing")}
+POSES = {k: (re.compile(rf"(?:(?:get|be|look|act|feel|become|go|do|make|show(?: me)?|pretend (?:to be|you're))(?: me| the| a| an| your| that)* )?(?:really |so |very )?(?:{v})(?: one| face| pose| look| thing)?(?: again| please)?", re.I), say)
+         for k, (v, say) in POSES.items()}
+
+
+def pose_talk(text):
+    """"Get surprised" -> the whole little moon does it."""
+    t = clean(text)
+    if match_sequence(t):
+        return None
+    for name, (words, answer) in POSES.items():
+        if words.fullmatch(t):
+            HOOKS["trick"]("pose:" + name)
+            return answer
+    return None
+
+
 def secret_talk(text):
     """Hidden commands. Half the fun is finding them, so they're not in the list."""
     t = clean(text)
@@ -1853,6 +1929,14 @@ def secret_talk(text):
         if words.fullmatch(t):
             HOOKS["trick"](trick)
             return random.choice(answers)
+    return None
+
+
+def length_talk(text):
+    if m := re.fullmatch(r"(?:(?:give me |use |turn on )?(long|longer|short|shorter|big|quick) answers?(?: mode| please)?|(long|short) mode)", clean(text), re.I):
+        on = (m[1] or m[2]).lower() in ("long", "longer", "big")
+        save_settings({"long": on})
+        return "Okay, I'll give you long answers" if on else "Okay, short and quick"
     return None
 
 
@@ -2419,7 +2503,7 @@ def every_command():
             "Search a website": [f"search cats on {n}" for n in WORDS.search],
             "Press keys for you": list(WORDS.keys),
             "Mac settings": [f"open {n} settings" for n in WORDS.panes if n != "about this mac"] + ["about this mac"],
-            "Mac tools": ["volume 30", "louder", "quieter", "mute", "unmute", "dark mode", "light mode", "take a screenshot", "screen off", "stay awake",
+            "Mac tools": ["volume 30", "put the volume up", "volume to the middle", "max volume", "brightness 70", "brighter", "dimmer", "put the screen on 120 hertz", "max hertz", "louder", "quieter", "mute", "unmute", "dark mode", "light mode", "take a screenshot", "screen off", "stay awake",
                           "let it sleep", "hide everything", "empty the trash", "put the mac to sleep", "restart my mac", "shut down my mac"],
             "Folders and files": [f"open my {f} folder" for f in FOLDERS] + ["open the file called science project", "open my nox files"],
             "Music": ["play music", "pause the music", "next song", "previous song"],
@@ -2432,6 +2516,11 @@ def every_command():
             "Spanish": ["abre youtube", "cierra spotify", "pon música", "pausa la música", "siguiente canción", "súbele", "bájale", "pon el volumen en 30", "qué hora es",
                         "qué día es hoy", "nueva pestaña", "cierra la pestaña", "toma una captura", "modo oscuro", "recuérdame en 10 minutos estirarme", "pon un timer de 5 minutos",
                         "busca gatos en youtube", "cuál es la capital de japón", "cuéntame un chiste", "abre los ajustes de wifi", "mina 20 de hierro"],
+            "Show Claude": ["screenshot this and send it to claude", "show claude my screen"],
+            "The moon": [f"get {k}" for k in ("surprised", "happy", "cheeky", "cool", "shy", "amazed", "sad", "scared", "grumpy", "furious", "confused", "dizzy", "sleepy")]
+            + ["say hi", "wink", "laugh", "cry", "peek", "stare at me", "squint", "lean"],
+            "Answers": ["long answers", "short answers"],
+            "Timers": ["set a pizza timer for 10 minutes", "how much time is left"],
             "Save a video": ["save this video to my usb", "save this video to my mac"],
             "About you": ["what do you know about me", "my hobbies are chess and music"],
             **({"School": ["school mode", "stop school mode", "what's due", "add homework math page 12 due Friday"]} if load_settings()["school"] else {}),
@@ -2458,16 +2547,23 @@ UNITS = {name: (kind, size) for kind, sizes in {
     "volume": {"milliliter ml": 1, "liter l": 1000, "teaspoon tsp": 4.92892, "tablespoon tbsp": 14.7868, "cup": 236.588, "pint": 473.176,
                "quart": 946.353, "gallon gal": 3785.41},
     "time": {"second sec": 1, "minute min": 60, "hour hr": 3600, "day": 86400, "week": 604800, "year": 31557600},
-    "data": {"megabyte mb": 1, "gigabyte gb": 1000, "terabyte tb": 1e6}}.items() for names, size in sizes.items() for name in names.split()}
+    "data": {"byte": 1e-6, "kilobyte kb": .001, "megabyte mb": 1, "gigabyte gb": 1000, "terabyte tb": 1e6},
+    "speed": {"mph miles_per_hour miles_an_hour": .44704, "kph kmh kilometers_per_hour kilometers_an_hour": 1 / 3.6, "meters_per_second": 1, "knot": .514444},
+    "area": {"acre": 4046.8564224, "hectare": 1e4, "square_foot square_feet": .09290304, "square_meter": 1, "square_mile": 2589988.110336, "square_inch square_inches": .00064516,
+             "square_kilometer": 1e6, "square_yard": .83612736},
+    "energy": {"joule": 1, "kilojoule": 1000, "calorie": 4184, "kilowatt_hour kwh": 3.6e6}, "power": {"watt": 1, "kilowatt kw": 1000, "horsepower hp": 745.699872},
+    "pressure": {"psi": 6894.757293, "bar": 1e5, "pascal": 1, "atmosphere": 101325}, "angle": {"radian": 57.29577951, "degree": 1},
+    "minecraft": {"item": 1, "stack": 64, "chest": 1728, "double_chest": 3456}}.items() for names, size in sizes.items() for name in names.split(" ")}
 HEAT = {"f": "f", "fahrenheit": "f", "c": "c", "celsius": "c"}
 
 
 def convert(text):
     """'5 feet in centimeters' -> '152.4 centimeters'. None if it isn't a conversion."""
-    m = re.fullmatch(r"(?:convert|what's|what is|how much is|how many .{0,0})?\s*(-?[\d,.]+|an?)\s*(?:degrees? )?([a-z]+)\s+(?:to|in|into|as)\s+(?:degrees? )?([a-z]+)", text.lower().strip(" ?."))
+    said = re.sub(r"\b(square|double|kilowatt|(?:miles|kilometers|meters) (?:per|an)) (?=[a-z])", lambda k: k[0].replace(" ", "_"), text.lower().strip(" ?."))
+    m = re.fullmatch(r"(?:convert|what's|what is|how much is|how many .{0,0})?\s*(-?[\d,.]+|an?)\s*(?:degrees? (?=[a-z]+ (?:to|in|into|as)\b(?! radian)))?([a-z_]+)\s+(?:to|in|into|as)\s+(?:degrees? (?=\w))?([a-z_]+)", said)
     if m:
         number, a, b = m[1], m[2], m[3]
-    elif m := re.fullmatch(r"how many ([a-z]+) (?:are )?(?:in|is) (-?[\d,.]+|an?) ([a-z]+)", text.lower().strip(" ?.")):
+    elif m := re.fullmatch(r"how many ([a-z_]+) (?:are )?(?:in|is) (-?[\d,.]+|an?) ([a-z_]+)", said):
         number, a, b = m[2], m[3], m[1]
     else:
         return None
@@ -2483,6 +2579,7 @@ def convert(text):
     if not x or not y or x[0] != y[0]:
         return None
     got = n * x[1] / y[1]
+    b = b.replace("_", " ")
     return f"{got:,.4g} {b}" if abs(got) < 1000 else f"{got:,.0f} {b}"
 
 
@@ -2962,8 +3059,18 @@ AWAKE = {"proc": None}
 MAC_WORDS = [
     (re.compile(r"(?:(?:set|turn|change|put) )?(?:the |my )?(?:volume|sound)(?: (?:to|at))? (\d{1,3})(?: ?%| percent)?|"
                 r"(?:turn|set) (?:it|the volume) to (\d{1,3})(?: ?%| percent)?"), "volume"),
-    (re.compile(r"(?:turn (?:it |the volume |the sound )?up(?: the volume)?|volume up|louder|make it louder)(?: a (?:bit|little))?"), "louder"),
-    (re.compile(r"(?:turn (?:it |the volume |the sound )?down(?: the volume)?|volume down|quieter|make it quieter)(?: a (?:bit|little))?"), "quieter"),
+    (re.compile(r"(?:(?:turn|put|crank|set) )?(?:(?:the |my )?(?:volume|sound) |it )?(?:all the way up|to (?:the )?max|on max)|(?:max|full) volume"), "loudest"),
+    (re.compile(r"(?:(?:put|set|turn) )?(?:the |my )?(?:volume|sound) (?:to|in|at|on) (?:the )?(?:middle|half|halfway)|half volume"), "half volume"),
+    (re.compile(r"(?:(?:turn|put|bring) (?:it |the volume |the sound |my volume )?up(?: the volume)?|volume up|louder|make it louder)(?: a (?:bit|little))?"), "louder"),
+    (re.compile(r"(?:(?:turn|put|bring) (?:it |the volume |the sound |my volume )?down(?: the volume)?|volume down|quieter|make it quieter)(?: a (?:bit|little))?"), "quieter"),
+    (re.compile(r"(?:(?:set|turn|change|put) )?(?:the |my )?(?:screen |display |monitor )?brightness(?: (?:up |down )?(?:to|at))? (\d{1,3})(?: ?%| percent)?|"
+                r"(?:set|put|turn) (?:the |my )?(?:screen|display|monitor) (?:to|at) (\d{1,3})(?: ?%| percent)"), "brightness"),
+    (re.compile(r"(?:max|full) brightness|(?:(?:turn|put|set) )?(?:the |my )?(?:screen |display )?brightness (?:all the way up|to (?:the )?max|on max)"), "brightest"),
+    (re.compile(r"(?:(?:turn|put|bring) )?(?:the |my )?(?:(?:screen |display |monitor )?brightness|screen|display|monitor) up|(?:turn|bring) up the brightness|brighter|make (?:it|the screen|my screen) brighter"), "brighter"),
+    (re.compile(r"(?:(?:turn|put|bring) )?(?:the |my )?(?:(?:screen |display |monitor )?brightness|screen|display|monitor) down|(?:turn|bring) down the brightness|dimmer|dim (?:the|my) screen|make (?:it|the screen|my screen) (?:dimmer|darker)"), "dimmer"),
+    (re.compile(r"(?:(?:put|set|change|switch|make|turn|run) )?(?:(?:the |my )?(?:screen|display|monitor|refresh rate)(?: refresh rate)? )?(?:(?:on|to|at|in|run at) )?(\d{2,3}) ?(?:hz|hertz|hurts|fps)(?: (?:on )?(?:the |my )?(?:screen|display|monitor))?"), "hertz"),
+    (re.compile(r"(?:(?:put|set|change|switch|turn) )?(?:(?:the |my )?(?:screen|display|monitor|refresh rate) )?(?:(?:on|to|at) )?(?:the )?(?:max|highest|fastest|best) (?:hz|hertz|refresh rate)"), "top hertz"),
+    (re.compile(r"(?:what(?:'s| is)? |how many )?(?:(?:the |my )?(?:screen'?s? |display'?s? |monitor'?s? )?(?:hz|hertz|refresh rate))(?: (?:is|does|can) (?:the |my |this )?(?:screen|display|monitor)(?: (?:on|have|do|at))?)?"), "hertz now"),
     (re.compile(r"mute(?: (?:it|the (?:mac|sound|volume)|my mac))?"), "mute"),
     (re.compile(r"unmute(?: (?:it|the (?:mac|sound|volume)|my mac))?"), "unmute"),
     (re.compile(r"(?:(?:turn on|switch to|go) )?dark mode(?: on)?"), "dark"),
@@ -2985,8 +3092,8 @@ def mac_order(words):
     for pattern, tool in MAC_WORDS:
         if m := pattern.fullmatch(t):
             number = next((g for g in m.groups() if g), None)
-            return tool, min(100, int(number)) if number else None
-    return next(((tool, None) for _, tool in MAC_WORDS if tool == t and tool != "volume"), None)
+            return tool, min(100 if tool != "hertz" else 999, int(number)) if number else None
+    return next(((tool, None) for _, tool in MAC_WORDS if tool == t and tool not in ("volume", "brightness", "hertz")), None)
 
 
 def osa(script):
@@ -3007,17 +3114,120 @@ def mac_state():
     return found
 
 
+def glide(kind, now, want, change, check):
+    """Moves something a little at a time, and tells the moon on the slider where it really is after each step."""
+    steps = max(3, min(14, round(abs(want - now) / 3)))
+    for i in range(1, steps + 1):
+        share = i / steps
+        at = round(now + (want - now) * share * share * (3 - 2 * share))
+        change(at)
+        HOOKS["slide"](kind, at)
+        pause(0.03)
+    real = check()
+    HOOKS["slide"](kind, want if real is None else real)
+    return want if real is None else real
+
+
+def display_services():
+    """Apple's own way to change the brightness of a Mac screen or an Apple display."""
+    import ctypes
+    lib = ctypes.CDLL("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices")
+    lib.DisplayServicesCanChangeBrightness.argtypes, lib.DisplayServicesCanChangeBrightness.restype = [ctypes.c_uint32], ctypes.c_bool
+    lib.DisplayServicesGetBrightness.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_float)]
+    lib.DisplayServicesSetBrightness.argtypes = [ctypes.c_uint32, ctypes.c_float]
+    return ctypes, lib
+
+
+def brightness():
+    """(read, change) for the main screen, each 0 to 100. Other brands are asked through the cable, with m1ddc."""
+    import Quartz
+    screen = Quartz.CGMainDisplayID()
+    with contextlib.suppress(OSError, AttributeError):
+        ctypes, lib = display_services()
+        if lib.DisplayServicesCanChangeBrightness(screen):
+            def read():
+                value = ctypes.c_float()
+                return None if lib.DisplayServicesGetBrightness(screen, ctypes.byref(value)) else round(value.value * 100)
+            return read, lambda n: lib.DisplayServicesSetBrightness(screen, n / 100)
+    if tool := brew_file("m1ddc"):
+        def ask(*words):
+            out = subprocess.run([tool, *words], capture_output=True, text=True, timeout=5)
+            return int(out.stdout.strip()) if out.returncode == 0 and out.stdout.strip().isdigit() else None
+        top = ask("max", "luminance") or 100
+        if ask("get", "luminance") is not None:
+            def read():
+                value = ask("get", "luminance")
+                return None if value is None else round(value * 100 / top)
+            return read, lambda n: ask("set", "luminance", str(round(n * top / 100)))
+    raise NoxError("I can't, this screen doesn't let the Mac change its brightness. Use the buttons on the monitor")
+
+
+def screen_rates():
+    """(id, the mode it's on, {hertz: mode} at the size it's using now, the hertz it can do at other sizes)."""
+    import Quartz as Q
+    screen = Q.CGMainDisplayID()
+    now = Q.CGDisplayCopyDisplayMode(screen)
+    size = lambda m: (Q.CGDisplayModeGetWidth(m), Q.CGDisplayModeGetHeight(m), Q.CGDisplayModeGetPixelWidth(m))         # noqa: E731
+    here, other = {}, {}
+    for m in Q.CGDisplayCopyAllDisplayModes(screen, {Q.kCGDisplayShowDuplicateLowResolutionModes: True}) or []:
+        rate = round(Q.CGDisplayModeGetRefreshRate(m))
+        if rate and size(m) == size(now):
+            here[rate] = m
+        elif rate:
+            other[rate] = max(other.get(rate, (0, 0)), size(m)[:2])
+    return screen, now, here, other
+
+
+def use_rate(screen, mode):
+    import Quartz as Q
+    error, change = Q.CGBeginDisplayConfiguration(None)
+    if not error:
+        Q.CGConfigureDisplayWithDisplayMode(change, screen, mode, None)
+        error = Q.CGCompleteDisplayConfiguration(change, 2)            # 2: stays after a restart
+    return not error
+
+
+def hertz(want=None):
+    """Sets how many times a second the screen draws. want: a number, "top", or None to just say."""
+    import Quartz as Q
+    screen, now, here, other = screen_rates()
+    on = round(Q.CGDisplayModeGetRefreshRate(now))
+    if not here:
+        raise NoxError("This screen doesn't tell me its hertz")
+    top = max(here)
+    if want is None:
+        return f"Your screen is on {on or top} hertz. The most it can do is {top}"
+    rate = top if want == "top" else min(here, key=lambda x: abs(x - want))
+    if abs(rate - (top if want == "top" else want)) > 1:
+        if (size := next((other[x] for x in other if abs(x - want) <= 1), None)):
+            raise NoxError(f"I can't at this size. This screen only does {want} hertz at {size[0]} by {size[1]}")
+        raise NoxError(f"I can't, this screen isn't compatible with {want} hertz. The most it can do is {top}" if want > top else
+                       f"I can't, this screen doesn't have {want} hertz. It has " + ", ".join(map(str, sorted(here))))
+    if rate == on:
+        return f"It's already on {rate} hertz"
+    if not use_rate(screen, here[rate]):
+        raise NoxError("The Mac wouldn't change it. Try System Settings, Displays")
+    return f"Your screen is on {rate} hertz now"
+
+
 def mac_tool(words):
     tool, number = mac_order(words) or (None, None)
     CACHE.pop("macctl", None)
-    if tool == "volume":
-        osa(f"set volume output volume {number} without output muted")
-        return f"Volume {number}"
-    if tool in ("louder", "quieter"):
+    if tool in ("volume", "louder", "quieter", "loudest", "half volume"):
         now = mac_state()["volume"]
         if now is None:
-            raise NoxError("Can't change the volume of this speaker")
-        return mac_tool(f"volume {max(0, min(100, now + (12 if tool == 'louder' else -12)))}")
+            raise NoxError("I can't change the volume of this speaker. Use its own buttons")
+        want = {"volume": number, "loudest": 100, "half volume": 50, "louder": min(100, now + 12), "quieter": max(0, now - 12)}[tool]
+        got = glide("Volume", now, want, lambda n: osa(f"set volume output volume {n} without output muted"), lambda: mac_state()["volume"])
+        return f"Volume {got}"
+    if tool in ("brightness", "brighter", "dimmer", "brightest"):
+        read, change = brightness()
+        now = read()
+        now = 50 if now is None else now
+        want = {"brightness": number, "brightest": 100, "brighter": min(100, now + 15), "dimmer": max(5, now - 15)}[tool]
+        return f"Brightness {glide('Brightness', now, max(1, want), change, read)}"
+    if tool in ("hertz", "top hertz", "hertz now"):
+        return hertz({"hertz": number, "top hertz": "top"}.get(tool))
     if tool in ("mute", "unmute"):
         osa(f"set volume {'with' if tool == 'mute' else 'without'} output muted")
         return "Muted" if tool == "mute" else "Sound is on"
@@ -3053,7 +3263,7 @@ def mac_tool(words):
     if ask:
         title, body, script, done = ask
         return PENDING.ask(title, body, lambda: osa(script) and done or done, always=True)
-    raise NoxError("Try volume 30, mute, dark mode, screenshot, screen off, stay awake, hide everything or empty trash")
+    raise NoxError("Try volume 30, brighter, 120 hertz, mute, dark mode, screenshot, screen off, stay awake, hide everything or empty trash")
 WRONG = re.compile(r"(?:no[\s,]+)*(?:nox[\s,]+)?(?:(?:that|this|it)(?:'s| is| was)? |you got (?:that|it) )?(?:wrong|not (?:right|it|what i "
                    r"(?:meant|said|asked(?: for)?|wanted))|(?:that )?isn'?t what i (?:meant|said|asked(?: for)?|wanted))", re.I)
 MEANT = re.compile(r"(?:no[\s,]+)?(?:nox[\s,]+)?i (?:meant|mean|said|wanted)(?: to say| you to)?[\s,:]+(.+)", re.I)
@@ -3597,6 +3807,106 @@ def ask_claude(target, apps):
     return PENDING.ask("That's a big one. Ask Claude?", words, go, say="That's a big one. Want me to ask Claude?")
 
 
+SHOT = re.compile(r"(?:(?:take|grab|get) (?:a )?)?(?:screenshot|screen ?shot|screen ?grab|picture|photo)(?: of)?(?: (?:this|that|it|my screen|the screen))?[\s,]*(?:and |then |just )*"
+                  r"(?:send|paste|put|give|share|show|drop|open)(?: (?:it|this|that|the picture))?(?: (?:to|in|into|on|with))*(?: (?:the |my |a )?(?:newest |latest |last |new )?)?claude(?: (?:tab|chat|app))?|"
+                  r"(?:send|show|paste|give|share) (?:this|that|my screen|the screen|what i see|a screenshot)(?: (?:to|with|into|in))? (?:the |my )?(?:newest |latest |last |new )?claude(?: (?:tab|chat|app))?|"
+                  r"(?:show|send) claude (?:this|my screen|the screen|what i see|a screenshot)", re.I)
+TAB_BROWSERS = ("Google Chrome", "Arc", "Brave Browser", "Microsoft Edge")
+
+
+def claude_tab():
+    """Finds the newest Claude tab in a browser that's already open, and brings it to the front. The browser's name, or None."""
+    import psutil
+    running = {p.info["name"] for p in psutil.process_iter(["name"])}
+    for name in TAB_BROWSERS:                                    # tab ids go up, so the biggest one is the newest
+        if name in running:
+            script = f"""tell application "{name}"
+set best to 0
+repeat with w from 1 to count windows
+repeat with t from 1 to count tabs of window w
+set u to URL of tab t of window w
+if u starts with "https://claude.ai" then
+set n to 0
+try
+set n to (id of tab t of window w) as integer
+end try
+if n is greater than or equal to best then
+set best to n
+set bw to w
+set bt to t
+end if
+end if
+end repeat
+end repeat
+if best is 0 then return "no"
+set active tab index of window bw to bt
+set index of window bw to 1
+activate
+return "yes"
+end tell"""
+            with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+                if subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=15).stdout.strip() == "yes":
+                    return name
+    if "Safari" in running:
+        script = """tell application "Safari"
+repeat with w from 1 to count windows
+repeat with t from (count tabs of window w) to 1 by -1
+if URL of tab t of window w starts with "https://claude.ai" then
+set current tab of window w to tab t of window w
+set index of window w to 1
+activate
+return "yes"
+end if
+end repeat
+end repeat
+return "no"
+end tell"""
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            if subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=15).stdout.strip() == "yes":
+                return "Safari"
+    return None
+
+
+def take_picture():
+    """The screen, onto the clipboard."""
+    import Quartz
+    if not Quartz.CGPreflightScreenCaptureAccess():
+        Quartz.CGRequestScreenCaptureAccess()
+        raise NoxError("Allow Nox in System Settings, Privacy and Security, Screen Recording first")
+    subprocess.run(["screencapture", "-x", "-c", "-m"], timeout=15)
+
+
+def claude_shot(text):
+    """"Screenshot this and send it to Claude": pastes it in your newest Claude tab. You press send."""
+    if not SHOT.fullmatch(clean(text)):
+        return None
+    name = front_app()[0]
+    if name in HANDS_OFF - {"Terminal", "iTerm2", "Script Editor", "System Settings"} or VAULT.key and name == "Nox":
+        raise NoxError("There are passwords on the screen, so I won't take that picture")
+    apps = installed_apps()
+    HOOKS["step"]("Taking a picture")
+    take_picture()
+    HOOKS["step"]("Finding Claude")
+    where = claude_tab()
+    if where:
+        pause(0.7)
+        pid = front_app()[1]
+    elif find_app("Claude", apps):
+        where, pid = "the Claude app", bring("Claude", apps)
+        pause(0.8)
+    else:
+        open_site("claude", "https://claude.ai/new", "", apps)
+        pause(5)
+        where, pid = front_app()
+    screen = Screen(pid)
+    boxes = [item for item, role in screen.walk(most=4000) if role == "AXTextArea"]
+    if boxes:                                                    # the message box is the last one on the page
+        screen.AX.AXUIElementSetAttributeValue(boxes[-1], "AXFocused", True)
+        pause(0.2)
+    Keyboard(pid, front_app()[0]).key(9, None, 0x100000)
+    return "It's in Claude. Add your question and press send" if boxes else "I pasted it in Claude. If you don't see it, click the message box and press Command V"
+
+
 def list_files():
     with contextlib.suppress(OSError):
         found = [p for p in FILES.iterdir() if not p.name.startswith(".")]
@@ -4087,6 +4397,8 @@ CHAT = collections.deque(maxlen=8)       # the last few things said, so follow-u
 def chat(text):
     """Heavy mode's own answers, from the language model on this Mac."""
     now = datetime.datetime.now()
+    wants_long = load_settings()["long"] or bool(re.search(r"\b(?:explain|in detail|tell me (?:all |everything |more )?about|long answer|step by step|expl[ií]ca)\b", text, re.I))
+    size = "a full answer of five to ten sentences" if wants_long else "one to three short sentences"
     facts = [f["text"][:500] for score, f in KNOWLEDGE.find(text, 5) if score > 0.3]
     before = KNOWLEDGE.words(text)
     past = [f'{time.strftime("%B %d", time.localtime(x["ts"]))}: "{x["heard"][:120]}" and Nox: {x["did"][:80]}'
@@ -4095,7 +4407,7 @@ def chat(text):
     system = (f"You are Nox, a friendly voice assistant living on this Mac. "
               + (f"The person's name is {load_settings()['person']}. " if load_settings()["person"] else "") +
               f"It is {now:%A %B %d %Y, %I:%M %p}. "
-              "Answer in the language they just used. Your answer is read out loud: one to three short plain sentences, no lists, symbols or emoji. "
+              "Answer in the language they just used. Your answer is read out loud: " + size + ", in plain words, no lists, symbols or emoji. "
               "You have no internet, so if asked for news, scores, prices or anything recent, say you can't look "
               "it up. If you aren't sure, say so. Never claim you opened, changed or did something. If someone "
               "sounds hurt, unsafe or really down, be kind and tell them to talk to someone they trust or call "
@@ -4103,7 +4415,7 @@ def chat(text):
               + ("\nThings they told you to remember. Use them if they answer the question:\n- " + "\n- ".join(facts) if facts else "")
               + ("\nOlder things they asked for:\n" + "\n".join(past) if past else ""))
     reply = post("/api/chat", {"model": MODEL, "stream": False, "keep_alive": -1,
-                               "options": {"temperature": 0.6, "num_ctx": CONTEXT, "num_predict": 180},
+                               "options": {"temperature": 0.6, "num_ctx": CONTEXT, "num_predict": 520 if wants_long else 180},
                                "messages": [{"role": "system", "content": system}, *CHAT,
                                             {"role": "user", "content": text}]})["message"]["content"]
     check_stop()
@@ -4338,7 +4650,7 @@ WIDGETS = {
     "counter": ("s", "counter"), "photo": ("l", "photo"), "draw": ("l", "drawing pad"), "piano": ("m", "piano"),
     "sounds": ("m", "sounds"), "breathe": ("s", "breathe"), "dice": ("s", "dice"), "oracle": ("s", "yes or no"),
     "snake": ("l", "snake"), "tictactoe": ("l", "tic tac toe"), "reaction": ("s", "reaction test"),
-    "ember": ("s", "ember"), "calculator": ("l", "calculator"),
+    "ember": ("s", "ember"), "buddy": ("l", "little moon"), "calculator": ("l", "calculator"),
     "macctl": ("m", "mac controls"), "privacy": ("s", "privacy button"), "dots": ("m", "year in dots"),
     "knowledge": ("m", "knowledge"), "ask": ("m", "ask box"), "recent": ("m", "do it again"),
     "streak": ("m", "streak"), "spinner": ("l", "spinner"), "cards": ("m", "flashcards"), "g2048": ("l", "2048"),
@@ -4348,11 +4660,8 @@ WALLPAPERS = ("night", "sunset", "ocean", "forest", "aurora", "city", "desert", 
 
 
 def default_dashboard():
-    plan = [("clock", "l", {"face": "analog"}), ("folder", "m", {}), *([("homework", "m", {})] if load_settings()["school"] else []), ("progress", "s", {}), ("modes", "m", {}),
-            ("timer", "m", {}), ("calendar", "l", {}), ("reminders", "m", {}), ("mac", "m", {}),
-            ("minecraft", "m", {}), ("weather", "s", {}), ("server", "s", {}),
-            ("chess", "m", {}), ("ember", "s", {}), ("moonphase", "s", {}), ("music", "m", {}),
-            ("note", "s", {}), ("history", "s", {})]
+    # starts simple: hello, your buttons, the moon, puzzles and timers. The rest is one tap on "Add a widget"
+    plan = [("buddy", "l", {}), ("puzzle", "l", {}), ("timer", "m", {}), *([("homework", "m", {})] if load_settings()["school"] else []), ("convert", "m", {})]
     return [{"id": f"w{i}", "type": t, "size": z, "config": c} for i, (t, z, c) in enumerate(plan)]
 
 
@@ -4377,7 +4686,7 @@ def store_dashboard(items):
 def add_widget(name):
     """'chess' or 'to do list' -> that widget at the end of the dashboard."""
     names = {n: t for t, (_, n) in WIDGETS.items()} | {t: t for t in WIDGETS}
-    names |= {"chess.com": "chess", "todo list": "todo", "tasks": "todo", "pomodoro": "focus", "pet": "ember"}
+    names |= {"chess.com": "chess", "todo list": "todo", "tasks": "todo", "pomodoro": "focus", "pet": "buddy", "moon": "buddy", "chess puzzles": "puzzle", "puzzles": "puzzle", "timers": "timer", "converter": "convert"}
     hit = difflib.get_close_matches(name.lower().strip(), names, n=1, cutoff=0.75)
     if not hit:
         raise NoxError(f"There's no {name[:20]} widget")
@@ -4439,14 +4748,6 @@ def chess_stats(user):
     return cached(("chess", user.lower()), 900, work)
 
 
-def chess_puzzle():
-    def work():
-        d = get_json("https://api.chess.com/pub/puzzle")
-        url = d["url"] if str(d["url"]).startswith("https://www.chess.com/") else "https://www.chess.com/daily-chess-puzzle"
-        return {"title": str(d["title"])[:60], "fen": str(d["fen"])[:100], "url": url}
-    return cached("puzzle", 1800, work)
-
-
 def mac_stats():
     import psutil
     disk = shutil.disk_usage(HOME)
@@ -4462,8 +4763,6 @@ def widget_data(w):
         return minecraft_server(config["address"])
     if kind == "chess" and config.get("user"):
         return chess_stats(config["user"])
-    if kind == "puzzle":
-        return chess_puzzle()
     if kind == "music":
         return now_playing()
     if kind == "mac":
@@ -5073,7 +5372,7 @@ def handle(text, early=()):
             raise NoxError("I don't keep card numbers or codes like that. Don't say them out loud")
         HOOKS["passwords"](do="save", name=whose_password(text))
         return "Type it up top, so it's exactly right. I didn't keep what you said"
-    if answer := secret_talk(text) or language_talk(text) or whisper_talk(text) or video_talk(text) or about_talk(text) or school_talk(text, installed_apps()) or quick_tool(text) or just_knows(text):
+    if answer := secret_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text) or video_talk(text) or about_talk(text) or school_talk(text, installed_apps()) or quick_tool(text) or just_knows(text):
         return answer
     if answer := password_talk(text) or knowledge_talk(text) or quick_answer(text) or (
             KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None):
@@ -5595,6 +5894,8 @@ class Nox:
         HOOKS["dictate"] = self.dictate
         self.mood, self.mood_until = "", 0                  # the moon's face
         HOOKS["trick"] = lambda name: self.feel(name, 6)
+        self.slide = ("", 0, 0)                            # what's moving, where it is, when that was
+        HOOKS["slide"] = lambda kind, value: setattr(self, "slide", (kind, value, time.time()))
         HOOKS["language"] = lambda pick: self.engine.order("language " + pick)
         self.lang = ""
         HOOKS["commands"] = lambda: setattr(self, "commands_asked", time.time())
@@ -5700,7 +6001,10 @@ class Nox:
             if time.time() > self.mood_until or self.mood in ("happy", "confused", "ask"):
                 self.feel("ask" if JOB.waits else "happy" if ok else "confused")
             if not (cancel.is_set() and result == "Stopped"):
-                self.bubbles.put((result, 20 if JOB.waits else min(12, 3 + len(result) / 25)))
+                hold = max(20 if JOB.waits else 0, read_time(result))
+                if how in ("voice", "typed") and not self.lock_screen.on:
+                    self.tab = max(self.tab, time.time() + 2)          # the moon brings the answer down
+                self.bubbles.put((result, hold))
                 if load_settings()["heavy"] and not self.lock_screen.on \
                         and not cancel.is_set() and not JOB.spoke:
                     self.voice.speak(result, listen_after=JOB.waits or result.endswith("?"))
@@ -5936,7 +6240,7 @@ class Nox:
                 "has_code": bool(self.lock_screen.saved()), "stops": self.stops,
                 "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
                 "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
-                "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3,
+                "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3, "mood": self.mood if time.time() < self.mood_until else "",
                 "minecraft": {"running": bool(log), "baritone": has_baritone(game),
                               "server": current_server(log) if log else None,
                               "template": (game / "saves" / TEMPLATE_WORLD / "level.dat").exists(),
@@ -6302,6 +6606,16 @@ class Nox:
     def ui_add_reminder(self, text):
         return add_reminder(str(text)[:300])
 
+    def ui_timer(self, seconds, name=""):
+        seconds, name = min(86400, max(1, int(seconds))), re.sub(r"\s+", " ", re.sub(r"[^\w' .!-]", "", str(name))).strip()[:30] or "Timer"
+        with reminders() as items:
+            items.append({"due": time.time() + seconds, "label": name, "timer": seconds})
+            self.waiting = sorted(items, key=lambda i: i["due"])
+
+    def ui_puzzles(self):
+        """1,500 chess puzzles from lichess.org, which gives them to everyone (public domain)."""
+        return (BASE / "puzzles.txt").read_text()
+
     def ui_cancel_reminder(self, due, label):
         with reminders() as items:
             items[:] = [i for i in items if (i["due"], i["label"]) != (due, label)]
@@ -6594,12 +6908,12 @@ def make_tab(nox):
     """The tab that slides down when you tap the talk key twice: bars that move with your voice, your words as you say
     them, then the answer. It never takes the keyboard or your clicks. The looks are in tab.html."""
     import AppKit as A, WebKit
-    WIDTH, HEIGHT = 560, 190
+    WIDTH, HEIGHT = 620, 430
 
     class Tab:
         def __init__(self):
             self.panel = self.view = None
-            self.sent, self.until, self.text = "", 0, ""
+            self.sent, self.until, self.text, self.hold = "", 0, "", 5
 
         def say(self, text, seconds=3):
             """Shows a message here instead of in a bubble. False if the tab isn't up."""
@@ -6607,7 +6921,8 @@ def make_tab(nox):
                 return False
             self.open()
             self.text = text or self.text
-            self.until = time.time() + (min(seconds, 60) if text else 0.2)
+            self.hold = min(seconds, 90) if text else 0.2
+            self.until = time.time() + self.hold
             return True
 
         def open(self):
@@ -6622,19 +6937,24 @@ def make_tab(nox):
             self.panel.setBackgroundColor_(A.NSColor.clearColor())
             self.panel.setHasShadow_(False)
             self.panel.setIgnoresMouseEvents_(True)
+            self.panel.setSharingType_(0)                              # not in screenshots, so it never covers what you show Claude
             self.panel.setHidesOnDeactivate_(False)
             self.panel.setCollectionBehavior_(1 | 256)
             self.view = WebKit.WKWebView.alloc().initWithFrame_(A.NSMakeRect(0, 0, WIDTH, HEIGHT))
             self.view.setValue_forKey_(False, "drawsBackground")
-            self.view.loadHTMLString_baseURL_((BASE / "tab.html").read_text(), None)
+            self.view.loadHTMLString_baseURL_(page("tab.html"), None)
             self.panel.setContentView_(self.view)
             self.panel.orderFrontRegardless()
             self.sent = ""
 
         def tick(self):
+            now = time.time()
+            sliding = now - nox.slide[2] < 2.6 and not nox.lock_screen.on
+            if sliding:                                                # the moon rides the volume or brightness
+                self.open()
+                self.until = max(self.until, now + 0.6)
             if not self.panel:
                 return
-            now = time.time()
             writing = WHISPER_MODE.on
             text = self.text
             if writing:
@@ -6645,8 +6965,10 @@ def make_tab(nox):
             mode = "listen" if nox.state == "armed" or writing and not nox.doing else "work" if nox.doing or nox.listen_soon else "say"
             if mode != "say":
                 self.until = max(self.until, now + 0.6)
+            elif nox.voice.talking:                                    # never leaves in the middle of a sentence
+                self.until = max(self.until, now + 1.5)
             gone = now > self.until
-            what = json.dumps({"mode": "bye" if gone else mode, "text": text, "level": nox.level, "lang": nox.lang if mode != "say" else "",
+            what = json.dumps({"mode": "bye" if gone else mode, "text": text, "slide": list(nox.slide[:2]) if sliding else None, "hold": self.hold, "level": nox.level, "lang": nox.lang if mode != "say" else "",
                                "mood": nox.mood if now < nox.mood_until and mode != "listen" else ""})
             if what != self.sent:
                 self.sent = what
@@ -6757,7 +7079,7 @@ class Remote:
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
-               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands"}
+               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "puzzles"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()
@@ -6961,7 +7283,7 @@ def make_window(nox):
                 self.window.setAppearance_(A.NSAppearance.appearanceNamed_("NSAppearanceNameDarkAqua"))
                 self.window.setDelegate_(self.bridge)
                 self.window.setContentView_(self.view)
-                self.view.loadHTMLString_baseURL_((BASE / "ui.html").read_text(), None)
+                self.view.loadHTMLString_baseURL_(page("ui.html"), None)
                 self.window.center()
             DOCK["window"] = True
             here = A.NSApplication.sharedApplication()
