@@ -2391,3 +2391,27 @@ def test_changing_a_made_widget(bible):
     assert nox.make_recipe("add sushi", old)["blocks"][0]["items"] == ["Pizza", "Tacos", "Sushi"]
     assert nox.make_recipe("call it dinner", old)["name"] == "Dinner" and nox.make_recipe("make it blue", old)["color"] == "sky"
     assert old["blocks"][0]["items"] == ["Pizza", "Tacos"]
+
+
+# ---------------------------------------------------------------- the emergency keys
+def test_emergency_keys_open_the_lock():
+    lock, way = nox.PrivacyLock(), ["control"] * 2 + ["escape"] * 3 + ["enter"]
+    lock.set_code("2468", "")
+
+    def after(keys, gap=0.3):
+        lock.lock()
+        for i, k in enumerate(keys):
+            lock.key(k, 1000 + i * gap)
+        return lock.on
+    assert after(way) is False
+    assert after(["control", *way]) is False                              # one extra at the start is fine
+    assert after(way[:-1]) and after(way[1:]) and after(["control", "control", "escape", "escape", "enter"])
+    assert after(["control", "control", "escape", "other", "escape", "escape", "enter"])
+    assert after(way, gap=3)                                              # too slow
+    lock.lock()
+    lock.wait_until = 9e9                                                 # works even while it makes you wait
+    for k in way:
+        lock.key(k, 1000)
+    assert not lock.on
+    nox.save_settings({"lock_keys": False})
+    assert after(way)

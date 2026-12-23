@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.23.0"
+VERSION = "0.23.1"
 
 
 class NoxError(Exception):
@@ -62,7 +62,7 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
@@ -5177,7 +5177,7 @@ class PrivacyLock:
     FILE = BASE / "lock.json"
 
     def __init__(self):
-        self.on, self.typed, self.wrong, self.wait_until, self.shake = False, "", 0, 0, 0
+        self.on, self.typed, self.wrong, self.wait_until, self.shake, self.keys = False, "", 0, 0, 0, []
 
     def saved(self):
         try:
@@ -5205,7 +5205,16 @@ class PrivacyLock:
     def lock(self):
         if not self.saved():
             raise NoxError("Set a privacy code in Settings first")
-        self.on, self.typed, self.wrong, self.wait_until = True, "", 0, 0
+        self.on, self.typed, self.wrong, self.wait_until, self.keys = True, "", 0, 0, []
+
+    WAY_OUT = ("control", "control", "escape", "escape", "escape", "enter")
+
+    def key(self, name, now=None):
+        """Control twice, Escape three times, Enter: opens it without the code, if that's on in Settings."""
+        now = now or time.time()
+        self.keys = [*((k, t) for k, t in self.keys if now - t < 8), (name, now)][-6:]
+        if self.on and tuple(k for k, _ in self.keys) == self.WAY_OUT and load_settings()["lock_keys"]:
+            self.on, self.typed, self.keys = False, "", []
 
     def press(self, key, now=None):
         """A digit, or 'back'. Unlocks as soon as the right code is in."""
@@ -7449,10 +7458,20 @@ def make_shield(lock):
             self.windows[0].makeKeyAndOrderFront_(None)
             app.setPresentationOptions_(COVERING)
             if not self.monitor:
-                self.monitor = A.NSEvent.addLocalMonitorForEventsMatchingMask_handler_(1 << 10, self.key)
+                self.monitor = A.NSEvent.addLocalMonitorForEventsMatchingMask_handler_(1 << 10 | 1 << 12, self.key)
 
         def key(self, event):
-            if event.keyCode() == 51:
+            code = event.keyCode()
+            if event.type() == 12:                    # Control, Shift and so on, going down or up
+                if code in (59, 62):
+                    if event.modifierFlags() & 1 << 18:
+                        lock.key("control")
+                elif event.modifierFlags() & (1 << 17 | 1 << 19 | 1 << 20):
+                    lock.key("other")
+                return event
+            if not event.isARepeat():
+                lock.key({53: "escape", 36: "enter", 76: "enter"}.get(code, "other"))
+            if code == 51:
                 lock.press("back")
             else:
                 for ch in str(event.charactersIgnoringModifiers() or "")[:1]:

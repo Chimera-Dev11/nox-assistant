@@ -178,7 +178,7 @@ The pictures come from the demo version, so the weather, music and server in the
 - Discord doesn't allow automated accounts. Nox sends one message at a time, only when you approve it. Don't use it for auto-replies or spam, or Discord could close your account.
 - The language model can only pick from a fixed list of actions. It can't run commands.
 - The remote is off until you connect a device. Each one pairs with a code that lasts five minutes, and you can remove it in Settings. It uses plain HTTP on your home network, so only use it on Wi-Fi you trust.
-- Privacy mode keeps siblings out, but a restart gets past it. Use the Mac's own lock for real security. If you forget the code, restart and delete `~/Nox/lock.json`.
+- Privacy mode keeps siblings out, but a restart gets past it. Use the Mac's own lock for real security. If you forget the code, press Control 2 times, Escape 3 times, then Enter. Anyone who reads this can do that too, so you can turn it off in Settings. With it off, restart and delete `~/Nox/lock.json`.
 - The Minecraft autopilot stays locked on servers until you allow it, because many ban bots.
 
 ## Minecraft setup

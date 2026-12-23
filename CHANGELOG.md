@@ -2,6 +2,11 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.23.1
+
+**New**
+- Emergency keys: in privacy mode, press Control 2 times, Escape 3 times, then Enter, and it opens without the code. You can turn it off in Settings
+
 ## 0.23.0
 
 **New**
