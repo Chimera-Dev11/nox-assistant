@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 
 
 class NoxError(Exception):
@@ -1873,7 +1873,7 @@ def chat(text):
 
 VOICE_DIR = BASE / "voice"
 VOICE_FILES = ("kokoro-v1.0.int8.onnx", "voices-v1.0.bin")
-NATURAL = {"af_heart": "Heart", "af_bella": "Bella", "af_nicole": "Nicole, soft", "am_michael": "Michael",
+NATURAL = {"af_bella": "Bella", "af_heart": "Heart", "af_nicole": "Nicole, soft", "am_michael": "Michael",
            "am_fenrir": "Fenrir, deep", "am_puck": "Puck", "bf_emma": "Emma, British",
            "bm_george": "George, British", "bm_fable": "Fable, British", "ef_dora": "Dora, Spanish",
            "em_alex": "Alex, Spanish"}
@@ -1953,7 +1953,7 @@ class Voice:
 
     def natural(self):
         """Which natural voice to use, if any."""
-        voice = load_settings()["voice"] or "af_heart"
+        voice = load_settings()["voice"] or "af_bella"
         return voice if voice in NATURAL and natural_ready() and not self.blocked else ""
 
     def speak(self, text, listen_after=False):

@@ -857,7 +857,7 @@ for line in sys.stdin:
 
 def test_natural_voice_speaks_and_mutes_the_mic(talker):
     talker.speak_and_wait("Opened Discord. All done.")
-    assert talker.said() == ["natural af_heart: Opened Discord.", "natural af_heart: All done."]
+    assert talker.said() == ["natural af_bella: Opened Discord.", "natural af_bella: All done."]
     assert talker.orders == ["mute", "unmute"] and not talker.talking and talker.ram() == 5
     nox.save_settings({"voice": "bm_george"})
     talker.speak_and_wait("Hello.")
@@ -866,9 +866,9 @@ def test_natural_voice_speaks_and_mutes_the_mic(talker):
 
 def test_mac_voice_finishes_when_the_natural_one_breaks(talker):
     talker.speak_and_wait("First part. CRASH here. Last part.")
-    assert talker.said() == ["natural af_heart: First part.", "mac -f - CRASH here. Last part."]
+    assert talker.said() == ["natural af_bella: First part.", "mac -f - CRASH here. Last part."]
     talker.speak_and_wait("Back again.")                        # and the helper starts again next time
-    assert talker.said()[-1] == "natural af_heart: Back again."
+    assert talker.said()[-1] == "natural af_bella: Back again."
 
 
 def test_mac_voices_still_work(talker):
@@ -896,7 +896,7 @@ def test_stopping_and_talking_over_itself(talker):
         if talker.said() and "New thing" in talker.said()[-1]:
             break
         time.sleep(0.05)
-    assert talker.said()[-1] == "natural af_heart: New thing."
+    assert talker.said()[-1] == "natural af_bella: New thing."
     assert not any("Eight" in x for x in talker.said())
 
 

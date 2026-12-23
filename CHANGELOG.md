@@ -2,6 +2,10 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.7.1
+
+- Bella is Nox's voice now, unless you pick another one in Settings
+
 ## 0.7.0
 
 **New**
