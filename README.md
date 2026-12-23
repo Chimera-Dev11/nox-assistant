@@ -5,7 +5,7 @@
 <br>
 
 **A voice assistant that lives on your own Mac.**<br>
-No account. No subscription. What you say stays on your computer.
+No account. No subscription. Your voice stays on your computer.
 
 [Install](#install) &nbsp;&nbsp; [Widgets](#145-widgets-and-he-makes-more) &nbsp;&nbsp; [Everything you can say](#everything-you-can-say) &nbsp;&nbsp; [Privacy](#safe-and-private) &nbsp;&nbsp; [What's new](CHANGELOG.md)
 
@@ -24,6 +24,7 @@ Nox gets it, even when you don't say it perfectly.
 | "Whisper mode" | You talk, he types, in any app |
 | "Make me a widget that counts my push-ups" | It's on your home screen |
 | "Mine 20 iron" | Plays Minecraft for you |
+| "Who invented the telephone?" | Looks it up and tells you the short answer |
 | "Be cool" | Puts on his sunglasses |
 
 Over 1,000 commands work without the AI, so they're instant. For the hard ones, he thinks, and he can do 20 steps from one sentence.
@@ -94,6 +95,7 @@ He asks before he sends anything.
 
 - To download his speech model, voice and AI the first time you install him.
 - For websites, searches and downloads you ask for.
+- To look up what he doesn't know. What you ask about goes to Wikipedia. He asks you before the first time, and you can turn it off.
 - For a few widgets: weather sends your city to Open-Meteo, Chess.com sends your username if you add one, and Minecraft server checks the server you type.
 - For big writing jobs, he can ask your Claude app. He asks you first, because what you said leaves the Mac then.
 
@@ -187,6 +189,8 @@ These are some of them. Say "what can I say?" to see the whole list.
 | Say | What happens |
 | :-- | :-- |
 | "What's the capital of Japan?" | Capitals, elements, times around the world and more, right away |
+| "Why is the sky blue?", then "where did you get that?" | Looks it up on Wikipedia, and tells you the page |
+| "Google it" | Opens Google when he couldn't find it |
 | "Convert 5 feet to centimeters" | 16 kinds of things, even Minecraft stacks |
 | "Remember that my locker number is 214" | Ask "what's my locker number?" any time |
 | "Read me the verse" | A Bible verse that changes every hour |

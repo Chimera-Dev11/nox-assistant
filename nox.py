@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.25.3"
+VERSION = "0.26.0"
 
 
 class NoxError(Exception):
@@ -62,10 +62,10 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask"}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
-           "claude": ("ask", "auto", "off"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
+           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
            "gender": ("", "girl", "boy", "private"),
            "faith": ("", "Catholic", "Christian", "Jewish", "Muslim", "Hindu", "Buddhist", "not religious", "private")}
 FILE_LOCK = threading.RLock()
@@ -1788,7 +1788,7 @@ def knowledge_talk(text):
     return who_is(t)
 
 
-def who_is(text):
+def who_is(text, last=False):
     """'who is Jason': what you told it, or an honest "I don't know". A small AI would make somebody up."""
     m = re.fullmatch(r"(?:hey |do you know )?who(?:'s| is|s) (?:my (?:friend|cousin|teacher|classmate) )?([^\W\d_]{2,20})", text.replace("\u2019", "'").strip(" .!?"), re.I)
     if not m:
@@ -1802,6 +1802,8 @@ def who_is(text):
     known = [f["text"] for f in KNOWLEDGE.load() if re.search(rf"\b(?:{said})\b", f["text"], re.I)][-3:]
     if known:
         return ". ".join(k[:200].rstrip(".") for k in known)
+    if load_settings()["lookup"] != "off" and not last:
+        return None                                      # it gets looked up
     real = "Jason" if name == "json" else m[1].capitalize()
     first = "JSON is a way to save information as text. If you mean a person, " if name == "json" else ""
     return first + f"I don't know {'a' if real[0] not in 'AEIOU' else 'an'} {real} yet. You can tell me, like: remember that {real} is my friend"
@@ -4491,8 +4493,9 @@ def cached(key, seconds, work):
     return value
 
 
-def get_json(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Nox"}), timeout=6) as r:
+def get_json(url, seconds=6):
+    name = f"Nox/{VERSION} (https://github.com/Chimera-Dev11/nox-assistant)"        # Wikipedia wants to know who's asking
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": name}), timeout=seconds) as r:
         return json.load(r)
 
 
@@ -4761,6 +4764,214 @@ def quick_answer(text):
     return None
 
 
+# ================================================================ looking things up online
+class Lookup:
+    """What Nox doesn't know, from Wikipedia: one small request, no browser and no AI, so it takes about as long as a web page.
+    Only the thing you ask about is sent. Questions about you ("where did I put...") never are."""
+    PERSONAL = re.compile(r"\b(?:i|i'm|i'll|me|my|mine|we|our|us|you|your|yours|nox|mi|mis|yo|tu|tus)\b", re.I)
+    NOW = re.compile(r"\b(?:today|tonight|yesterday|tomorrow|right now|latest|news|score|price|cost|stock|weather|near(?:by| me)?|open now|last (?:night|week)|suicide|self.?harm)\b", re.I)
+    IT = re.compile(r"\b(?:he|she|it|they|him|her|them|that|this)\b", re.I)
+    ART = r"(?:the |a |an |some )?"
+    BE = r"(?:'s| is|s| are|'re| was| were)"
+    BORN = r"\bborn\b[^()]{0,60}?(?:(\d{1,2}) ([A-Z][a-z]+)|([A-Z][a-z]+) (\d{1,2})),? (\d{4})"
+    NUMBER = {"tall": r"\d[\d,.]*[ -]?(?:met(?:er|re)s?|m\b|feet|foot|ft|cm)\b", "far": r"\d[\d,.]*[ -]?(?:million )?(?:km|kilomet|miles|light)",
+              "heavy": r"\d[\d,.]*[ -]?(?:kg|kilogram|pounds|lb|ton)", "fast": r"\d[\d,.]*[ -]?(?:km/h|mph|kilomet\w+ per|miles per|m/s)",
+              "hot": r"\d[\d,.]*\s?(?:°|degrees)", "big": r"\d[\d,.]*[ -]?(?:square|km|kilomet|met(?:er|re)|miles|million|people|feet)", "many": r"\d"}
+    NUMBER.update(high=NUMBER["tall"], long=NUMBER["tall"][:-3] + r"|\d[\d,.]* (?:km|kilomet|miles|years|hours|minutes)", deep=NUMBER["tall"], wide=NUMBER["tall"],
+                  cold=NUMBER["hot"], large=NUMBER["big"], much=NUMBER["heavy"])
+    ROLE = r"(?:current )?(?:president|vice president|prime minister|king|queen|pope|ceo|head|governor|mayor|leader|coach|owner|captain|champion)\b"
+    # what was asked -> (the thing to search, how the answer looks). None means the first sentence says it.
+    ASKED = [(re.compile(p, re.I), look) for p, look in (
+        (rf"how old{BE} {ART}(.+)", "age"),
+        (rf"how (tall|high|long|wide|deep|far|big|large|fast|heavy|hot|cold)(?: away)?{BE} {ART}(.+?)(?: away)?", "number"),
+        (rf"how many (.+?) (?:are|live) (?:there )?(?:in|on) {ART}(.+)", "many"),
+        (rf"when{BE} {ART}(.+?) born", "born"),
+        (rf"when did {ART}(.+?) (?:die|pass away)", "died"),
+        (rf"when(?: did|{BE}) {ART}(.+?) (?:come out|released?|launch(?:ed)?|start(?:ed)?|begin|end(?:ed)?|happen(?:ed)?|built|made|created|invented|founded|open(?:ed)?)", "date"),
+        (rf"when{BE} {ART}(.+)", "date"),
+        (rf"who (?:invented|made|created|built|founded|discovered|designed|developed|wrote|painted|directed|owns) {ART}(.+)", "maker"),
+        (rf"where{BE} {ART}(.+?)(?: from| born| located)?", "place"),
+        (rf"why (?:is|are|do|does|did|was|were) {ART}(.+)", "why"),
+        (rf"(?:do you know )?(?:who|what)(?:{BE}) (?:the )?({ROLE} .+)", "role"),
+        (rf"(?:do you know )?(?:who|what)(?:{BE}|'re) {ART}(.+?)(?: again| anyways?)?", None),
+        (rf"(?:what does|what do) {ART}(.+?) mean", None),
+        (rf"(?:tell me about|explain|define|look up online|what do people mean by) (?:what )?{ART}(.+?)(?: is| are| means)?", "about"),
+        (r"(?:qui[eé]n|qu[eé]|cu[aá]l) (?:es|son|fue|era|significa) (?:el |la |los |las |un |una )?(.+)", "es"),
+    )]
+    SIGNS = {"maker": r"\b(?:invent|patent|creat|develop|design|found|discover|written|wrote|directed|painted|built|made by|owned)", "why": r"\b(?:because|due to|caused|result of|as a result|scatter)",
+             "place": r"\b(?:in|on|near|from|located|capital|between)\b", "date": r"\b(?:1[0-9]|20)\d\d\b", "many": r"\d", "role": r"\b(?:currently held by|incumbent|current|has been serving as)\b"}
+    SMALL = set("a an the of in on at to for and or is are was were do does did be who what when where why how which that this it its from with by about".split())
+    KEEP = 180                    # seconds "how old is he" still means the last thing
+
+    def __init__(self):
+        self.last, self.title, self.at, self.asked, self.pages = "", "", 0, 0, []
+
+    @classmethod
+    def words(cls, text):
+        return {re.sub(r"(?<=\w{3})s$", "", w) for w in plain(text).split()} - cls.SMALL
+
+    def asks_about(self, text):
+        """(the thing, how the answer looks, extra), or None when it's not something to look up."""
+        t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?¿,")
+        t = re.sub(r"^(?:(?:hey|so|um+|uh+|ok|okay|wait|and|but|please)[\s,]+)+", "", t, flags=re.I)
+        if len(t) > 120 or self.PERSONAL.search(re.sub(r"^(?:do you know|tell me|what do people)\b", "", t, flags=re.I)) or self.NOW.search(t):
+            return None
+        for words, look in self.ASKED:
+            if m := words.fullmatch(t):
+                extra, thing = (m[1], m[2]) if m.lastindex == 2 else ("", m[1])
+                break
+        else:
+            return None
+        if self.IT.fullmatch(thing.strip()):
+            if not self.last or time.time() - self.at > self.KEEP:
+                return None
+            thing = self.last
+        elif self.IT.match(thing) and look != "why":
+            return None
+        if thing.lower() == "json" and re.match(r"(?:do you know )?who", t, re.I):
+            thing = "Jason"
+        return (thing.strip(), look, extra) if self.words(thing) else None
+
+    def fetch(self, thing, lang="en"):
+        def work():
+            found = get_json(f"https://{lang}.wikipedia.org/w/api.php?" + urllib.parse.urlencode({
+                "action": "query", "format": "json", "formatversion": 2, "generator": "search", "gsrsearch": thing[:100], "gsrlimit": 4,
+                "prop": "extracts|pageprops", "ppprop": "disambiguation", "exintro": 1, "explaintext": 1, "exlimit": 4}), 4)
+            pages = sorted((found.get("query") or {}).get("pages") or [], key=lambda p: p.get("index", 9))
+            return [{"title": p["title"], "text": p.get("extract", "")} for p in pages
+                    if p.get("extract") and "disambiguation" not in (p.get("pageprops") or {}) and "may refer to" not in p["extract"][:200]]
+        return cached(f"look:{lang}:{thing.lower()}", 3600, work)
+
+    @staticmethod
+    def tidy(text):
+        """No pronunciation, no brackets."""
+        for _ in range(4):
+            text = re.sub(r"\s*(?:\([^()]*\)|\[[^\[\]]*\])", "", text)
+        return re.sub(r"\s+([,.;])", r"\1", re.sub(r"\s+", " ", text)).strip()
+
+    @classmethod
+    def lines(cls, text):
+        """Whole sentences. The brackets go first, because they're full of dots."""
+        t = re.sub(r"\b(Mr|Mrs|Ms|Dr|St|Jr|Sr|vs|No|approx|c|[A-Z])\.(?=\s)", "\\1\u2024", cls.tidy(text))
+        return [x.replace("\u2024", ".").strip() for x in re.split(r"(?<=[.!?])\s+(?=[\"“A-Z0-9¿ÁÉÍÓÚ])", t) if len(x) > 15]
+
+    @staticmethod
+    def short(text, most=230):
+        if len(text) <= most:
+            return text.rstrip(".… ")
+        cut = max(text.rfind(", ", 80, most), text.rfind("; ", 80, most), text.rfind(" and ", 120, most))
+        return text[:cut if cut > 0 else text.rfind(" ", 0, most)].rstrip(",;. ")
+
+    def best(self, thing, pages):
+        """The page that's really about it. None beats a random one."""
+        want = self.words(thing)
+        name = lambda p: self.words(re.sub(r"\s*\(.*\)$", "", p["title"]))
+        for good in (lambda p: name(p) == want, lambda p: want <= name(p) and len(name(p)) <= len(want) + 2,
+                     lambda p: want <= name(p) | self.words(" ".join(self.lines(p["text"])[:2]))):
+            if hit := next((p for p in pages if good(p)), None):
+                return hit
+        return None
+
+    def find(self, text):
+        """The short answer, or None. The pages stay in self.pages, so the AI can read them if it has to."""
+        self.pages = []
+        if not (asked := self.asks_about(text)):
+            return None
+        thing, look, extra = asked
+        pages = self.fetch(thing, "es" if look == "es" else "en")
+        if isinstance(pages, dict):
+            raise NoxError("I can't get online right now")
+        page = self.best(thing, pages)
+        if not page and look != "why":
+            return None
+        self.pages = [page] + [p for p in pages if p is not page][:1] if page else pages[:3]
+        if page:
+            self.last, self.title, self.at = re.sub(r"\s*\(.*\)$", "", page["title"]), page["title"], time.time()
+            lines = self.lines(page["text"])
+            if not lines:
+                return None
+        if look in (None, "es"):
+            return self.short(lines[0])
+        if look == "about":
+            return self.short(" ".join(lines[:2]), 330)
+        if look in ("age", "born", "died"):
+            return self.life(page, look)
+        if look == "place" and re.search(r"\bborn$", text.strip(" ?."), re.I):
+            return None
+        signs = re.compile(self.NUMBER[extra.lower()] if look == "number" else self.SIGNS[look], re.I)
+        want = self.words(thing) | (self.words(extra) if look == "many" else set())
+        for p in ([page] if look in ("number", "date", "place", "many") else pages if look == "why" else [page] + [p for p in pages if p is not page]):
+            for line in self.lines(p["text"]):
+                if signs.search(line) and (p is page and look not in ("many", "why") or want <= self.words(line)):
+                    if p is not page and page is None:
+                        self.last, self.title, self.at = p["title"], p["title"], time.time()
+                    if look == "role" and (m := re.search(r"(?:held by|incumbent(?: \w+){0,3} is|current \w+ is) ((?:[^\W\d_a-z][\w.'-]+ ?){1,4})", line)):
+                        return f"The {thing[0].lower() + thing[1:]} is {m[1].strip()}"
+                    return self.short(line, 260)
+        return None
+
+    def life(self, page, look):
+        head = page["text"][:600]
+        if look == "died":
+            m = re.search(r"\(.{0,160}?[–-]\s?([^()–]*?\d{4})\)", head, re.S)
+            return f"{self.last} died on {m[1].strip()}" if m and re.search(r"[A-Z]", m[1]) else None
+        m = re.search(self.BORN, head)
+        if not m:
+            return None
+        day, month, year = m[1] or m[4], m[2] or m[3], int(m[5])
+        if look == "born":
+            return f"{self.last} was born on {month} {day}, {year}"
+        if re.search(r"[–-]\s?[^()]{0,30}\d{4}\)", head[:head.find(")") + 1]) or month.lower() not in MONTHS:
+            return self.life(page, "died")                                 # not alive any more
+        now = datetime.date.today()
+        return f"{self.last} is {now.year - year - ((now.month, now.day) < (MONTHS.index(month.lower()) + 1, int(day)))}"
+
+    def answer(self, text):
+        """For handle(): what to say, or None to go on without the internet."""
+        how = load_settings()["lookup"]
+        if how == "off" or not (asked := self.asks_about(text)):
+            return None
+        if how == "ask":
+            if time.time() - self.asked < 6 * 3600:                      # said no: don't keep asking
+                return None
+            self.asked = time.time()
+
+            def go():
+                save_settings({"lookup": "auto"})
+                return self.answer(text) or self.nothing(text)
+            return PENDING.ask("Look it up online?", "What you ask about goes to Wikipedia, and nothing else does. I'll only ask you this once.", go,
+                               say="I don't know that. Want me to look it up online?", always=True)
+        HOOKS["step"]("Looking it up")
+        found = self.find(text)
+        check_stop()
+        if found and re.match(r"\W*(?:do you know )?who\b", text, re.I) and (plain(asked[0]) in WORDS.names):
+            found += ". If you mean somebody you know, tell me who they are"
+        return found
+
+    def nothing(self, text):
+        GOOGLE["text"], GOOGLE["at"] = text.strip(" .!?¿"), time.time()
+        return "I couldn't find that. Say “google it” and I'll open Google"
+
+
+GOOGLE = {"text": "", "at": 0}
+GOOGLE_IT = re.compile(r"(?:(?:yes|ok|okay|just|please)[\s,]+)*(?:google|search|look up|search up) (?:it|that)(?: up)?(?: for me)?(?: on google| online)?", re.I)
+WHERE_FROM = re.compile(r"(?:where did you (?:get|find|hear|read|see) (?:that|it|this)(?: from)?|who (?:says|said) (?:so|that)|(?:what(?:'s| is) (?:your|the) source)|says who|source|according to who)", re.I)
+LOOKUP = Lookup()
+
+
+def web_talk(text):
+    """"Google it" and "where did you get that?" after an answer."""
+    t = clean(text)
+    if GOOGLE_IT.fullmatch(t):
+        at, ask = max((GOOGLE["at"], GOOGLE["text"]), (LOOKUP.at, LOOKUP.last))
+        if ask and time.time() - at < 600:
+            run(["open", "https://www.google.com/search?q=" + urllib.parse.quote(ask)])
+            return "Opened Google"
+    if WHERE_FROM.fullmatch(t) and LOOKUP.title and time.time() - LOOKUP.at < 600:
+        return f"From Wikipedia, the page called {LOOKUP.title}"
+    return None
+
+
 ABOUT_THEM = re.compile(r"\b(?:i|i'm|me|my|mine|we|our|did|yo|mi|mis)\b", re.I)      # otherwise old notes would end up in the answer
 CHAT = collections.deque(maxlen=8)       # the last few things said, so follow-up questions work
 
@@ -4785,6 +4996,7 @@ def chat(text):
               "emergency services right now." + ABOUT.text()
               + ("\nWhat they did before, in case they ask about it:\n" + MEMORY.text() if ABOUT_THEM.search(text) else "")
               + ("\nThings they told you to remember. Use them if they answer the question:\n- " + "\n- ".join(facts) if facts else "")
+              + ("\nFrom Wikipedia, just now. Answer from this if it's in here. If it isn't, say you couldn't find it:\n" + "\n".join(f"{p['title']}: {p['text'][:1500]}" for p in LOOKUP.pages[:2]) if LOOKUP.pages else "")
               + ("\nOlder things they asked for:\n" + "\n".join(past) if past else ""))
     reply = post("/api/chat", {"model": MODEL, "stream": False, "keep_alive": -1,
                                "options": {"temperature": 0.3, "num_ctx": CONTEXT, "num_predict": 520 if wants_long else 180},
@@ -6067,7 +6279,7 @@ def handle(text, early=()):
             raise NoxError("I don't keep card numbers or codes like that. Don't say them out loud")
         HOOKS["passwords"](do="save", name=whose_password(text))
         return "Type it up top, so it's exactly right. I didn't keep what you said"
-    if answer := secret_talk(text) or small_talk(text) or list_talk(text):
+    if answer := web_talk(text) or secret_talk(text) or small_talk(text) or list_talk(text):
         return answer
     if re.fullmatch(r"(?:close|quit|exit|kill|shut)(?: down)? (?:all(?: of)?(?: (?:my|the))?(?: (?:apps|windows|open apps))?|everything|every app)", clean(text), re.I):
         return close_all()
@@ -6094,9 +6306,20 @@ def handle(text, early=()):
         if site_url(name) or re.fullmatch(r"[a-z0-9]+(?: [a-z0-9]+)?", name, re.I) and parse_one(clean(text), apps) is None:
             text = f"open {name} on {browser}"
     polite = re.match(r"(?:can|could|will|would) you\b", text.strip(), re.I)     # "can you open..." is an order
-    asks = bool(QUESTION.search(text.strip())) and not polite
+    asks = bool(QUESTION.search(text.strip()) or re.match(r"[¿\s]*(?:qui[eé]n|qu[eé]|cu[aá]l) (?:es|son|fue|era|significa) ", text, re.I)) and not polite
     if asks and not APP_TALK.search(text) and quick_parse(text, apps) is None:
+        LOOKUP.pages = []
+        try:
+            if found := LOOKUP.answer(text):
+                return found
+        except NoxError:
+            if not heavy:
+                raise
+        if unknown := who_is(text, last=True):
+            return unknown
         if not heavy and not (PAST.search(text) and re.search(r"\b(?:i|we|my)\b", text, re.I)):
+            if load_settings()["lookup"] == "auto" and not Lookup.PERSONAL.search(text):
+                return LOOKUP.nothing(text)
             raise NoxError("Turn on heavy mode and I'll answer questions")
         HOOKS["step"]("Thinking")
         return chat(text)

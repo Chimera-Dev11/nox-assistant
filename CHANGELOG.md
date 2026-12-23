@@ -2,6 +2,14 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.26.0
+
+**New**
+- When Nox doesn't know something, he looks it up online and tells you the short answer: "who is Jason Derulo", "why is the sky blue", "when did Minecraft come out". No AI and no browser window, so it's quick, and you don't need heavy mode
+- He keeps up: ask "how old is he?" right after. "Where did you get that?" tells you the page
+- If he can't find it, say "google it" and he opens Google
+- He asks you once before the first time. It's in Settings under Privacy and safety
+
 ## 0.25.3
 
 **Fixed**

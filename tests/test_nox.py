@@ -34,6 +34,9 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(nox, "IMAGES", tmp_path / "images")
     monkeypatch.setattr(nox, "FILES", tmp_path / "Nox Files")
     nox.PENDING.clear()
+    nox.JOB.waits = False
+    nox.LOOKUP.__init__()
+    nox.CACHE.clear()
     nox.EARS.__init__()
     monkeypatch.setattr(nox, "HOME", tmp_path)
     monkeypatch.setattr(nox, "VANILLA", tmp_path / "mc")
@@ -143,6 +146,7 @@ def test_bad_sequences_are_refused(bad):
 
 
 def test_heavy_mode_is_needed_for_questions(monkeypatch):
+    nox.save_settings({"lookup": "off"})
     monkeypatch.setattr(nox, "post", lambda *a, **k: {"message": {"content": "**Because** of\n light."}})
     with pytest.raises(nox.NoxError):
         nox.handle("why is the sky blue?")
@@ -2520,15 +2524,95 @@ def test_the_voice_stops_before_it_learns_yours(monkeypatch):
 
 def test_people_it_does_not_know(monkeypatch):
     monkeypatch.setattr(nox, "post", lambda *a, **k: pytest.fail("asked the AI"))
+    nox.save_settings({"lookup": "off"})
     assert nox.handle("who is Jason?").startswith("I don't know a Jason yet")
     assert "save information as text" in nox.handle("who is json?")
     nox.handle("remember that Jason is my cousin")
-    assert nox.handle("who's Jason") == "Jason is my cousin"
-    assert nox.handle("who is json") == "Jason is my cousin"
+    assert nox.handle("who's Jason") == nox.handle("who is json") == "Jason is my cousin"
     nox.handle("remember that Leo's birthday is March 9")
     assert nox.handle("who is Leo") == "Leo's birthday is March 9"
     for famous in ("who is Mozart", "who is Jesus", "who is Albert Einstein"):
         assert nox.who_is(famous) is None
+
+
+@pytest.fixture
+def wikipedia(monkeypatch):
+    """Real answers from Wikipedia, saved on December 23, 2026. Returns the list of what was searched."""
+    import urllib.parse
+    pages, asked = json.loads((Path(__file__).parent / "wikipedia.json").read_text()), []
+
+    def get(url, seconds=6):
+        asked.append(urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["gsrsearch"][0])
+        return pages.get(asked[-1].lower(), {"batchcomplete": True})
+    monkeypatch.setattr(nox, "get_json", get)
+    monkeypatch.setattr(nox, "post", lambda *a, **k: pytest.fail("asked the AI"))
+    nox.save_settings({"lookup": "auto"})
+    return asked
+
+
+@pytest.mark.parametrize("ask, has", [
+    ("who is Jason?", "Greek mythological hero"), ("who is json?", "Greek mythological hero"), ("What is Skibidi Toilet?", "animated web series"),
+    ("why is the sky blue?", "Rayleigh scattering"), ("who is the president of Mexico", "The president of Mexico is Claudia Sheinbaum"),
+    ("when did Minecraft come out", "18 November 2011"), ("who invented the telephone", "Alexander Graham Bell"),
+    ("how tall is the Amazon Tall Tower Observatory", "325-metre"), ("how old is Alexander Graham Bell", "died on August 2, 1922"),
+    ("where is the Eiffel Tower", "Paris"), ("quién es Benito Juárez", "abogado y político")])
+def test_looks_it_up(wikipedia, ask, has):
+    said = nox.handle(ask)
+    assert has in said and len(said) < 300 and "(" not in said and "[" not in said
+
+
+def test_lookup_keeps_up_and_is_honest(wikipedia, monkeypatch):
+    opened = []
+    monkeypatch.setattr(nox, "run", lambda cmd, **k: opened.append(cmd[-1]) or "")
+    nox.handle("who is Jason Derulo")
+    assert re.fullmatch(r"Jason Derulo is \d\d", nox.handle("how old is he"))
+    assert nox.handle("where did you get that?") == "From Wikipedia, the page called Jason Derulo"
+    assert "google it" in nox.handle("how tall is the Eiffel Tower")               # not in the page: no guessing
+    assert nox.handle("google it") == "Opened Google" and "how%20tall" in opened[0]
+    assert "couldn't find" in nox.handle("who is asdfgh qwopz")
+
+
+@pytest.mark.parametrize("ask", ["where did I put my keys", "what is my locker number", "who is my teacher", "what should we eat", "how are you", "what is your favorite color",
+                                 "what is the news today", "who won last night", "what is this"])
+def test_personal_questions_never_go_online(wikipedia, ask):
+    try:
+        nox.handle(ask)
+    except nox.NoxError:
+        pass
+    assert wikipedia == []
+
+
+def test_lookup_asks_once(wikipedia):
+    nox.save_settings({"lookup": "ask"})
+    assert "Want me to look it up" in nox.handle("what is Skibidi Toilet") and wikipedia == []
+    assert "animated web series" in nox.handle("yes") and nox.load_settings()["lookup"] == "auto"
+    nox.save_settings({"lookup": "ask"})
+    nox.LOOKUP.__init__()
+    n = len(wikipedia)
+    nox.handle("why is the sky blue")
+    assert nox.handle("no") == "Okay, I won't"
+    with pytest.raises(nox.NoxError):
+        nox.handle("why is the sky blue")
+    assert len(wikipedia) == n
+
+
+def test_offline_says_so(monkeypatch):
+    def dead(url, seconds=6):
+        raise OSError
+    monkeypatch.setattr(nox, "get_json", dead)
+    nox.save_settings({"lookup": "auto"})
+    with pytest.raises(nox.NoxError, match="online"):
+        nox.handle("who is Jason Derulo")
+
+
+def test_heavy_mode_reads_the_page_when_the_answer_is_not_plain(wikipedia, monkeypatch):
+    seen = []
+    monkeypatch.setattr(nox, "post", lambda path, body, **k: seen.append(body["messages"][0]["content"]) or {"message": {"content": "It isn't in there"}})
+    nox.save_settings({"heavy": True})
+    nox.handle("how tall is the Eiffel Tower")
+    assert "From Wikipedia" in seen[0] and "lattice tower" in seen[0]
+    nox.handle("what should we eat")
+    assert "From Wikipedia" not in seen[1]
 
 
 def test_old_notes_stay_out_of_other_answers(monkeypatch):

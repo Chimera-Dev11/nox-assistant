@@ -1,0 +1,187 @@
+{
+ "jason": {
+  "query": {
+   "pages": [
+    {
+     "title": "Jason",
+     "extract": "Jason ( JAY-sən; Ancient Greek: Ἰάσων, romanized: Iásōn [i.ǎːsɔːn]) was an ancient Greek mythological hero and leader of the Argonauts, whose quest for the Golden Fleece is featured in Greek literature. He was the son of Aeson, the rightful king of Iolcos.",
+     "index": 1
+    },
+    {
+     "title": "Jason (disambiguation)",
+     "extract": "Jason is a hero of Greek mythology.\nJason or JASON may also refer to:",
+     "index": 2,
+     "pageprops": {
+      "disambiguation": ""
+     }
+    },
+    {
+     "title": "Jason Duval",
+     "extract": "Jason Duval is a fictional character in the Grand Theft Auto franchise of action-adventure games, developed by Rockstar North.",
+     "index": 3
+    },
+    {
+     "title": "Jason Derulo",
+     "extract": "Jason Joel Desrouleaux (born September 21, 1989), known professionally as Jason Derulo (; formerly stylized as Derülo), is an American singer, songwriter, and dancer.",
+     "index": 4
+    }
+   ]
+  }
+ },
+ "jason derulo": {
+  "query": {
+   "pages": [
+    {
+     "title": "Jason Derulo",
+     "extract": "Jason Joel Desrouleaux (born September 21, 1989), known professionally as Jason Derulo (; formerly stylized as Derülo), is an American singer, songwriter, and dancer. Since the start of his solo recording career in 2009, he has sold over 250 million singles worldwide and has achieved fourteen platinum singles in the US.\nAfter contributing and writing songs for various artists, Derulo signed to recording label Beluga Heights, owned by record producer and industry veteran J. R. Rotem.",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "skibidi toilet": {
+  "query": {
+   "pages": [
+    {
+     "title": "Skibidi Toilet",
+     "extract": "Skibidi Toilet ( SKIB-ih-dee; stylized in all lowercase) is an animated web series created by Alexey Gerasimov and released through YouTube videos and Shorts on his channel, skibidi (formerly DaFuq!?Boom!). Produced using Source Filmmaker, the series follows a war between toilets with human heads coming out of their bowls and humanoid characters with electronic devices, such as cameras, for heads.\nSince the first short was posted on 7 February 2023, Skibidi Toilet became a viral Internet meme.",
+     "index": 1
+    },
+    {
+     "title": "Glossary of 2020s slang",
+     "extract": "English-language slang used or popularized in the 2020s differs from that of earlier generations.",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "sky blue": {
+  "query": {
+   "pages": [
+    {
+     "title": "Diffuse sky radiation",
+     "extract": "Diffuse sky radiation, is solar radiation reaching the Earth's surface after having been scattered from the direct solar beam by molecules or particulates in the atmosphere. It is also called sky radiation.",
+     "index": 1
+    },
+    {
+     "title": "Sky blue",
+     "extract": "Sky blue refers to a collection of shades comparable to that of a clear daytime sky. Typically it is a shade of cyan or light teal.",
+     "index": 2
+    },
+    {
+     "title": "Blue",
+     "extract": "Blue is one of the three primary colours in the RGB (additive) colour model. The clear daytime sky and the deep sea appear blue because of an optical effect known as Rayleigh scattering. An optical effect called the Tyndall effect explains blue eyes.",
+     "index": 3
+    },
+    {
+     "title": "Blue moon",
+     "extract": "A blue moon refers to the presence of a second full moon in a calendar month.",
+     "index": 4
+    }
+   ]
+  }
+ },
+ "president of mexico": {
+  "query": {
+   "pages": [
+    {
+     "title": "President of Mexico",
+     "extract": "The president of Mexico (Spanish: presidente de México), officially the president of the United Mexican States (Spanish: presidente de los Estados Unidos Mexicanos), is the head of state and head of government of Mexico. Under the Constitution of Mexico, the president heads the executive branch of the federal government.\nThe office, which was first established by the federal Constitution of 1824, is currently held by Claudia Sheinbaum, who was sworn in on October 1, 2024.",
+     "index": 1
+    },
+    {
+     "title": "Claudia Sheinbaum",
+     "extract": "Claudia Sheinbaum Pardo (born 24 June 1962) is a Mexican politician who has been serving as the 66th president of Mexico since 2024.",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "minecraft": {
+  "query": {
+   "pages": [
+    {
+     "title": "Minecraft",
+     "extract": "Minecraft is a sandbox video game developed and published by the Swedish company Mojang Studios. Following its initial public alpha release as an early access title on 17 May 2009, it was formally released on 18 November 2011 for personal computers. Having sold over 425 million copies worldwide, Minecraft is the best-selling video game of all time.",
+     "index": 1
+    },
+    {
+     "title": "A Minecraft Movie",
+     "extract": "A Minecraft Movie is a 2025 adventure comedy film.",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "telephone": {
+  "query": {
+   "pages": [
+    {
+     "title": "Telephone",
+     "extract": "A telephone, commonly shortened to phone, is a telecommunications device that enables two or more users to conduct a conversation. The term is derived from Ancient Greek: τῆλε, romanized: tēle, lit. 'far' and φωνή (phōnē, voice), together meaning distant voice.\nIn 1876, Alexander Graham Bell was the first to be granted a United States patent for a device that produced clearly intelligible replication of the human voice at a second device. This instrument was further developed by many others.",
+     "index": 1
+    },
+    {
+     "title": "The Telephone Cases",
+     "extract": "The Telephone Cases, 126 U.S. 1 (1888), were a series of U.S. court cases related to the invention of the telephone.",
+     "index": 2
+    }
+   ]
+  }
+ },
+ "alexander graham bell": {
+  "query": {
+   "pages": [
+    {
+     "title": "Alexander Graham Bell",
+     "extract": "Alexander Graham Bell ( ; born Alexander Bell; March 3, 1847 – August 2, 1922) was a Scottish-born Canadian-American inventor, scientist, and engineer who is credited with patenting the first practical telephone.",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "eiffel tower": {
+  "query": {
+   "pages": [
+    {
+     "title": "Eiffel Tower",
+     "extract": "The Eiffel Tower ( EYE-fəl; French: Tour Eiffel [tuʁ ɛfɛl] ) is a lattice tower on the Champ de Mars in Paris, France. It is named after the engineer Gustave Eiffel, whose company designed and built the tower from 1887 to 1889.",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "amazon tall tower observatory": {
+  "query": {
+   "pages": [
+    {
+     "title": "Amazon Tall Tower Observatory",
+     "extract": "The Amazon Tall Tower Observatory or ATTO is a scientific research facility in the Amazon rainforest of Brazil. This includes a 325-metre-tall (1,066 ft) tower that extends far above the forest canopy.",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "benito juárez": {
+  "query": {
+   "pages": [
+    {
+     "title": "Benito Juárez",
+     "extract": "Benito Pablo Juárez García (San Pablo Guelatao, Intendencia de Oaxaca; 21 de marzo de 1806-Ciudad de México, 18 de julio de 1872) fue un abogado y político mexicano de origen zapoteca, que se desempeñó como presidente de México.",
+     "index": 1
+    }
+   ]
+  }
+ },
+ "claudia sheinbaum": {
+  "query": {
+   "pages": [
+    {
+     "title": "Claudia Sheinbaum",
+     "extract": "Claudia Sheinbaum Pardo (born 24 June 1962) is a Mexican politician who has been serving as the 66th president of Mexico since 2024.",
+     "index": 1
+    }
+   ]
+  }
+ }
+}
