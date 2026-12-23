@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nox: the little moon that does it all</title>
+<meta name="description" content="A voice assistant that lives on your own Mac. No account, no subscription, and your voice stays on your computer.">
+<link rel="icon" href="icon.png">
+<style>
+:root{--night:#141938;--deep:#0f1330;--rise:#2a3168;--moon:#f6e7b4;--ink:#2a2410;--text:#eceefb;--soft:#b3bae4;--mint:#93dcbc;--sky:#9ecbf7;--coral:#ff9d8a;--round:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--night);color:var(--text);font:18px/1.55 var(--round);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}a:focus-visible,button:focus-visible{outline:3px solid var(--moon);outline-offset:4px;border-radius:14px}
+main>*{max-width:1080px;margin-inline:auto;padding-inline:24px}h1,h2,h3,p{margin:0;text-wrap:balance}p{text-wrap:pretty}
+.sky{max-width:none;padding:0;position:relative;background:linear-gradient(#141938,#27306f 78%,#38428a);overflow:hidden}
+.sky canvas.stars{position:absolute;inset:0;width:100%;height:100%}.in{position:relative;max-width:1080px;margin:auto;padding:56px 24px 170px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:center}
+.moon{width:100%;height:440px;display:block}.moon+p{position:absolute;right:24px;width:calc(48% - 24px);text-align:center;bottom:142px;font-weight:600;color:var(--moon);min-height:1.5em}
+h1{font-size:clamp(46px,7vw,86px);line-height:1;letter-spacing:-.025em;font-weight:800}.lead{margin-top:22px;font-size:21px;color:#d5daf7;max-width:30em}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.btn{border:0;border-radius:18px;padding:16px 24px;font:700 18px var(--round);text-decoration:none;cursor:pointer;background:var(--rise);color:var(--text);box-shadow:inset 0 -4px 0 #0003;transition:transform .12s}.btn:active{transform:translateY(3px)}.btn.main{background:var(--moon);color:var(--ink)}
+.small{font-size:15.5px;color:var(--soft);margin-top:16px}
+.hill{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:130px;display:block}
+section{padding-block:76px}h2{font-size:clamp(30px,4.4vw,46px);line-height:1.1;letter-spacing:-.015em;font-weight:800}h2+p{margin-top:14px;color:var(--soft);max-width:36em}
+.say{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 44px;margin:34px 0 0;padding:0;list-style:none}.say li{padding:17px 0;border-bottom:1.5px solid #ffffff17}.say b{display:block;font-size:20px;color:var(--moon);line-height:1.3}.say span{color:var(--soft)}
+.shot{width:100%;height:auto;display:block;border-radius:22px;margin-top:34px;background:var(--deep)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:44px;align-items:center}.two .shot{margin:0}
+.try{max-width:none;background:var(--deep)}.try>div{max-width:1080px;margin:auto;padding:0 24px}.frame{margin-top:32px;border-radius:22px;overflow:hidden;background:var(--night);aspect-ratio:16/10.4;display:grid;place-items:center;position:relative}.frame iframe{border:0;width:100%;height:100%;position:absolute;inset:0}.frame img{width:100%;height:100%;object-fit:cover;object-position:top;opacity:.35;position:absolute;inset:0}.frame .btn{position:relative}
+.get{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:34px}.mac,.win{border-radius:26px;padding:28px}.mac{background:var(--moon);color:var(--ink)}.mac p{color:#5b4f28;margin-top:8px}.win{border:2.5px dashed #6d76b8;color:var(--soft);display:flex;flex-direction:column;justify-content:center}.win h3{color:var(--text)}.win p{margin-top:8px}h3{font-size:25px;font-weight:800;line-height:1.2}
+pre{margin:18px 0 0;background:#1c2045;color:var(--text);border-radius:16px;padding:16px 18px;font:500 13px/1.7 ui-monospace,Menlo,monospace;overflow-x:auto}.mac .btn{margin-top:14px;background:var(--ink);color:var(--moon);padding:12px 18px;font-size:16px}
+footer{max-width:1080px;margin:auto;padding:10px 24px 60px;color:var(--soft);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 26px}
+#rain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9;display:none}
+@media(max-width:760px){.try>div{padding:0}pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}body{font-size:17px}.in{grid-template-columns:1fr;padding:18px 20px 128px}.in>div{order:2}.moon{height:270px}.moon+p{position:static;width:auto;order:1;margin-top:-22px}main>*{padding-inline:20px}.lead{font-size:18.5px;margin-top:16px}.btn{padding:14px 20px;font-size:17px}section{padding-block:56px}.say,.two,.get{grid-template-columns:minmax(0,1fr)}.two{gap:26px}.hill{height:90px}.frame{aspect-ratio:auto;height:560px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+</style></head><body>
+<canvas id="rain" aria-hidden="true"></canvas>
+<main>
+<div class="sky"><canvas class="stars" aria-hidden="true"></canvas>
+ <div class="in"><div><h1>The little moon that does it all.</h1>
+  <p class="lead">Say “hey Nox” and your Mac just does it. He lives on your computer, so there's no account, no subscription, and your voice never leaves home.</p>
+  <div class="go"><a class="btn main" href="#try">Try the demo</a><a class="btn" href="#get">Get Nox</a><button class="btn" id="pour" type="button">Say “rainfall”</button></div>
+  <p class="small">Made with the Mac mini M6 in mind. Runs on any Mac with an Apple chip.</p></div>
+  <canvas class="moon" role="img" aria-label="Nox, a little moon with arms and feet. You can poke him"></canvas><p role="status"></p></div>
+ <svg class="hill" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true"><path d="M0 74C180 14 330 18 520 62s360 58 560 10 260-46 360-20v78H0z" fill="#1c2453"/><path d="M0 104c220-44 420-30 640-4s520 28 800-22v52H0z" fill="#141938"/></svg></div>
+
+<section><h2>Talk like you talk</h2><p>Stutter, start over, change your mind. He does what you meant.</p>
+ <ul class="say"><li><b>“Open, close, no, sorry, open Spotify”</b><span>Just opens Spotify</span></li><li><b>“Read this to me”</b><span>Reads your screen out loud, or explains it simply</span></li><li><b>“Show numbers”</b><span>Click anything by saying its number, no hands needed</span></li><li><b>“Put Spotify and Notes side by side”</b><span>Moves the windows for you</span></li><li><b>“Who invented the telephone?”</b><span>Looks it up and gives you the short answer</span></li><li><b>“Whisper mode”</b><span>You talk, he types, in any app</span></li></ul></section>
+
+<section class="two"><div><h2>Make a widget by asking for it</h2><p>“Counts how many tacos I eat every day.” It's on your home screen. There are 146 more, with your city's news, timers, games and a very good fireplace.</p></div><img class="shot" src="docs/maker.webp" width="900" height="736" loading="lazy" alt="Making a widget: a taco counter with 4 of 6"></section>
+
+<section class="try" id="try"><div><h2>Try him right here</h2><p>This is a pretend Mac, so nothing on your computer changes. Type “be cool” or “tell me a meme”.</p>
+ <div class="frame"><img src="docs/home.webp" alt=""><button class="btn main" id="wake" type="button">Wake him up</button></div><p class="small"><a href="demo/">Open the demo on its own page</a></p></div></section>
+
+<section id="get"><h2>Get Nox</h2><p>He's new, so some parts haven't been tried on many Macs yet. If something breaks, <a href="https://github.com/Chimera-Dev11/nox-assistant/issues">tell me</a>.</p>
+ <div class="get"><div class="mac"><h3>Mac</h3><p>Apple chip, <a href="https://brew.sh">Homebrew</a>, a microphone and about 5 GB of space. Paste this in Terminal:</p>
+<pre id="lines">git clone https://github.com/Chimera-Dev11/nox-assistant.git
+cd nox-assistant
+./install.sh</pre><button class="btn" id="copy" type="button">Copy</button></div>
+ <div class="win"><h3>Windows is coming</h3><p>Not ready yet. The Mac version comes first, then he's moving in with you too.</p></div></div></section>
+</main>
+<footer><span>© 2026 Chimera-Dev11</span><a href="https://github.com/Chimera-Dev11/nox-assistant">See the code</a><a href="https://github.com/Chimera-Dev11/nox-assistant/blob/main/CHANGELOG.md">What's new</a><a href="https://github.com/Chimera-Dev11/nox-assistant#safe-and-private">Privacy</a><span>Not made by or connected with Apple.</span></footer>
+<script src="moon3d.js"></script><script src="moon.js"></script>
+<script>
+const $=q=>document.querySelector(q),calm=matchMedia("(prefers-reduced-motion:reduce)");
+const say=$(".moon+p");let hush;const nox=makeMoon($(".moon"),{wide:340,say:t=>{say.textContent=t;clearTimeout(hush);hush=setTimeout(()=>say.textContent="",2600)}});setTimeout(()=>nox.mood("hi",3.5),600);
+const paint=()=>{const c=$(".stars"),w=c.width=c.clientWidth,h=c.height=c.clientHeight,g=c.getContext("2d");let s=9;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<w*h/6200;i++){g.fillStyle=`rgba(255,246,214,${.2+r()*.65})`;g.beginPath();g.arc(r()*w,r()*h*.8,.5+r()*1.2,0,7);g.fill()}};paint();addEventListener("resize",paint);
+let run=0;$("#pour").onclick=()=>{nox.mood(calm.matches?"happy":"amazed",4);if(calm.matches)return;const mine=++run,c=$("#rain"),g=c.getContext("2d"),w=c.width=innerWidth,h=c.height=innerHeight,t0=performance.now(),drops=Array.from({length:Math.min(260,w/5)},()=>{const n=Math.random();return{x:Math.random()*w,y:-Math.random()*h,v:800+900*n,l:14+26*n,a:.25+.5*n}});let last=t0;c.style.display="block";
+ requestAnimationFrame(function f(t){const q=(t-t0)/14000,d=Math.min(.05,Math.max(0,t-last)/1000);last=t;if(mine!==run)return;if(q>=1){c.style.display="none";return}g.clearRect(0,0,w,h);const k=Math.min(1,Math.max(0,q)*14,(1-q)*7);g.lineWidth=2;g.lineCap="round";for(const p of drops){p.y+=p.v*d;if(p.y>h){p.y=-40;p.x=Math.random()*w}g.strokeStyle=`rgba(184,219,255,${p.a*k})`;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x,p.y+p.l);g.stroke()}requestAnimationFrame(f)})};
+$("#wake").onclick=()=>{const i=document.createElement("iframe");i.src="demo/";i.title="The Nox demo";i.allow="autoplay";$(".frame").replaceChildren(i)};
+$("#copy").onclick=async e=>{try{await navigator.clipboard.writeText($("#lines").textContent);e.target.textContent="Copied"}catch(_){getSelection().selectAllChildren($("#lines"));e.target.textContent="Press Command C"}setTimeout(()=>e.target.textContent="Copy",2200)};
+</script></body></html>

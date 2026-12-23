@@ -4,10 +4,10 @@
 
 <br>
 
-**A voice assistant that lives on your own Mac.**<br>
-No account. No subscription. Your voice stays on your computer.
+**The little moon that does it all.**<br>
+A voice assistant that lives on your own Mac. No account, no subscription, and your voice stays on your computer.
 
-[Install](#install) &nbsp;&nbsp; [Widgets](#145-widgets-and-he-makes-more) &nbsp;&nbsp; [Everything you can say](#everything-you-can-say) &nbsp;&nbsp; [Privacy](#safe-and-private) &nbsp;&nbsp; [What's new](CHANGELOG.md)
+[**Try the demo**](https://chimera-dev11.github.io/nox-assistant/demo/) &nbsp;&nbsp; [Install](#install) &nbsp;&nbsp; [Widgets](#146-widgets-and-he-makes-more) &nbsp;&nbsp; [Everything you can say](#everything-you-can-say) &nbsp;&nbsp; [Privacy](#safe-and-private) &nbsp;&nbsp; [What's new](CHANGELOG.md)
 
 </div>
 
@@ -27,6 +27,7 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Read this to me", "explain this simply" | Reads your screen out loud, and nothing leaves your Mac |
 | "Mine 20 iron" | Plays Minecraft for you |
 | "Who invented the telephone?" | Looks it up and tells you the short answer |
+| "Rainfall" | Rains over your whole screen, just because it's nice |
 | "Be cool" | Puts on his sunglasses |
 
 Over 1,000 commands work without the AI, so they're instant. For the hard ones, he thinks, and he can do 20 steps from one sentence.
@@ -57,7 +58,7 @@ Widgets, 11 wallpapers, a fireplace, and buttons for what you use the most. Hold
 
 <img src="docs/home.webp" alt="The Nox home screen at 4:24 PM: the moon, a Bible verse, two timers running, a converter and a chess.com button on a sunset">
 
-## 145 widgets, and he makes more
+## 146 widgets, and he makes more
 
 **Say what you want. See it. Add it.** Try "counts how many tacos I eat every day" or "days until my birthday on March 9". Then change it: "make the goal 10", "make it blue".
 
@@ -98,7 +99,7 @@ He asks before he sends anything.
 - To download his speech model, voice and AI the first time you install him.
 - For websites, searches and downloads you ask for.
 - To look up what he doesn't know. What you ask about goes to Wikipedia. He asks you before the first time, and you can turn it off.
-- For a few widgets: weather sends your city to Open-Meteo, Chess.com sends your username if you add one, and Minecraft server checks the server you type.
+- For a few widgets: City news sends your city to Google News, Open-Meteo, the National Weather Service and USGS, and asks geojs.io which city you're in only if you tap "Find it for me". Weather sends your city to Open-Meteo, Chess.com sends your username if you add one, and Minecraft server checks the server you type.
 - For big writing jobs, he can ask your Claude app. He asks you first, because what you said leaves the Mac then.
 
 </details>
@@ -117,7 +118,7 @@ He asks before he sends anything.
 
 ## Install
 
-You need a Mac with an Apple chip (M1 or newer), [Homebrew](https://brew.sh), a microphone and about 5 GB of space. Nox uses about 4 GB of RAM while he's on.
+Nox is made with the Mac mini M6 in mind, and it's for any Mac with an Apple chip (M1 or newer). **A Windows version is coming later.** You also need [Homebrew](https://brew.sh), a microphone and about 5 GB of space. Nox uses about 4 GB of RAM while he's on.
 
 ```sh
 git clone https://github.com/Chimera-Dev11/nox-assistant.git
@@ -212,6 +213,7 @@ He uses a small AI, so for doctor, money or legal papers, check with a person to
 | "Why is the sky blue?", then "where did you get that?" | Looks it up on Wikipedia, and tells you the page |
 | "What does 67 mean?", "tell me a meme" | Explains memes and slang, old and new |
 | "There's a new meme called..." | Learns it from you |
+| "What's happening in my city?" | Tells you the three newest things from the City news widget |
 | "Google it" | Opens Google when he couldn't find it |
 | "Convert 5 feet to centimeters" | 16 kinds of things, even Minecraft stacks |
 | "Remember that my locker number is 214" | Ask "what's my locker number?" any time |

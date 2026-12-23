@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.29.0"
+VERSION = "0.30.0"
 
 
 class NoxError(Exception):
@@ -116,7 +116,7 @@ def save_settings(changes):
 # ================================================================ jobs
 JOB = threading.local()          # .cancel: an Event that Stop sets; .depth: sequences in sequences
 HOOKS = {"stop": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
-         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "language": lambda pick: None, "trick": lambda name: None, "later": lambda words: None, "say": lambda text: None, "slide": lambda kind, value: None,
+         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "language": lambda pick: None, "trick": lambda name: None, "later": lambda words: None, "rain": lambda how: None, "say": lambda text: None, "slide": lambda kind, value: None,
          "step": lambda text: None, "speak": lambda text: None}
 
 
@@ -2334,6 +2334,24 @@ POSES = {k: (re.compile(rf"(?:(?:get|be|look|act|feel|become|go|do|make|show(?: 
          for k, (v, say) in POSES.items()}
 
 
+RAINFALL = re.compile(r"(?:(?:start|do|show|give me|turn on|i want) )?(?:the |a |some )?(?:little )?(?:rainfall|rain(?: ?storm)?(?: mode)?)(?: please| on)?|(?:make|let) it rain|rain on (?:my|the) screen|(?:que |haz que )?llueva", re.I)
+DRY = re.compile(r"(?:stop|turn off|end|no more|cancel) (?:the )?(?:rainfall|rain(?:ing)?(?: mode)?)|rain(?:fall)? off|make it stop raining", re.I)
+
+
+def rain_talk(text):
+    """Rain on the whole screen for a minute, just because it's nice."""
+    t = clean(text)
+    if match_sequence(t):
+        return None
+    if DRY.fullmatch(t):
+        HOOKS["rain"]("stop")
+        return "The sun's back"
+    if RAINFALL.fullmatch(t):
+        HOOKS["rain"](60)
+        return "Here comes the rain. Say “stop the rain” when you've had enough"
+    return None
+
+
 def pose_talk(text):
     """"Get surprised" -> the whole little moon does it."""
     t = clean(text)
@@ -3050,7 +3068,7 @@ def every_command():
             "Timers": ["set a pizza timer for 10 minutes", "how much time is left"],
             "Save a video": ["save this video to my usb", "save this video to my mac"],
             "About you": ["what do you know about me", "my hobbies are chess and music"],
-            "Your screen": ["read this to me", "read my screen", "read it out loud", "show numbers", "hands free mode", "hands free off"],
+            "Your screen": ["read this to me", "read my screen", "read it out loud", "rainfall", "stop the rain", "show numbers", "hands free mode", "hands free off"],
             "Windows and later": ["put spotify and notes side by side", "put them all on one screen", "hide it on the dock", "minimize spotify",
                                   "in 2 minutes open spotify", "at 5 pm turn on dark mode", "cancel my plans"],
             "Bible": ["read me the verse", "give me another verse", "add the bible verse widget"],
@@ -5103,6 +5121,12 @@ def get_json(url, seconds=6):
         return json.load(r)
 
 
+def get_bytes(url, seconds=6, most=3_000_000):
+    name = f"Nox/{VERSION} (https://github.com/Chimera-Dev11/nox-assistant)"
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": name}), timeout=seconds) as r:
+        return r.read(most)
+
+
 def weather(city):
     """From Open-Meteo, which only gets the city name. Its free service is for non-commercial use."""
     def work():
@@ -5120,6 +5144,171 @@ def weather(city):
                 "high": round(d["daily"]["temperature_2m_max"][0]),
                 "low": round(d["daily"]["temperature_2m_min"][0])}
     return cached(("weather", city.lower()), 900, work)
+
+
+# ================================================================ what's happening in your city
+class CityNews:
+    """Headlines from Google News, official weather warnings and earthquakes, for one city. Only the city's name (and its place on the map) is sent.
+    Finding the city by internet address asks geojs.io, and only after somebody taps "Find my city"."""
+    SPAN = {"hour": ("1h", 3600), "day": ("1d", 86400), "month": ("30d", 30 * 86400)}
+    SPANISH = {"MX", "ES", "AR", "CO", "CL", "PE", "VE", "EC", "GT", "CU", "BO", "DO", "HN", "PY", "SV", "NI", "CR", "PA", "UY", "PR"}
+    KINDS = [(k, re.compile(p, re.I)) for k, p in (
+        ("fire", r"\b(?:brush ?fire|wildfire|house fire|firefighters?|blaze|fire (?:crews|breaks|burns|destroys|damages)|incendios?|bomberos)\b"),
+        ("police", r"\b(?:police|sheriff|deputies|officers?|arrest(?:ed|s)?|suspects?|shooting|shot|stabb\w+|assault\w*|robb\w+|burglar\w*|murder\w*|homicide|killed|kidnap\w*|pursuit|high[- ]speed|chase|stolen|gunman|human remains|"
+                   r"polic[ií]as?|detenid[oa]s?|balacera|homicidio|asalt\w+|robo|muert[oe]s?|asesin\w+)\b"),
+        ("road", r"\b(?:crash(?:es)?|collision|freeway|highway|traffic|lanes?|road closed|rollover|hit-and-run|accidente|choque|carretera|autopista)\b"),
+        ("weather", r"\b(?:storm|rain|flood\w*|king tides?|high tides?|heat ?wave|snow|winds?|forecast|earthquake|tormenta|lluvias?|inundaci\w+|sismo|temblor)\b"),
+        ("sports", r"\b(?:beat|vs\.?|wins?|finals?|champions?|tournament|game|coach|midfielder|playoffs?|season|touchdown|bowl|league|score[sd]?|F\.?C\.?|partido|liga|gol(?:es)?)\b"))]
+    ROUGH = re.compile(r"\b(?:shooting|shot|stabb\w+|murder\w*|homicide|killed|kill(?:s|ing)|dead(?:ly)?|death|dies|died|body|remains|rape\w*|sex\w*|abuse\w*|assault\w*|molest\w*|suicide|overdose|gunman|kidnap\w*|"
+                       r"balacera|homicidio|muert[oe]s?|asesin\w+|violaci\w+|cad[aá]ver)\b", re.I)
+
+    def __init__(self):
+        self.last = {}                                            # what it showed before the internet went away
+
+    def by_address(self):
+        """The city this Mac's internet address belongs to. It can be a city or two off."""
+        def work():
+            d = get_json("https://get.geojs.io/v1/ip/geo.json", 5)
+            if not d.get("city"):
+                raise NoxError("Can't tell your city. Type it instead")
+            return {"city": str(d["city"])[:60]}
+        found = cached("my city", 6 * 3600, work)
+        if "error" in found:
+            raise NoxError(found["error"])
+        return found["city"]
+
+    @staticmethod
+    def place(city):
+        def work():
+            name, _, area = (x.strip() for x in city.partition(","))
+            found = get_json("https://geocoding-api.open-meteo.com/v1/search?count=10&name=" + urllib.parse.quote(name)).get("results") or []
+            if area:                                              # "Springfield, Illinois"
+                found = [p for p in found if plain(area) in (plain(p.get("admin1", "")), plain(p.get("country", "")), plain(p.get("country_code", "")))] or found
+            if not found:
+                raise NoxError(f"No city called {city[:30]}")
+            return {k: found[0].get(k, "") for k in ("name", "admin1", "country_code", "latitude", "longitude", "population")}
+        return cached(("place", city.lower()), 86400, work)
+
+    def headlines(self, place, when):
+        import xml.etree.ElementTree as ET
+        from email.utils import parsedate_to_datetime
+        country = place["country_code"] or "US"
+        lang = "es-419" if country in self.SPANISH else "en-US"
+        words = f'"{place["name"]}"' + (f' {place["admin1"]}' if (place["population"] or 0) < 200_000 and place["admin1"] else "")
+        url = "https://news.google.com/rss/search?" + urllib.parse.urlencode(
+            {"q": f"{words} when:{when}", "hl": lang, "gl": country, "ceid": f"{country}:{lang}"})
+        raw = get_bytes(url)
+        if b"<!DOCTYPE" in raw[:2000] or b"<!ENTITY" in raw:
+            raise ValueError("not a news feed")
+        out = []
+        for item in ET.fromstring(raw).iter("item"):
+            title, link, source = ((item.findtext(k) or "").strip() for k in ("title", "link", "source"))
+            title = re.sub(r"\s+", " ", title.removesuffix(f" - {source}")).strip()
+            if not title or not link.startswith("https://news.google.com/"):
+                continue
+            try:
+                at = parsedate_to_datetime(item.findtext("pubDate") or "").timestamp()
+            except (TypeError, ValueError):
+                continue
+            out.append({"title": title[:200], "source": source[:60], "url": link, "at": at, "kind": self.kind(title)})
+        return out
+
+    def warnings(self, place):
+        """From the US National Weather Service. Only the ones still going."""
+        if place["country_code"] != "US":
+            return []
+        out = {}
+        for f in get_json(f"https://api.weather.gov/alerts/active?point={place['latitude']:.3f},{place['longitude']:.3f}", 5).get("features", []):
+            p = f["properties"]
+            ends = p.get("ends") or p.get("expires")
+            if p.get("urgency") == "Past" or p.get("status") != "Actual" or not ends or datetime.datetime.fromisoformat(ends).timestamp() < time.time():
+                continue
+            until = datetime.datetime.fromisoformat(ends)
+            out[p["event"]] = {"title": f"{p['event']} until {until:%A} at {until:%I:%M %p}".replace(" at 0", " at "), "source": "National Weather Service", "kind": "weather",
+                               "url": f"https://forecast.weather.gov/MapClick.php?lat={place['latitude']:.3f}&lon={place['longitude']:.3f}",
+                               "at": datetime.datetime.fromisoformat(p["sent"]).timestamp(), "now": True}
+        return list(out.values())
+
+    def quakes(self, place, seconds):
+        since = datetime.datetime.fromtimestamp(time.time() - seconds, datetime.timezone.utc)
+        d = get_json("https://earthquake.usgs.gov/fdsnws/event/1/query?" + urllib.parse.urlencode(
+            {"format": "geojson", "latitude": place["latitude"], "longitude": place["longitude"], "maxradiuskm": 120, "minmagnitude": 2.5, "limit": 5,
+             "orderby": "time", "starttime": f"{since:%Y-%m-%dT%H:%M:%S}"}), 5)
+        return [{"title": f"Earthquake, {f['properties']['mag']:.1f}, {f['properties']['place']}", "source": "USGS", "kind": "quake", "url": f["properties"]["url"],
+                 "at": f["properties"]["time"] / 1000} for f in d.get("features", [])]
+
+    @classmethod
+    def kind(cls, title):
+        return next((k for k, words in cls.KINDS if words.search(title)), "news")
+
+    @staticmethod
+    def once(items):
+        """Ten papers write about the same thing. The first one is enough."""
+        out, seen = [], []
+        for x in items:
+            words = {w for w in plain(x["title"]).split() if len(w) > 3}
+            if any(words and len(words & s) / min(len(words), len(s)) >= 0.6 for s in seen if s):
+                continue
+            seen.append(words)
+            out.append(x)
+        return out
+
+    def get(self, config):
+        """{"city", "items", "at", "offline"} for the widget, or {"error"} or {} when there's no city yet."""
+        city = config.get("city", "")
+        if not city:
+            return {}
+        span = config.get("span") if config.get("span") in self.SPAN else "day"
+        show = config.get("show") or ("calm" if load_settings()["age"] == "under 13" else "all")
+        key = (city.lower(), span)
+
+        def work():
+            place = self.place(city)
+            if "error" in place:
+                raise NoxError(place["error"])
+            when, seconds = self.SPAN[span]
+            items = self.headlines(place, when)
+            for extra in (lambda: self.warnings(place), lambda: self.quakes(place, max(seconds, 86400))):
+                try:
+                    items += extra()
+                except (OSError, ValueError, KeyError, TypeError):
+                    pass                                          # the news is still good without them
+            items.sort(key=lambda x: (not x.get("now"), -x["at"]))
+            return {"city": place["name"], "items": self.once(items)[:60], "at": time.time()}
+        fresh = cached(("news", *key), 120, work)
+        if "error" in fresh and key not in self.last:
+            return {"error": fresh["error"], "offline": not online()}
+        if "error" not in fresh:
+            self.last[key] = fresh
+        d = self.last[key]
+        items = d["items"]
+        if show == "calm":
+            items = [x for x in items if not self.ROUGH.search(x["title"])]
+        elif show == "urgent":
+            items = [x for x in items if x.get("now") or x["kind"] in ("police", "fire", "road", "weather", "quake")]
+        return {**d, "items": items[:30], "offline": "error" in fresh}
+
+
+CITY_NEWS = CityNews()
+NEWS_ASK = re.compile(r"(?:what(?:'s| is| has)? ?(?:happened|happening|going on|new)|any(?:thing)? (?:new|news|happening)|(?:tell|give|read) me (?:the|my)?(?: local| city)? ?news|what(?:'s| is) the (?:local |city )?news)"
+                      r"(?: (?:in|around|near) (?:my|the) (?:city|town|area)| near me| around here| here| today| right now| lately)*", re.I)
+
+
+def news_talk(text):
+    """"What's happening in my city?" -> the three newest things."""
+    if not NEWS_ASK.fullmatch(clean(text).replace("\u2019", "'")) or re.fullmatch(r"what(?:'s| is) (?:new|going on|happening)", clean(text), re.I):
+        return None
+    mine = next((w["config"] for w in load_dashboard() if w["type"] == "news" and w["config"].get("city")), None)
+    if not mine:
+        return "Add the City news widget first, and tell it your city"
+    HOOKS["step"]("Checking the news")
+    d = CITY_NEWS.get(mine)
+    if d.get("error"):
+        raise NoxError(d["error"])
+    if not d["items"]:
+        return f"Nothing new in {d['city']}"
+    old = "No internet, so this is from before. " if d["offline"] else ""
+    return old + f"In {d['city']}: " + ". ".join(x["title"].rstrip(".") for x in d["items"][:3])
 
 
 def varint(n):
@@ -5827,7 +6016,7 @@ DASHBOARD = BASE / "dashboard.json"
 IMAGES = BASE / "images"
 # type: (size when added, what people might call it)
 WIDGETS = {
-    "clock": ("s", "clock"), "calendar": ("l", "calendar"), "weather": ("s", "weather"), "timer": ("m", "timer"),
+    "clock": ("s", "clock"), "calendar": ("l", "calendar"), "weather": ("s", "weather"), "news": ("l", "city news"), "timer": ("m", "timer"),
     "reminders": ("m", "reminders"), "button": ("s", "sequence button"), "modes": ("m", "modes"),
     "mac": ("m", "mac stats"), "minecraft": ("m", "autopilot"), "server": ("s", "minecraft server"),
     "music": ("m", "music"), "note": ("s", "note"), "history": ("s", "hey nox count"), "homework": ("m", "homework"), "convert": ("m", "unit converter"),
@@ -5885,7 +6074,7 @@ def put_widget(kind, size, config):
 def known_widget(name):
     """'chess', 'to do list' or 'tip calculator' -> ("chess", None) or ("custom", its recipe). None if there isn't one."""
     names = {n: (t, None) for t, (_, n) in WIDGETS.items() if t != "custom"} | {t: (t, None) for t in WIDGETS if t != "custom"}
-    names |= {k: (v, None) for k, v in {"chess.com": "chess", "todo list": "todo", "tasks": "todo", "pomodoro": "focus", "pet": "buddy", "moon": "buddy", "verse": "verse",
+    names |= {k: (v, None) for k, v in {"chess.com": "chess", "news": "news", "local news": "news", "my city": "news", "whats happening": "news", "todo list": "todo", "tasks": "todo", "pomodoro": "focus", "pet": "buddy", "moon": "buddy", "verse": "verse",
                                         "bible verses": "verse", "bible": "verse", "timers": "timer", "converter": "convert", "connect four": "four", "minesweeper": "mines"}.items()}
     for p in premade():
         for said in (p["name"].lower(), *p["words"]):
@@ -6249,6 +6438,8 @@ def widget_data(w):
     kind, config = w["type"], w["config"]
     if kind == "weather" and config.get("city"):
         return weather(config["city"])
+    if kind == "news":
+        return CITY_NEWS.get(config)
     if kind == "server" and config.get("address"):
         return minecraft_server(config["address"])
     if kind == "chess" and config.get("user"):
@@ -6867,9 +7058,9 @@ def try_twice(action, apps):
 
 def talk(text):
     """Everything Nox can answer without opening or running anything through the parser. None if it isn't one of those."""
-    return (secret_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
+    return (secret_talk(text) or rain_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
             or see_talk(text) or HANDS.talk(text) or video_talk(text) or about_talk(text) or verse_talk(text) or widget_talk(text) or school_talk(text, installed_apps()) or quick_tool(text)
-            or just_knows(text) or password_talk(text) or knowledge_talk(text) or meme_talk(text) or quick_answer(text)
+            or just_knows(text) or password_talk(text) or knowledge_talk(text) or meme_talk(text) or news_talk(text) or quick_answer(text)
             or (KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None))
 
 
@@ -7446,6 +7637,7 @@ class Nox:
         self.glow = ("", 0)                          # the last thing done and when, for the glow
         HOOKS["step"] = self.set_step
         HOOKS["speak"], HOOKS["say"] = self.voice.speak_and_wait, self.voice.speak
+        HOOKS["rain"] = lambda how: setattr(self, "rain", how)
         HOOKS["later"] = lambda words: self.start(lambda: handle(words), "typed", words)
         HOOKS["privacy"] = self.privacy
         HOOKS["stop"] = lambda: self.stop(True)
@@ -8179,6 +8371,10 @@ class Nox:
             items.append({"due": time.time() + seconds, "label": name, "timer": seconds})
             self.waiting = sorted(items, key=lambda i: i["due"])
 
+    def ui_my_city(self):
+        """Only after they tap "Find it for me"."""
+        return CITY_NEWS.by_address()
+
     def ui_verse(self, aloud=False):
         """Another one, or this hour's read out loud."""
         if not aloud:
@@ -8287,16 +8483,17 @@ class Nox:
 
 
 class Rain:
-    """The emergency stop: a dark sky and rain over every screen for two seconds. Clicks go through it."""
+    """Rain over every screen. Two dark seconds for the emergency stop, or a long soft one when you say "rainfall". Clicks go through it."""
     SECONDS = 2.2
 
     def __init__(self):
         import AppKit as A, Quartz
         self.A, self.Q, self.panels, self.until = A, Quartz, [], 0
 
-    def start(self):
+    def start(self, seconds=None):
         A, Q = self.A, self.Q
         self.clear()
+        soft, seconds = bool(seconds), seconds or self.SECONDS
         calm = A.NSWorkspace.sharedWorkspace().accessibilityDisplayShouldReduceMotion()
         now = Q.CACurrentMediaTime()
         for screen in A.NSScreen.screens():
@@ -8313,7 +8510,7 @@ class Rain:
             view = p.contentView()
             view.setWantsLayer_(True)
             sky = view.layer()
-            sky.setBackgroundColor_(A.NSColor.colorWithRed_green_blue_alpha_(0.06, 0.09, 0.24, 0.45).CGColor())
+            sky.setBackgroundColor_(A.NSColor.colorWithRed_green_blue_alpha_(0.06, 0.09, 0.24, 0.16 if soft else 0.45).CGColor())
             blue = A.NSColor.colorWithRed_green_blue_alpha_(0.72, 0.86, 1, 0.75).CGColor()
             for _ in range(0 if calm else int(wide / 11)):
                 near = random.random()                    # near drops are longer and faster
@@ -8328,18 +8525,18 @@ class Rain:
                 fall.setToValue_(-50)
                 fall.setDuration_(0.95 - 0.45 * near)
                 fall.setBeginTime_(now + random.uniform(0, 0.8))
-                fall.setRepeatCount_(20)
+                fall.setRepeatCount_(1e6 if soft else 20)
                 drop.addAnimation_forKey_(fall, "fall")
                 sky.addSublayer_(drop)
             fade = Q.CAKeyframeAnimation.animationWithKeyPath_("opacity")
             fade.setValues_([0, 1, 1, 0])
-            fade.setKeyTimes_([0, 0.1, 0.7, 1])
-            fade.setDuration_(self.SECONDS)
+            fade.setKeyTimes_([0, 0.05, 0.92, 1] if soft else [0, 0.1, 0.7, 1])
+            fade.setDuration_(seconds)
             sky.setOpacity_(0)
             sky.addAnimation_forKey_(fade, "fade")
             p.orderFrontRegardless()
             self.panels.append(p)
-        self.until = time.time() + self.SECONDS
+        self.until = time.time() + seconds
 
     def clear(self):
         for p in self.panels:
@@ -8742,7 +8939,7 @@ class Remote:
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
-               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "make_widget", "check_widget", "deck"}
+               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()
@@ -9029,9 +9226,11 @@ def main():
             if not locked and not tab.say(*words):
                 bubble.show(*words)
         if nox.rain:
-            nox.rain = False
-            if not locked and load_settings()["glow"]:
-                rain.start()
+            how, nox.rain = nox.rain, False
+            if how == "stop":
+                rain.clear()
+            elif not locked and (how is not True or load_settings()["glow"]):
+                rain.start(None if how is True else how)
         rain.tick()
         VAULT.tick()
         drop.tick()

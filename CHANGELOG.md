@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.30.0
+
+**New**
+- The City news widget: what just happened near you, in the last hour, day or month. Tap one to read it on the real site
+- Official weather warnings go on top, and earthquakes show up too
+- It finds your city if you tap "Find it for me", or you type it. You can hide crime and violence, or show only police, fire, crashes and weather
+- A little internet sign: green when it's connected, crossed out when it's not. With no internet you still see the last news it got
+- Ask "what's happening in my city?" and he tells you the three newest things
+- "Rainfall" makes it rain over your whole screen for a minute. You can still click everything. "Stop the rain" ends it
+- A website, with the demo on it
+
 ## 0.29.0
 
 **New**

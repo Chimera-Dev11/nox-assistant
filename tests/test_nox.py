@@ -2789,3 +2789,97 @@ def test_it_waits_when_they_are_fixing_it():
 def test_ten_messy_rounds_in_a_row(number):
     import messy
     assert messy.one_round(number * 7919, 300) == []
+
+
+# ---------------------------------------------------------------- city news (every headline here is made up)
+def feed(*items):
+    from email.utils import format_datetime
+    from xml.sax.saxutils import escape
+    at = lambda m: format_datetime(datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=m))
+    return ("<rss><channel>" + "".join(f"<item><title>{escape(t)} - {escape(s)}</title><link>{escape(u)}</link><pubDate>{at(m)}</pubDate><source url='x'>{escape(s)}</source></item>"
+                                       for t, s, u, m in items) + "</channel></rss>").encode()
+
+
+GOOGLE_NEWS = "https://news.google.com/rss/articles/"
+
+
+@pytest.fixture
+def city(monkeypatch):
+    asked, down = [], []
+    soon = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=5)).isoformat()
+    past = "2020-01-01T00:00:00+00:00"
+
+    def get(url, seconds=6):
+        asked.append(url)
+        if down:
+            raise OSError
+        if "geojs.io" in url:
+            return {"city": "Pretendville"}
+        if "geocoding" in url:
+            return {"results": [{"name": "Springfield", "admin1": a, "country_code": c, "latitude": 40, "longitude": -90, "population": 9000} for a, c in (("Ohio", "US"), ("Illinois", "US"), ("Sonora", "MX"))]}
+        if "weather.gov" in url:
+            return {"features": [{"properties": {"event": e, "urgency": u, "status": "Actual", "ends": t, "sent": past}} for e, u, t in (("Flood Warning", "Expected", soon), ("Old Watch", "Past", soon), ("Done Warning", "Expected", past))]}
+        return {"features": [{"properties": {"mag": 2.61, "place": "3 km from here", "url": "https://earthquake.usgs.gov/x", "time": (time.time() - 7200) * 1000}}]}
+
+    def raw(url, seconds=6, most=0):
+        asked.append(url)
+        if down:
+            raise OSError
+        return feed(("Man killed in shooting downtown", "Paper A", GOOGLE_NEWS + "1", 5), ("Robot club wins the state final game", "Paper B", GOOGLE_NEWS + "2", 9),
+                    ("Robot club wins big state final", "Paper C", GOOGLE_NEWS + "3", 8), ("Library & park open late", "Paper D - East", GOOGLE_NEWS + "4", 30), ("Bad link", "Paper E", "javascript:alert(1)", 1))
+    monkeypatch.setattr(nox, "get_json", get)
+    monkeypatch.setattr(nox, "get_bytes", raw)
+    monkeypatch.setattr(nox, "online", lambda: not down)
+    monkeypatch.setattr(nox, "CITY_NEWS", nox.CityNews())
+    return asked, down
+
+
+def test_city_news(city):
+    asked, _ = city
+    d = nox.CITY_NEWS.get({"city": "Springfield, Illinois"})
+    titles = [x["title"] for x in d["items"]]
+    assert titles[0].startswith("Flood Warning until") and d["items"][0]["now"] and not d["offline"]
+    assert titles[1:] == ["Man killed in shooting downtown", "Robot club wins big state final", "Library & park open late", "Earthquake, 2.6, 3 km from here"]      # one robot story, no old warnings, no bad links
+    assert [x["kind"] for x in d["items"]] == ["weather", "police", "sports", "news", "quake"] and d["items"][3]["source"] == "Paper D - East"
+    assert "Illinois" in next(u for u in asked if "news.google" in u) and not any("geojs.io" in u for u in asked)       # the address is never used on its own
+    n = len(asked)
+    assert "Man killed" not in str(nox.CITY_NEWS.get({"city": "Springfield, Illinois", "show": "calm"}))
+    assert "Library" not in str(nox.CITY_NEWS.get({"city": "Springfield, Illinois", "show": "urgent"})) and len(asked) == n
+    nox.save_settings({"age": "under 13"})
+    assert "Man killed" not in str(nox.CITY_NEWS.get({"city": "Springfield, Illinois"}))
+    nox.CITY_NEWS.get({"city": "Springfield, Mexico", "span": "hour"})
+    nox.CITY_NEWS.get({"city": "Springfield, MX", "span": "hour"})
+    assert any("gl=MX" in u and "when%3A1h" in u for u in asked)
+
+
+def test_city_news_without_internet(city):
+    asked, down = city
+    down.append(1)
+    assert nox.CITY_NEWS.get({"city": "Springfield"})["offline"] and nox.CITY_NEWS.get({}) == {}
+    down.clear()
+    nox.CACHE.clear()
+    assert nox.CITY_NEWS.get({"city": "Springfield"})["items"]
+    down.append(1)
+    nox.CACHE.clear()
+    d = nox.CITY_NEWS.get({"city": "Springfield"})
+    assert d["offline"] and len(d["items"]) == 5                    # the last news it got is still there
+
+
+def test_whats_happening(city):
+    assert "widget first" in nox.handle("what's happening in my city")
+    nox.store_dashboard([{"id": "n", "type": "news", "size": "l", "config": {"city": "Springfield"}}])
+    assert nox.handle("What's happening in my city?").startswith("In Springfield: Flood Warning") and nox.Nox().ui_my_city() == "Pretendville"
+
+
+def test_a_strange_feed_is_refused(city, monkeypatch):
+    monkeypatch.setattr(nox, "get_bytes", lambda *a, **k: b'<!DOCTYPE x [<!ENTITY a "b">]><rss/>')
+    assert "error" in nox.CITY_NEWS.get({"city": "Springfield"})
+
+
+def test_rainfall():
+    app = nox.Nox()
+    for said in ("rainfall", "hey nox, rainfall", "make it rain", "start the rain"):
+        app.rain = False
+        assert "rain" in nox.handle(said) and app.rain == 60
+    assert nox.handle("stop the rain") == "The sun's back" and app.rain == "stop"
+    assert nox.rain_talk("is it going to rain") is None and nox.rain_talk("rain in Los Angeles") is None
