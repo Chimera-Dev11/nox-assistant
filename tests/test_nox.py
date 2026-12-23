@@ -2085,3 +2085,29 @@ def test_the_listener_itself(monkeypatch):
     assert [(x["wrote"], x["lang"]) for x in said if "wrote" in x] == [("quiet words", "en"), ("texto en español", "es")]
     assert heard[1][1] > 0.1 and heard[1][2] and not heard[0][2]         # a whisper gets turned up, and knows your names
     assert heard[-1][0] == "es" and any("level" in x for x in said)
+
+
+# ---------------------------------------------------------------- the moon and secret commands
+def test_secret_commands_move_the_moon(ran):
+    app = nox.Nox()
+    assert nox.handle("do a barrel roll") in ("Wheee!", "Okay, now I'm dizzy") and app.mood == "spin" and app.tab > time.time()
+    assert nox.handle("6-7") == "Not you too" and app.mood == "dance"
+    assert nox.handle("make me a sandwich").startswith("Poof")
+    page = (Path(nox.__file__).parent / "tab.html").read_text()
+    assert all(f".tab.{trick} " in page for _, trick, _ in nox.SECRETS) and ".tab.confused " in page
+    assert nox.secret_talk("jump to conclusions") is None and nox.secret_talk("hide everything") is None
+    nox.store_sequence({"name": "Bed", "phrase": "good night", "steps": [{"type": "open_app", "value": "Safari"}]})
+    assert nox.secret_talk("good night") is None
+
+
+def test_the_moon_shows_how_it_went(monkeypatch):
+    app = nox.Nox()
+    app.start(lambda: "Done", "voice", "open Discord")
+    finish(app)
+    assert app.mood == "happy"
+
+    def broken():
+        raise nox.NoxError("I can't find that")
+    app.start(broken, "voice", "open Blorp")
+    finish(app)
+    assert app.mood == "confused"

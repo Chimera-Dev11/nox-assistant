@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.18.0"
+VERSION = "0.19.0"
 
 
 class NoxError(Exception):
@@ -114,7 +114,7 @@ def save_settings(changes):
 # ================================================================ jobs
 JOB = threading.local()          # .cancel: an Event that Stop sets; .depth: sequences in sequences
 HOOKS = {"stop": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
-         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "language": lambda pick: None,
+         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "language": lambda pick: None, "trick": lambda name: None,
          "step": lambda text: None, "speak": lambda text: None}
 
 
@@ -1821,6 +1821,39 @@ def from_spanish(text):
 def settle(text):
     """What was said, without the stutters, and with Spanish commands in the words Nox works with."""
     return from_spanish(unstutter(text))
+
+
+SECRETS = [(re.compile(p, re.I), trick, answers) for p, trick, answers in (
+    (r"do a barrel roll|barrel roll|spin(?: around)?|do a flip", "spin", ["Wheee!", "Okay, now I'm dizzy"]),
+    (r"dance|do a dance|baila|dance party", "dance", ["This is my song", "I only know one move"]),
+    (r"(?:six|6)[\s,-]*(?:seven|7)", "dance", ["Not you too"]),
+    (r"up,? up,? down,? down,? left,? right,? left,? right,? b,? a", "party", ["You know the code. Respect"]),
+    (r"(?:let's )?party(?: time)?|celebrate|i did it|we did it", "party", ["Let's go!", "That deserves confetti"]),
+    (r"i love you(?: nox)?|te quiero", "love", ["Aw. You're pretty cool too"]),
+    (r"good ?night(?: nox)?|buenas noches", "sleep", ["Good night. I'll keep the fire going"]),
+    (r"boo", "scared", ["Aah! Don't do that", "Rude"]),
+    (r"(?:do an )?eclipse|hide", "eclipse", ["Now you see me"]),
+    (r"jump", "jump", ["Boing"]),
+    (r"self[- ]destruct", "scared", ["3, 2, 1. Just kidding. I like it here"]),
+    (r"(?:tell me|what is|what's) (?:a|your) secret", "eclipse", ["My dark side is just where I keep the snacks"]),
+    (r"make me a sandwich", "happy", ["Poof. You're a sandwich"]),
+    (r"sudo make me a sandwich", "happy", ["Okay"]),
+    (r"(?:what is|what's) the meaning of life", "work", ["42. Took me forever"]),
+    (r"are you (?:alive|real|a robot|human)", "happy", ["I'm a moon who lives in your Mac. It's cozy"]),
+    (r"(?:are you|you're|you are) (?:better|smarter) than siri", "happy", ["I'd never say that out loud"]),
+    (r"meow|miau", "happy", ["Meow. I think that's hello"]))]
+
+
+def secret_talk(text):
+    """Hidden commands. Half the fun is finding them, so they're not in the list."""
+    t = clean(text)
+    if match_sequence(t):                                    # your own "good night" beats mine
+        return None
+    for words, trick, answers in SECRETS:
+        if words.fullmatch(t):
+            HOOKS["trick"](trick)
+            return random.choice(answers)
+    return None
 
 
 LANGUAGE = re.compile(r"(?:(?:turn on |start |use |speak |i speak )?(?:(both)(?: languages)?|(spanish and english|english and spanish|spanglish|bilingual)|(spanish|english|espa[nñ]ol|ingl[eé]s))(?: mode| only)?"
@@ -5040,7 +5073,7 @@ def handle(text, early=()):
             raise NoxError("I don't keep card numbers or codes like that. Don't say them out loud")
         HOOKS["passwords"](do="save", name=whose_password(text))
         return "Type it up top, so it's exactly right. I didn't keep what you said"
-    if answer := language_talk(text) or whisper_talk(text) or video_talk(text) or about_talk(text) or school_talk(text, installed_apps()) or quick_tool(text) or just_knows(text):
+    if answer := secret_talk(text) or language_talk(text) or whisper_talk(text) or video_talk(text) or about_talk(text) or school_talk(text, installed_apps()) or quick_tool(text) or just_knows(text):
         return answer
     if answer := password_talk(text) or knowledge_talk(text) or quick_answer(text) or (
             KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None):
@@ -5560,6 +5593,8 @@ class Nox:
         HOOKS["remote"] = lambda: setattr(self, "remote_asked", time.time())
         self.vault_asked, self.drop, self.commands_asked = 0, None, 0
         HOOKS["dictate"] = self.dictate
+        self.mood, self.mood_until = "", 0                  # the moon's face
+        HOOKS["trick"] = lambda name: self.feel(name, 6)
         HOOKS["language"] = lambda pick: self.engine.order("language " + pick)
         self.lang = ""
         HOOKS["commands"] = lambda: setattr(self, "commands_asked", time.time())
@@ -5662,6 +5697,8 @@ class Nox:
                 ABOUT.notice(heard, result, ts)
             if how != "button" or ok:
                 MEMORY.add(heard, JOB.remember or result, ts)
+            if time.time() > self.mood_until or self.mood in ("happy", "confused", "ask"):
+                self.feel("ask" if JOB.waits else "happy" if ok else "confused")
             if not (cancel.is_set() and result == "Stopped"):
                 self.bubbles.put((result, 20 if JOB.waits else min(12, 3 + len(result) / 25)))
                 if load_settings()["heavy"] and not self.lock_screen.on \
@@ -5737,6 +5774,12 @@ class Nox:
             t = threading.Thread(target=quickly, args=(self.live, hit), daemon=True)
             self.early.append(t)
             t.start()
+
+    def feel(self, mood, seconds=4):
+        """The little moon's face. A trick also brings it down, so you see it with the window closed."""
+        self.mood, self.mood_until = mood, time.time() + seconds
+        if mood not in ("happy", "confused", "ask"):
+            self.tab = time.time() + seconds
 
     def dictate(self, kind=""):
         if self.state not in ("on", "armed"):
@@ -5817,6 +5860,8 @@ class Nox:
                 EARS.hear(e["taught"])
                 if not EARS.on:
                     self.engine.order("teach off")
+            if e.get("partial"):                           # "hey Nox, open Discord": the moon comes down right away
+                self.tab = time.time() + 12
             if "partial" in e:
                 self.hear_live(e["partial"])
             if e.get("heard"):
@@ -6601,7 +6646,8 @@ def make_tab(nox):
             if mode != "say":
                 self.until = max(self.until, now + 0.6)
             gone = now > self.until
-            what = json.dumps({"mode": "bye" if gone else mode, "text": text, "level": nox.level, "lang": nox.lang if mode != "say" else ""})
+            what = json.dumps({"mode": "bye" if gone else mode, "text": text, "level": nox.level, "lang": nox.lang if mode != "say" else "",
+                               "mood": nox.mood if now < nox.mood_until and mode != "listen" else ""})
             if what != self.sent:
                 self.sent = what
                 self.view.evaluateJavaScript_completionHandler_(f"window.tab&&tab({what})", None)

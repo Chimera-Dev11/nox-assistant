@@ -2,6 +2,12 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.19.0
+
+**New**
+- The little moon has a face. Say "hey Nox" and it slides down with the window closed, leans in while you talk, thinks, smiles when it works and looks confused when it doesn't
+- Secret commands. Try "do a barrel roll". The rest are for you to find
+
 ## 0.18.0
 
 **New**
