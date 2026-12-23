@@ -133,7 +133,7 @@ def test_sequence_cannot_loop_forever(opened):
 
 
 @pytest.mark.parametrize("bad", [
-    {"name": "x", "phrase": "ore run", "steps": [{"type": "wait", "value": "1"}]},
+    {"name": "x", "phrase": "mining trip", "steps": [{"type": "wait", "value": "1"}]},
     {"name": "x", "phrase": "{text}", "steps": [{"type": "wait", "value": "1"}]},
     {"name": "x", "phrase": "y", "steps": [{"type": "shell", "value": "rm"}]}])
 def test_bad_sequences_are_refused(bad):

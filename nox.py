@@ -287,7 +287,7 @@ def seq(name, phrase, *steps):
 
 def default_sequences():
     return [
-        seq("Ore run", "ore run", ("autopilot", "mine 16 coal"), ("autopilot", "mine 16 iron")),
+        seq("Mining trip", "mining trip", ("autopilot", "mine 16 coal"), ("autopilot", "mine 16 iron")),
         seq("Search Modrinth", "find a mod for {text}",
             ("open_site", "https://modrinth.com/mods?q={text}")),
     ]

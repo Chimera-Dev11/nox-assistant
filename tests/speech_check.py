@@ -16,7 +16,7 @@ if "--cpu" in sys.argv:
 apps = {a: a for a in ("Discord", "Spotify", "Notes", "Minecraft")}
 good = total = 0
 for said, want in [("Hey Nox, open Discord and Spotify.", ["open_app", "open_app"]),
-                   ("Hey Nox, ore run.", ["sequence"]),
+                   ("Hey Nox, mining trip.", ["sequence"]),
                    ("Hey Nox, open Minecraft and make a new world.", ["minecraft_new_world"]),
                    ("Hey Nox, remind me in ten minutes to stretch.", ["reminder"]),
                    ("Hey Nox, mine twenty iron.", ["autopilot"]),
