@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 
 
 class NoxError(Exception):
@@ -60,7 +60,7 @@ DEFAULTS = {"language": "en", "hotkey": "option", "max_ram": 8, "max_storage": 2
             "save_audio": False, "minecraft_instance": "", "servers": "",
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
-            "claude": "ask", "live": True, "name": "Nox", "person": "", "welcomed": False}
+            "claude": "ask", "live": True, "name": "Nox", "person": "", "welcomed": False, "danger": False}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off")}
@@ -220,10 +220,77 @@ def find_app(name, apps):
     return None
 
 
+class Sites:
+    """Websites you said yes to, what you call them, and the browser you showed Nox for each one.
+    {"youtube.com": {"name": "youtube", "browser": "Google Chrome", "ok": true}}, in sites.json."""
+    @staticmethod
+    def file():
+        return BASE / "sites.json"
+
+    def load(self):
+        try:
+            return json.loads(self.file().read_text())
+        except (OSError, ValueError):
+            return {}
+
+    @staticmethod
+    def host(url):
+        return re.sub(r"^www\.", "", urllib.parse.urlsplit(url).hostname or "")
+
+    def update(self, url, **changes):
+        with FILE_LOCK:
+            d, host = self.load(), self.host(url)
+            d[host] = {**d.get(host, {}), **{k: v for k, v in changes.items() if v}}
+            write_json(self.file(), d)
+
+    def forget(self, host):
+        with FILE_LOCK:
+            d = self.load()
+            if d.pop(str(host), None) is not None:
+                write_json(self.file(), d)
+
+    def named(self, name):
+        return next((f"https://{h}" for h, x in self.load().items() if x.get("ok") and x.get("name") == name), None)
+
+    def ok(self, url):
+        host = self.host(url)
+        return host in {self.host(u) for u in SITES.values()} or bool(self.load().get(host, {}).get("ok"))
+
+    def browser(self, url):
+        """The browser you showed for this site. If you always show the same one, that's for new sites too."""
+        d = self.load()
+        if mine := d.get(self.host(url), {}).get("browser"):
+            return mine
+        shown = [x["browser"] for x in d.values() if x.get("browser")]
+        return shown[0] if len(shown) > 1 and len(set(shown)) == 1 else ""
+
+
+SITE_BOOK = Sites()
+
+
+def online():
+    """Is there a network? Asks the Mac itself, so nothing is sent anywhere."""
+    try:
+        out = subprocess.run(["scutil", "-r", "1.1.1.1"], capture_output=True, text=True, timeout=3).stdout
+        return not out.startswith("Not Reachable")
+    except (OSError, subprocess.TimeoutExpired):
+        return True
+
+
+def at_home(url):
+    host = Sites.host(url)
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return host == "localhost" or host.endswith(".local")
+
+
 def site_url(target):
     t = target.strip(" .!?,")
     if t.lower() in SITES:
         return SITES[t.lower()]
+    if known := SITE_BOOK.named(t.lower()):
+        return known
     if not re.match(r"https?://", t, re.I):
         t = "https://" + t
     host = r"(?:[a-z0-9-]+\.)+[a-z]{2,}|localhost|\d{1,3}(?:\.\d{1,3}){3}"
@@ -730,11 +797,24 @@ def browser_name(word):
 
 def parse_one(cmd, apps):
     """One command -> list of actions, or None if it needs the language model."""
+    if m := re.fullmatch(r"(?:(?:turn on|turn off|start|stop|enter|exit|leave) )?(?:the )?danger(?: mode)?(?: (?:on|off))?", cmd, re.I):
+        return [{"type": "danger", "target": "", "mode": "off" if re.search(r"\b(?:off|stop|exit|leave)\b", cmd, re.I) else "on"}]
+    if m := re.fullmatch(r"(?:open|go|start)(?: up)?(?: something| a (?:site|website|page))?(?: up)? (?:on|in) (.+)", cmd, re.I):
+        if IN_BROWSER.fullmatch(f"x on {m[1]}"):
+            return [{"type": "ask_site", "target": browser_name(IN_BROWSER.fullmatch(f'x on {m[1]}')[2])}]
+    always = bool(re.search(r"^(?:from now on[\s,]+)?always\b|\b(?:from now on|every time|always)$", cmd, re.I))
+    if always:
+        cmd = clean(re.sub(r"^(?:from now on[\s,]+)?(?:always\s+)?|[\s,]*\b(?:from now on|every time|always)$", "", cmd, flags=re.I))
     if m := re.fullmatch(r"(open(?: up)?|launch|start|go to|pull up|bring up|get on|put on)\s+(.+)", cmd, re.I):
         where = IN_BROWSER.match(m[2])
         name = clean(where[1] if where else m[2])
+        if where and not site_url(name) and re.fullmatch(r"[a-z0-9]+(?: [a-z0-9]+)?", name, re.I) \
+                and not re.match(r"(?:a|my|the|some|new)\b", name, re.I):
+            return [{"type": "open_site", "target": name.lower().replace(" ", "") + ".com", "text": browser_name(where[2]),
+                     **({"mode": "always"} if always else {})}]        # a guess, and it asks before opening
         if site_url(name) and (where or not re.match(r"open|launch|start", m[1], re.I)):
-            return [{"type": "open_site", "target": name, "text": browser_name(where[2]) if where else ""}]
+            return [{"type": "open_site", "target": name, "text": browser_name(where[2]) if where else "",
+                     **({"mode": "always"} if always and where else {})}]
     if re.fullmatch(r"(?:turn on |start |go (?:in)?to |enter )?privacy(?: mode)?|lock (?:my |the |this )?"
                     r"(?:computer|mac|screen)|lock it", cmd, re.I):
         return [{"type": "privacy", "target": ""}]
@@ -1042,6 +1122,45 @@ class Habits:
         words = plain(clean(words).replace("'", ""))
         return re.sub(r"\s+", " ", self.FILLER.sub(" ", words)).strip()
 
+    SMALL = set("the my a an up um uh hey please some just real quick i im we us you want wanna gonna feel feeling like lets let need to "
+                "in on for me do go going kinda of can could with and then so be is".split())
+    SAME = {w: "open" for w in "open launch start fire pull bring get throw put boot".split()} \
+        | {w: "close" for w in "close quit kill exit shut end".split()}
+    FIXED = {"open_app", "close_app", "open_site", "music", "start_mode"}    # nothing typed or searched inside
+
+    def bones(self, words):
+        """'I wanna draw in 3D' and 'I feel like drawing in 3D' both become ['draw', '3d']."""
+        out = []
+        for w in self.key(words).split():
+            if w in self.SMALL:
+                continue
+            w = self.SAME.get(w) or (re.sub(r"(?:ing|ed|s)$", "", w) if len(w) > 4 else w)
+            out.append(self.SAME.get(w, w))
+        return out
+
+    def match(self, words, apps):
+        """The key of something it learned that means the same, or None."""
+        known, key = self.load(), self.key(words)
+        if key in known:
+            return key if known[key]["do"] else None
+        mine, best = self.bones(words), (0, None)
+        if not mine:
+            return None
+        names = {w for n in (*apps, *SITES, *ALIASES) for w in plain(n).split()}
+        for other, h in known.items():
+            theirs = self.bones(other)
+            if not h["do"] or not theirs:
+                continue
+            if mine == theirs or len(h["do"]) == 1 and sorted(mine) == sorted(theirs):
+                return other
+            differ = set(mine) ^ set(theirs)
+            if len(h["do"]) > 1 or h["do"][0]["type"] not in self.FIXED or differ & (names | {"open", "close", "not", "don", "dont", "never", "no"}) \
+                    or any(c.isdigit() for w in differ for c in w):
+                continue
+            score = len(set(mine) & set(theirs)) / len(set(mine) | set(theirs))
+            best = max(best, (score, other), key=lambda x: x[0])
+        return best[1] if best[0] >= 0.75 else None
+
     def load(self):
         try:
             return json.loads(self.file().read_text())
@@ -1057,7 +1176,7 @@ class Habits:
         """The actions for words it has seen before, or None."""
         if not load_settings()["memory"]:
             return None
-        found = self.load().get(self.key(words))
+        found = self.load().get(self.match(words, apps) or "")
         if not found or any(a["type"] in ("open_app", "close_app") and a["target"].lower() != "minecraft"
                             and not find_app(a["target"], apps) and not site_url(a["target"]) for a in found["do"]):
             return None                       # an app it needs is gone: think again
@@ -1075,20 +1194,21 @@ class Habits:
             self.save(old)
         return True
 
-    def use(self, words):
+    def use(self, words, apps):
         with FILE_LOCK:
             old = self.load()
-            if found := old.get(self.key(words)):
+            if found := old.get(self.match(words, apps) or ""):
                 found.update(used=found.get("used", 0) + 1, ts=time.time())
                 self.save(old)
 
     def forget(self, words=None):
         with FILE_LOCK:
             old = self.load()
-            gone = old.pop(self.key(words), None) if words is not None else old
-            if gone:
-                self.save(old if words is not None else {})
-            return bool(gone)
+            if words is None:
+                return self.save({})
+            if old.pop(self.key(words), None) is None:          # it only sounded alike: don't mix those two up again
+                old[self.key(words)] = {"you": clean(words)[:200], "do": [], "ts": time.time()}
+            self.save(old)
 
     def recent(self):
         """The last words that needed thinking, if that was just now."""
@@ -1122,6 +1242,9 @@ def sum_up(kind, lines):
 RISKY = re.compile(r"\b(?:send|submit|post|publish|tweet|delete|remove|erase|trash|buy|pay|purchase|order|checkout|"
                    r"subscribe|confirm|install|uninstall|sign|log ?out|leave|block|report|call|transfer|donate|accept|"
                    r"agree|allow|unfriend|kick|ban|reset|format|enviar|borrar|eliminar|comprar|pagar)\b", re.I)
+# These ask even in danger mode: a misheard word shouldn't spend money or delete things for good.
+FOREVER = re.compile(r"\b(?:delete|remove|erase|trash|buy|pay|purchase|order|checkout|subscribe|transfer|donate|uninstall|"
+                     r"reset|format|eliminar|borrar|comprar|pagar)\b", re.I)
 HANDS_OFF = {"System Settings", "Keychain Access", "Passwords", "1Password", "Bitwarden", "Terminal", "iTerm2",
              "SecurityAgent", "loginwindow", "Script Editor"}
 PRESSABLE = {"AXButton", "AXLink", "AXMenuItem", "AXCheckBox", "AXRadioButton", "AXPopUpButton", "AXMenuButton",
@@ -1137,10 +1260,14 @@ class Pending:
     def now(self):
         return self.items[0] if self.items else None
 
-    def ask(self, title, body, go, change=None):
+    def ask(self, title, body, go, say=None, change=None, always=False):
+        """Asks first and returns what to say. In danger mode it just does it, unless always is set."""
+        if load_settings()["danger"] and not always:
+            return go()
         if not self.items:
             JOB.waits = True
         self.items.append({"title": title, "body": body, "go": go, "change": change, "until": time.time() + 60})
+        return say or title
 
     def get(self):
         while self.items and time.time() > self.items[0]["until"]:
@@ -1331,8 +1458,8 @@ def click(label, app, apps):
         screen.press(item)
         return f"Clicked {found[:40]}"
     if RISKY.search(found) or RISKY.search(label):
-        PENDING.ask(f"Click {found[:40]} in {name}?", "", go)
-        return f"Click {found[:40]} in {name}?"
+        return PENDING.ask(f"Click {found[:40]} in {name}?", "", go,
+                           always=bool(FOREVER.search(found) or FOREVER.search(label)))
     return go()
 
 
@@ -1455,9 +1582,10 @@ def message(person, gist, apps):
         bring("Discord", apps)
         chat_app.send(person, text)
         return f"Sent it to {who}"
-    PENDING.ask(f"Send to {who} on Discord?", text, go, change=lambda more: message(person, f"{gist}. {more}", apps))
     JOB.remember = f"Wrote {who} a message: {text[:120]}"
-    return f'To {who}: "{text}" Send it?'
+    said = PENDING.ask(f"Send to {who} on Discord?", text, go, say=f'To {who}: "{text}" Send it?',
+                       change=lambda more: message(person, f"{gist}. {more}", apps))
+    return said if PENDING.now else f'{said}: "{text}"'
 
 
 def read_chat(person, question, apps):
@@ -1491,7 +1619,10 @@ def known_name(text, apps):
     want = ALIASES.get(t, t).lower()
     if want in lower:
         return "open_app", lower[want]
-    return ("open_site", t) if t in SITES else None
+    where = IN_BROWSER.fullmatch(t)
+    t = where[1] if where else t
+    url = site_url(t) if t in SITES or SITE_BOOK.named(t) else None
+    return ("open_site", t, browser_name(where[2]) if where else SITE_BOOK.browser(url)) if url else None
 
 
 class Live:
@@ -1509,23 +1640,51 @@ class Live:
             return []
         clauses, now, tail = SPLIT.split(clean(body)), [], None
         for i, clause in enumerate(clauses):
-            m = re.match(r"(?:open up|open|launch|start)\s+(.+)", clean(clause), re.I)
+            m = re.match(r"(?:open up|open|launch|start|go to|pull up)\s+(.+)", clean(clause), re.I)
+            finished = i < len(clauses) - 1 or bool(re.search(r"(?:,|\band)\s*$", body))
+            if learned := self.learned(clause):
+                new = [h for h in learned if h not in self.done and h not in now]
+                if finished:
+                    now += new
+                elif new:
+                    tail = tuple(new)
+                continue
             if not m:
                 continue
             names = [n for n in re.split(r"\s*(?:,|\band\b)[\s,]*", m[1]) if n]
-            finished = i < len(clauses) - 1 or bool(re.search(r"(?:,|\band)\s*$", body))
             for j, name in enumerate(names):
                 hit = known_name(name, self.apps)
-                if not hit or hit in self.done or hit in now or hit[1].lower() == "minecraft":
+                if not hit or hit[1].lower() == "minecraft":
+                    continue
+                if hit[0] == "open_site" and not hit[2]:        # "open Chrome and YouTube"
+                    near = [h[1] for h in (*self.done, *now) if h[1] in BROWSERS]
+                    hit = (*hit[:2], near[-1] if near else "")
+                if hit in self.done or hit in now:
                     continue
                 if finished or j < len(names) - 1:
                     now.append(hit)
-                elif hit[0] == "open_app" and not any(x.startswith(plain(name) + " ") for x in self.longer):
-                    tail = hit                       # maybe still talking: wait to hear it twice
+                elif (hit[0] == "open_app" or hit[2]) and not any(x.startswith(plain(name) + " ") for x in self.longer):
+                    tail = (hit,)                    # maybe still talking: wait to hear it twice
         if tail and tail == self.last:
-            now.append(tail)
+            now += tail
         self.last = tail
         return now
+
+    def learned(self, clause):
+        """Things to open for words it learned before, if opening is all they do."""
+        words = clean(clause)
+        found = HABITS.get(words, self.apps) if words and parse_one(words, self.apps) is None else None
+        if not found or any(a["type"] not in ("open_app", "open_site") or a["target"].lower() == "minecraft" for a in found):
+            return []
+        key, out = HABITS.key(words), []
+        if any(k.startswith(key + " ") for k in HABITS.load()):
+            return []                                # they may be about to say something longer
+        for a in found:
+            url = site_url(a["target"]) if a["type"] == "open_site" else ""
+            if url and not SITE_BOOK.ok(url):
+                return []                            # it still has to ask
+            out.append((a["type"], a["target"], browser_for(url, a.get("text", ""))) if url else (a["type"], a["target"]))
+        return out
 
 
 # ================================================================ asking Claude
@@ -1597,8 +1756,7 @@ def ask_claude(target, apps):
         return go()
     if mode == "off":
         raise NoxError("That one's too big for me. Turn on Ask Claude in Settings and I'll hand it over")
-    PENDING.ask("That's a big one. Ask Claude?", words, go)
-    return "That's a big one. Want me to ask Claude?"
+    return PENDING.ask("That's a big one. Ask Claude?", words, go, say="That's a big one. Want me to ask Claude?")
 
 
 def list_files():
@@ -2040,6 +2198,11 @@ def quick_answer(text):
     if re.fullmatch(r"(?:what is the time|what time is it|tell me the time|what is the time now|the time)"
                     r"(?: right now| now)?", t):
         return f"It's {nice_time(time.time())}"
+    if re.fullmatch(r"(?:am i|are you|are we|is (?:this|the|my) (?:mac|computer)|is nox) (?:connected to the internet|online|"
+                    r"on the internet|connected)|is (?:the |my )?(?:internet|wi-?fi) (?:on|working|up|connected)|"
+                    r"do (?:i|you|we) have (?:internet|wi-?fi)", t):
+        return ("Yes, you're connected. I think on this Mac though, so I only need it for websites and the weather" if online()
+                else "No, you're offline. I still work, just not websites or the weather")
     if re.fullmatch(r"(?:what (?:day|date) is (?:it|today)|what is (?:the date|today|today's date|the date today))"
                     r"(?: today)?", t):
         return f"It's {now:%A, %B} {now.day}"
@@ -2830,7 +2993,7 @@ def run(cmd):
 
 def describe(kind, target):
     words = {"open_app": "Opening", "close_app": "Closing", "open_site": "Opening", "open_file": "Finding",
-             "web_search": "Searching", "click": "Clicking", "message": "Messaging", "read_chat": "Reading", "ask_claude": "Asking Claude:", "autopilot": "Minecraft:", "wait": "Waiting"}
+             "web_search": "Searching", "click": "Clicking", "message": "Messaging", "read_chat": "Reading", "ask_site": "Waiting for the site in", "ask_claude": "Asking Claude:", "autopilot": "Minecraft:", "wait": "Waiting"}
     if kind in words:
         return f"{words[kind]} {target}"[:60]
     return {"minecraft_new_world": "Making a new world", "reminder": "Setting a reminder",
@@ -2844,6 +3007,43 @@ def habit_words(a):
             "minecraft_new_world": "New world"}.get(a["type"], a["type"])
     target = {"toggle": "play or pause", "next": "next song", "back": "last song"}.get(a["target"], a["target"])
     return f"{verb} {target}".strip() + (f" in {a['text']}" if a.get("text") and a["type"] in ("open_site", "click") else "")
+
+
+NEXT_SITE = {"browser": "", "until": 0}          # after "open on Chrome", the next words are the site
+
+
+def browser_for(url, wanted="", near=""):
+    """The one you said, or the one you showed before, or the one this command just opened."""
+    return next((b for b in (wanted, SITE_BOOK.browser(url), near) if b in BROWSERS), "")
+
+
+def open_site(target, url, wanted, apps, always=False):
+    wanted = wanted if wanted in BROWSERS else ""
+    browser, name = browser_for(url, wanted, getattr(JOB, "app", "")), target
+    if not at_home(url) and not online():
+        raise NoxError(f"You're not on the internet, so I can't open {target}")
+
+    def go():
+        learned = ""
+        if browser in apps:
+            run(["open", "-a", apps[browser], url])
+            shown = SITE_BOOK.load().get(Sites.host(url), {}).get("browser")
+            if wanted and load_settings()["memory"] and (always or not shown):
+                SITE_BOOK.update(url, browser=wanted)
+                learned = ". I'll do it that way from now on"
+            return f"Opened {name}" + (f" in {browser}" if wanted else "") + learned
+        run(["open", url])
+        return f"Opened {name}" + (f". You don't have {wanted}, so I used your usual browser" if wanted else "")
+
+    if SITE_BOOK.ok(url) or at_home(url) or getattr(JOB, "trusted", False) or getattr(JOB, "depth", 0):
+        return go()
+
+    def first_time():
+        word = plain(target)
+        SITE_BOOK.update(url, ok=True, name=word.removesuffix(" com") if re.fullmatch(r"\w+(?:\.com)?", target) else "")
+        return go()
+    return PENDING.ask(f"Can I open {Sites.host(url)}?", "You'll only be asked once for this site.", first_time,
+                       say=f"Can I open {Sites.host(url)}?")
 
 
 def do(action, apps):
@@ -2946,13 +3146,18 @@ def do(action, apps):
         url = site_url(target)
         if not url:
             raise NoxError(f"Don't know the site {target[:30]}")
-        wanted = str(action.get("text", ""))
-        browser = wanted if wanted in BROWSERS else getattr(JOB, "app", "")     # "open Chrome and go to YouTube"
-        if browser in BROWSERS and browser in apps:
-            run(["open", "-a", apps[browser], url])
-            return f"Opened {target}" + (f" in {wanted}" if wanted == browser else "")
-        run(["open", url])
-        return f"Opened {target}" + (f". You don't have {wanted}, so I used your usual browser" if wanted in BROWSERS else "")
+        return open_site(target, url, str(action.get("text", "")), apps, action.get("mode") == "always")
+    if kind == "ask_site":
+        if target not in apps:
+            raise NoxError(f"You don't have {target}")
+        NEXT_SITE.update(browser=target, until=time.time() + 30)
+        JOB.waits = True
+        return f"What should I open in {target}?"
+    if kind == "danger":
+        if action.get("mode") == "on":
+            raise NoxError("Turn danger mode on in Settings, on your Mac")
+        save_settings({"danger": False})
+        return "Danger mode is off. I'll ask first again"
     if kind == "web_search" and target:
         run(["open", "https://www.google.com/search?q=" + urllib.parse.quote_plus(target)])
         return f"Searched {target[:30]}"
@@ -2986,6 +3191,11 @@ def handle(text, early=()):
         FILES.mkdir(exist_ok=True)
         return open_path(FILES)
     apps, heavy, JOB.said, JOB.app = installed_apps(), load_settings()["heavy"], text, ""
+    if time.time() < NEXT_SITE["until"]:
+        browser, NEXT_SITE["until"] = NEXT_SITE["browser"], 0
+        name = clean(re.sub(r"^(?:open(?: up)?|go to|put(?: on)?|uh+|um+)\s+", "", clean(text), flags=re.I))
+        if site_url(name) or re.fullmatch(r"[a-z0-9]+(?: [a-z0-9]+)?", name, re.I) and parse_one(clean(text), apps) is None:
+            text = f"open {name} on {browser}"
     polite = re.match(r"(?:can|could|will|would) you\b", text.strip(), re.I)     # "can you open..." is an order
     asks = bool(QUESTION.search(text.strip())) and not polite
     if asks and not APP_TALK.search(text) and quick_parse(text, apps) is None:
@@ -3008,8 +3218,8 @@ def handle(text, early=()):
         action.setdefault("wait", True)                       # "mine 20 iron and then go home"
         did.append(dict(action))
         source = action.pop("source", None)
-        if (action["type"], str(action["target"]).lower()) in {(k, t.lower()) for k, t in early} \
-                and action.get("text", "") not in BROWSERS:
+        where = browser_for(site_url(action["target"]) or "", action.get("text", ""), JOB.app) if action["type"] == "open_site" else ""
+        if (action["type"], str(action["target"]).lower(), where) in {(h[0], h[1].lower(), "".join(h[2:])) for h in early}:
             JOB.app = action["target"] if action["type"] == "open_app" else JOB.app
             done.append(f"Opened {action['target']}")
             thought.setdefault(source, []).append(action)
@@ -3024,7 +3234,7 @@ def handle(text, early=()):
         if source:
             HABITS.last = (source[1], time.time())
             if source[0] == "known":
-                HABITS.use(source[1])
+                HABITS.use(source[1], apps)
             elif None not in actions:
                 HABITS.add(source[1], actions)
     if teach and did and not missed:                          # "no, I meant..." teaches the first words too
@@ -3490,6 +3700,7 @@ class Nox:
 
         def job():
             JOB.cancel, JOB.depth, JOB.spoke, JOB.remember, JOB.waits = cancel, 0, False, "", False
+            JOB.trusted = False
             ok = False
             try:
                 result, ok = work(), True
@@ -3571,8 +3782,8 @@ class Nox:
 
         def quickly(live, hit):
             try:
-                self.set_step(describe(*hit))
-                do({"type": hit[0], "target": hit[1]}, live.apps)
+                self.set_step(describe(*hit[:2]))
+                do({"type": hit[0], "target": hit[1], "text": "".join(hit[2:])}, live.apps)
             except Exception:
                 live.done.remove(hit)                          # the full sentence tries it again
         for hit in self.live.feed(words):
@@ -3713,12 +3924,18 @@ class Nox:
         d = MEMORY.load()
         learned = sorted(HABITS.load().values(), key=lambda h: -h.get("ts", 0))
         return {**d, "prompts": d["prompts"][-MEMORY.KEEP:], "learned": [
-            {"you": h["you"], "used": h.get("used", 0), "did": ", ".join(habit_words(a) for a in h["do"])} for h in learned]}
+            {"you": h["you"], "used": h.get("used", 0), "did": ", ".join(habit_words(a) for a in h["do"])} for h in learned if h["do"]],
+            "sites": [{"site": h, "browser": x.get("browser", "")} for h, x in sorted(SITE_BOOK.load().items())]}
 
     def ui_forget(self, kind=None, key=None):
         if kind in (None, "learned"):
             HABITS.forget(key)
-        if kind != "learned":
+        if kind == "sites":
+            SITE_BOOK.forget(key)
+        elif kind is None:
+            for host in SITE_BOOK.load():
+                SITE_BOOK.forget(host)
+        if kind not in ("learned", "sites"):
             MEMORY.forget(kind, key)
 
     def ui_dashboard(self):
@@ -3738,7 +3955,11 @@ class Nox:
         if kind not in ("open_app", "open_site", "open_file", "web_search"):
             raise NoxError("Can't open that")
         value = str(value).strip()[:300]
-        self.start(lambda: do({"type": kind, "target": value}, installed_apps()), "button", value)
+
+        def go():
+            JOB.trusted = True                      # they tapped it themselves
+            return do({"type": kind, "target": value}, installed_apps())
+        self.start(go, "button", value)
 
     def ui_apps(self):
         return app_list()

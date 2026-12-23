@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.10.0
+
+**New**
+- Show it once: say "open YouTube on Chrome" one time, and from then on "open YouTube" uses Chrome. "Always open YouTube in Safari" changes it
+- Close enough counts: if it learned "I feel like drawing in 3D", then "I wanna draw in 3D" works too, with no AI
+- Real time works for things it learned and for sites, not just app names
+- "Open on Chrome" asks what to open and waits for you
+- New websites ask first: "Can I open roblox.com?" Say or tap yes, and it never asks about that one again
+- Danger mode in Settings: no more asking. Buying and deleting still ask, and a red bar shows while it's on
+- Tells you when you're offline. Ask "are you connected to the internet?"
+
 ## 0.9.0
 
 **New**

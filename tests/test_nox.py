@@ -1049,7 +1049,7 @@ def test_sites_in_a_browser(said, site, browser):
 def test_the_right_browser_opens(monkeypatch):
     ran = []
     monkeypatch.setattr(nox, "run", ran.append)
-    assert nox.handle("can you open Discord and then open YouTube on Chrome") == "Opened Discord, Opened YouTube in Google Chrome"
+    assert nox.handle("can you open Discord and then open YouTube on Chrome") == "Opened Discord, Opened YouTube in Google Chrome. I'll do it that way from now on"
     assert ran[-1] == ["open", "-a", APPS["Google Chrome"], "https://www.youtube.com"]
     assert "don't have Firefox" in nox.handle("open YouTube on Firefox") and ran[-1] == ["open", "https://www.youtube.com"]
     nox.handle("open Chrome and go to YouTube")
@@ -1060,3 +1060,129 @@ def test_the_right_browser_opens(monkeypatch):
 def test_real_time_waits_to_hear_which_browser():
     live = nox.Live(APPS)
     assert live.feed("open YouTube") == [] and live.feed("open YouTube on") == [] and live.feed("open YouTube on Chrome") == []
+
+
+# ---------------------------------------------------------------- shown once, asking, danger mode
+CHROME = APPS["Google Chrome"]
+WITH_SAFARI = {**APPS, "Safari": "/Applications/Safari.app"}
+
+
+@pytest.fixture
+def ran(monkeypatch):
+    log = []
+    monkeypatch.setattr(nox, "run", log.append)
+    monkeypatch.setattr(nox, "online", lambda: True)
+    monkeypatch.setattr(nox, "installed_apps", lambda: WITH_SAFARI)
+    monkeypatch.setattr(nox, "ask_model", lambda *a: pytest.fail("needed the language model"))
+    nox.NEXT_SITE["until"] = 0
+    nox.JOB.trusted, nox.JOB.depth, nox.JOB.waits = False, 0, False
+    return log
+
+
+def test_shown_once_and_it_sticks(ran):
+    nox.handle("open YouTube")
+    assert ran[-1] == ["open", "https://www.youtube.com"]
+    assert "from now on" in nox.handle("open YouTube on Chrome")
+    assert nox.handle("open YouTube") == "Opened YouTube" and ran[-1][:3] == ["open", "-a", CHROME]
+    nox.handle("open YouTube in Safari")                               # just this once
+    assert ran[-1][2].endswith("Safari.app")
+    nox.handle("open YouTube")
+    assert ran[-1][2] == CHROME
+    nox.handle("always open YouTube in Safari")
+    nox.handle("open YouTube")
+    assert ran[-1][2].endswith("Safari.app")
+
+
+def test_same_browser_twice_becomes_the_usual_one(ran):
+    nox.handle("open YouTube on Chrome")
+    nox.handle("open twitch")
+    assert ran[-1] == ["open", "https://www.twitch.tv"]
+    nox.handle("open github on Chrome")
+    nox.handle("open twitch")
+    assert ran[-1][2] == CHROME
+
+
+def test_new_sites_ask_once(ran):
+    assert nox.handle("open roblox on Chrome") == "Can I open roblox.com?" and not ran and nox.JOB.waits
+    assert "Opened" in nox.handle("yes") and ran[-1] == ["open", "-a", CHROME, "https://roblox.com"]
+    assert nox.handle("open roblox") == "Opened roblox" and len(ran) == 2
+    assert nox.handle("open example.org") == "Can I open example.org?"
+    assert nox.handle("no") == "Okay, I won't" and len(ran) == 2
+    assert nox.handle("open example.org") == "Can I open example.org?"
+
+
+def test_open_on_chrome_waits_for_the_site(ran):
+    assert nox.handle("open on Chrome") == "What should I open in Google Chrome?" and nox.JOB.waits
+    assert nox.handle("YouTube").startswith("Opened YouTube in Google Chrome")
+    nox.handle("open something in Chrome")
+    assert nox.handle("open Discord") == "Opened Discord"              # changed their mind
+    assert nox.NEXT_SITE["until"] == 0
+
+
+def test_offline_is_said_out_loud(ran, monkeypatch):
+    monkeypatch.setattr(nox, "online", lambda: False)
+    with pytest.raises(nox.NoxError, match="not on the internet"):
+        nox.handle("open YouTube")
+    assert nox.handle("are you connected to the internet?").startswith("No, you're offline")
+    monkeypatch.setattr(nox, "online", lambda: True)
+    assert nox.handle("is the wifi working").startswith("Yes")
+
+
+def test_danger_mode_skips_asking_but_not_for_money(ran):
+    nox.save_settings({"danger": True})
+    assert "Opened" in nox.handle("open roblox on Chrome") and len(ran) == 1
+    did = []
+    assert nox.PENDING.ask("Click Buy now?", "", lambda: did.append(1), always=True) == "Click Buy now?" and not did
+    assert all(nox.FOREVER.search(x) for x in ("Buy now", "Delete server", "Place order", "Move to trash"))
+    assert not nox.FOREVER.search("Send Message")
+    with pytest.raises(nox.NoxError, match="Settings"):
+        nox.handle("turn on danger mode")
+    assert "off" in nox.handle("turn off danger mode") and not nox.load_settings()["danger"]
+
+
+def test_a_remote_cant_turn_danger_mode_on():
+    app = nox.Nox()
+    got = app.remote.call(json.dumps({"id": 1, "method": "settings", "args": [{"danger": True}]}))
+    assert "error" in got and not nox.load_settings()["danger"]
+
+
+@pytest.mark.parametrize("said,same", [
+    ("I wanna draw in 3D", True), ("lets draw in 3d", True), ("I feel like drawing in 2D", False),
+    ("don't draw in 3D", False), ("I feel like drawing", False), ("close drawing in 3D", False)])
+def test_close_enough_counts(said, same):
+    nox.HABITS.add("I feel like drawing in 3D", [{"type": "open_app", "target": "Blender"}])
+    assert bool(nox.HABITS.get(said, APPS)) == same
+
+
+def test_searches_must_match_exactly():
+    nox.HABITS.add("find out how you beat the big ender dragon boss", [{"type": "web_search", "target": "ender dragon"}])
+    assert nox.HABITS.get("find out how you beat the big wither dragon boss", APPS) is None
+
+
+def test_wrong_about_a_sound_alike_keeps_the_real_one(ran):
+    nox.HABITS.add("I feel like drawing in 3D", [{"type": "open_app", "target": "Blender"}])
+    assert nox.handle("I wanna draw in 3D") == "Opened Blender"
+    nox.handle("that's wrong")
+    assert nox.HABITS.get("I wanna draw in 3D", APPS) is None and nox.HABITS.get("I feel like drawing in 3D", APPS)
+    assert len(nox.Nox().ui_memory()["learned"]) == 1
+
+
+def test_real_time_for_learned_words_and_sites(ran):
+    nox.HABITS.add("I feel like drawing in 3D", [{"type": "open_app", "target": "Blender"}])
+    assert heard_live("I feel like", "I feel like drawing in 3D", "I feel like drawing in 3D") == [[], [], ["Blender"]]
+    assert heard_live("open YouTube on Chrome", "open YouTube on Chrome")[-1] == ["youtube"]
+    assert heard_live("open YouTube", "open YouTube") == [[], []]      # which browser? wait
+    nox.handle("open YouTube on Chrome")
+    assert heard_live("open YouTube", "open YouTube")[-1] == ["youtube"]
+    assert heard_live("open example.org on Chrome", "open example.org on Chrome") == [[], []]
+    ran.clear()
+    assert nox.handle("open YouTube", [("open_site", "youtube", "Google Chrome")]) == "Opened YouTube" and not ran
+    nox.handle("open YouTube in Safari", [("open_site", "youtube", "Google Chrome")])
+    assert len(ran) == 1
+
+
+def test_tapping_never_asks(ran):
+    app = nox.Nox()
+    app.ui_open("open_site", "example.org")
+    finish(app)
+    assert ran == [["open", "https://example.org"]]
