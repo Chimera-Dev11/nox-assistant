@@ -50,6 +50,19 @@ HARD = [
      "close_app:calendar open_site:youtube add_widget:chess wallpaper:space open_app:chrome reminder:two hours "
      "message:ana open_app:photos close_app:blender open_site:github open_file:science project open_app:calculator privacy:"),
 ]
+# Written after tuning and never used to tune, to see if Nox really understands or just learned the list above
+FRESH = [
+    ("fire up Safari and quit whatever is playing music, I mean Spotify", "open_app:safari close_app:spotify"),
+    ("message Leo on Discord that the server is back up", "message:leo"),
+    ("I wanna print something, get Bambu going, and time me fifteen minutes", "open_app:bambu reminder:fifteen"),
+    ("write a report on black holes for me", "ask_claude:black hole"),
+    ("where did I put that math worksheet, open it", "open_file:math"),
+    ("close Photos, then see what Ana said on Discord", "close_app:photos read_chat:ana"),
+    ("can you google the best chess openings and pull up Calendar", "web_search:chess open_app:calendar"),
+    ("start my editor, start the terminal, and skip this track", "open_app:visual studio code open_app:terminal music:next"),
+    ("in Notes click on share", "click:share"),
+    ("go chop some wood in Minecraft and then head home", "autopilot:wood autopilot:home"),
+]
 REMEMBER = [          # what happened before, the command, what should happen
     ([("open Discord", "Opened Discord"), ("open Spotify", "Opened Spotify")], "close that", "close_app:spotify"),
     ([("open Discord", "Opened Discord"), ("open Spotify", "Opened Spotify")], "no, the other one, close that instead",
@@ -86,7 +99,7 @@ def main():
             time.sleep(0.5)
     good = total = 0
     for _ in range(rounds):
-        for past, said, want in [([], s, w) for s, w in HARD] + REMEMBER:
+        for past, said, want in [([], s, w) for s, w in HARD + FRESH] + REMEMBER:
             nox.MEMORY.forget()
             for you, did in past:
                 nox.MEMORY.add(you, did)

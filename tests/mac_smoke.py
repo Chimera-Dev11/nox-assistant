@@ -67,7 +67,7 @@ def use_apps(n):
         return
     apps, seen = nox.installed_apps(), []
     nox.write_message = lambda who, gist, lines: seen.extend(lines) or f"hey, {gist}"
-    nox.ask_model = lambda text, _: todo
+    nox.ask_model = lambda *a: [dict(x) for x in todo]
     said = lambda: nox.read_history()["rows"][0]["did"]     # noqa: E731
 
     def run(text, *actions):
@@ -208,6 +208,6 @@ def poke():
     os._exit(1 if failed else 0)
 
 
-threading.Thread(target=poke, daemon=True).start()
 pretend_discord()
+threading.Thread(target=poke, daemon=True).start()
 nox.main()
