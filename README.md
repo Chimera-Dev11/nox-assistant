@@ -148,7 +148,7 @@ They're all free, and you can switch any time in Settings.
 | Normal | 2.5 GB | About 4.5 GB | Most people |
 | Big | 5.2 GB | About 8 GB | The best answers. Needs a Mac with 16 GB |
 
-**Lightweight mode** only wakes the AI when he needs it.
+**Lightweight mode** only wakes the AI when he needs it. And when your Mac runs low on memory for something else, he shrinks or turns off by himself, then comes back.
 
 To update, run `git pull` and `./install.sh` again. Your settings stay.
 

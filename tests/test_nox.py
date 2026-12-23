@@ -3314,3 +3314,76 @@ def test_captions(monkeypatch):
     assert [(c["who"], c["text"]) for c in app.ui_state()["captions"]] == [("you", "open Discord"), ("nox", "Opened Discord")]
     app.hear_live("my password is hunter2 okay")
     assert "hunter2" not in app.ui_state()["hearing"]
+
+
+# ---------------------------------------------------------------- making room for everything else
+SMALL_AI, NORMAL_AI = nox.BRAINS["small"]["model"], nox.BRAINS["normal"]["model"]
+
+
+def test_shrinks_then_rests_then_comes_back():
+    r = nox.Room()
+    see = lambda now, level=1, free=9.0, wanted=True, busy=False: r.look(now, level, free, wanted, busy, {SMALL_AI, NORMAL_AI}, "normal")      # noqa: E731
+    assert see(0) is None
+    assert see(5, level=2) is None and see(10) is None and see(15, level=2) is None        # a short spike is nothing
+    assert see(31, level=2) == "shrink" and r.model == SMALL_AI
+    assert see(40, level=2) is None
+    assert see(60, level=2, busy=True) is None                                              # never in the middle of something
+    assert see(65, level=2) == "off" and r.step == 2
+    assert see(70, level=2, wanted=False) is None
+    assert see(80, free=5.0, wanted=False) is None and see(400, free=5.0, wanted=False) is None      # not enough room for him yet
+    assert see(410, wanted=False) is None and see(500, level=2, wanted=False) is None and see(510, wanted=False) is None
+    assert see(640, wanted=False) == "back on" and r.step == 0 and r.model == ""
+
+
+def test_shrinking_can_be_enough():
+    r = nox.Room()
+    r.look(0, 4, 0.5, True, False, {NORMAL_AI}, "normal")
+    assert r.look(6, 4, 0.5, True, False, {NORMAL_AI}, "normal") == "shrink" and r.model == "" and r.step == 1       # no smaller one here
+    assert r.look(10, 1, 7, True, False, set(), "normal") is None
+    assert r.look(131, 1, 7, True, False, set(), "normal") == "grow"
+
+
+def test_room_in_the_app(monkeypatch):
+    app, did, sent = nox.Nox(), [], []
+    mem = [4, 0.5]
+    monkeypatch.setattr(nox, "ROOM", nox.Room())
+    monkeypatch.setattr(nox, "memory_now", lambda: tuple(mem))
+    monkeypatch.setattr(nox, "brains_here", lambda: {SMALL_AI, NORMAL_AI})
+    monkeypatch.setattr(nox, "send", lambda path, body, t: sent.append(body) or {"message": {"content": "ok"}})
+    monkeypatch.setattr(app.engine, "off", lambda *a, **k: (did.append("off"), setattr(app.engine, "wanted", False)))
+    monkeypatch.setattr(app.engine, "on", lambda: (did.append("on"), setattr(app.engine, "wanted", True)))
+    app.engine.wanted = True
+    for t in (0, 6):
+        app.make_room(t)
+    assert sent and all(b["keep_alive"] == 0 for b in sent) and nox.brain() == SMALL_AI
+    nox.chat("hi")
+    assert sent[-1]["model"] == SMALL_AI and sent[-1]["keep_alive"] == "1m"
+    app.make_room(40)
+    assert did == ["off"] and app.ui_state()["room"] == 2
+    mem[:] = [1, 14]
+    for t in (50, 171):
+        app.make_room(t)
+    assert did == ["off", "on"] and nox.brain() == NORMAL_AI
+    mem[:] = [4, 0.5]
+    app.ui_toggle()                                          # turned off by hand: he doesn't come back by himself
+    mem[:] = [1, 14]
+    for t in (200, 400, 600):
+        app.make_room(t)
+    assert did == ["off", "on", "off"]
+    nox.save_settings({"room": False})
+    app.engine.wanted, mem[:] = True, [4, 0.2]
+    for t in (700, 720, 800):
+        app.make_room(t)
+    assert did == ["off", "on", "off"]
+
+
+def test_turning_off_frees_the_memory(monkeypatch):
+    sent = []
+    monkeypatch.setattr(nox, "send", lambda path, body, t: sent.append(body) or {})
+    nox.save_settings({"light": True})
+    nox.Nox().engine.unload()
+    assert sent[-1]["keep_alive"] == 0
+    nox.save_settings({"brain": "none"})
+    n = len(sent)
+    nox.Nox().engine.unload()                                # no AI: nothing to do, and no error
+    assert len(sent) == n

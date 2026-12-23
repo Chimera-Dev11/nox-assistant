@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.35.0"
+VERSION = "0.36.0"
 
 
 class NoxError(Exception):
@@ -61,7 +61,7 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac"}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
@@ -1434,7 +1434,7 @@ def post(path, body, timeout=60):
     if path in ("/api/chat", "/api/generate"):
         if not body.get("model"):
             raise NoxError("I need an AI for that one. Pick one in Settings")
-        if s["light"]:                                       # smaller, and gone a minute after it's used
+        if (s["light"] or ROOM.step) and body.get("keep_alive") != 0:        # smaller, and gone a minute after it's used
             body = {**body, "keep_alive": "1m", "options": {**body.get("options", {}), "num_ctx": 4096}}
         if path == "/api/chat" and not body["model"].endswith("instruct"):
             body = {**body, "think": False}                  # these would think out loud first
@@ -8020,7 +8020,59 @@ BRAINS = {
 
 def brain():
     """The one that was picked, as Ollama calls it. "" for no AI."""
-    return BRAINS[load_settings()["brain"]]["model"]
+    return ROOM.model or BRAINS[load_settings()["brain"]]["model"]
+
+
+def memory_now():
+    """(pressure, free GB). Pressure is the Mac's own word for it: 1 fine, 2 getting tight, 4 about to lag."""
+    import psutil
+    free, level = psutil.virtual_memory().available / 1024 ** 3, 1
+    with contextlib.suppress(OSError, ValueError, subprocess.SubprocessError):
+        level = int(subprocess.run(["sysctl", "-n", "kern.memorystatus_vm_pressure_level"], capture_output=True, text=True, timeout=3).stdout)
+    return level, free
+
+
+class Room:
+    """Makes room when the Mac needs its memory for something else. First he shrinks: a smaller AI if there's one here, and it leaves
+    a minute after it's used. If it's still tight, he turns himself off, and comes back when there's room again."""
+    TIGHT, WAIT, CALM = 1.5, 25, 120                          # free GB that's too little, seconds between steps, seconds of quiet before going back
+
+    def __init__(self):
+        self.step, self.model, self.at, self.fine, self.bad = 0, "", 0, None, None
+
+    def reset(self):
+        self.step, self.model, self.fine, self.bad = 0, "", None, None
+
+    def look(self, now, level, free, wanted, busy, here, picked):
+        """What to do: "shrink", "off", "back on", "grow" or None. here: the AIs on this Mac. picked: the one in Settings."""
+        need = BRAINS[picked]["ram"]
+        tight = level >= 2 or free < self.TIGHT
+        if tight:
+            self.fine = None
+            self.bad = now if self.bad is None else self.bad
+            if not wanted or self.step == 2 or now - self.bad < (5 if level >= 4 else 15):          # a short spike is nothing
+                return None
+            if self.step == 0:
+                order = list(BRAINS)                          # none, small, normal, big
+                smaller = [k for k in order[1:order.index(picked)] if BRAINS[k]["model"] in here]
+                self.step, self.at, self.model = 1, now, BRAINS[smaller[-1]]["model"] if smaller else ""
+                return "shrink"
+            if now - self.at > self.WAIT and not busy:
+                self.step, self.at = 2, now
+                return "off"
+            return None
+        self.bad = None
+        if not self.step:
+            return None
+        room = free > (need + 2.5 if self.step == 2 else need + 1)
+        self.fine = None if not room else now if self.fine is None else self.fine
+        if not room or now - self.fine < self.CALM or busy:
+            return None
+        was, self.step, self.model, self.fine = self.step, 0, "", None
+        return "back on" if was == 2 else "grow"
+
+
+ROOM = Room()
 
 
 def ollama_exe():
@@ -8202,7 +8254,7 @@ class Engine:
                 if brain():                                       # no AI, or not here yet: he still listens and does his commands
                     with contextlib.suppress(NoxError):
                         self.server = start_ollama()
-                if brain() and not load_settings()["light"] and brain() in brains_here():
+                if brain() and not load_settings()["light"] and not ROOM.step and brain() in brains_here():
                     post("/api/generate", {"model": brain(), "keep_alive": -1,
                                            "options": {"num_ctx": CONTEXT}}, timeout=180)
                 log = open(BASE / "nox.log", "w")
@@ -8231,10 +8283,7 @@ class Engine:
             self.proc.kill()
             self.proc.wait()
             self.proc = None
-        try:
-            post("/api/generate", {"model": brain(), "keep_alive": 0}, timeout=10)
-        except (OSError, ValueError):
-            pass
+        self.unload()
         if self.server:
             self.server.terminate()
             try:
@@ -8242,6 +8291,14 @@ class Engine:
             except subprocess.TimeoutExpired:
                 self.server.kill()
             self.server = None
+
+    @staticmethod
+    def unload():
+        """Every AI leaves memory right now, whichever one was in there."""
+        for b in BRAINS.values():
+            if b["model"] and (b["model"] == brain() or b["model"] == BRAINS[load_settings()["brain"]]["model"]):
+                with contextlib.suppress(OSError, ValueError, NoxError):
+                    post("/api/generate", {"model": b["model"], "keep_alive": 0}, timeout=10)
 
     def _stop(self, why):
         with self.lock:
@@ -8889,6 +8946,8 @@ class Nox:
                     self.end_of_day()
                 except Exception as e:                     # try again in a minute; nothing was deleted
                     print("notes:", repr(e), file=sys.stderr, flush=True)
+            with contextlib.suppress(Exception):
+                self.make_room()
             if not self.lock_screen.on:
                 ROUTINES.see(front_app()[0], time.time(), levels_now)
             for p in HOPPER.catch(front_app()[0]):
@@ -8928,7 +8987,7 @@ class Nox:
                 "reminders": self.waiting, "settings": load_settings(), "version": VERSION,
                 "has_code": bool(self.lock_screen.saved()), "stops": self.stops,
                 "answer": self.answer, "captions": [] if self.lock_screen.on else list(self.captions), "hearing": self.hearing if self.state in ("on", "armed") else "",
-                "say": list(self.voice.clips), "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
+                "say": list(self.voice.clips), "room": ROOM.step, "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
                 "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
                 "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3, "ask_lesson": time.time() - self.lesson_asked < 3, "mood": self.mood if time.time() < self.mood_until else "",
                 "minecraft": {"running": bool(log), "baritone": has_baritone(game),
@@ -8938,7 +8997,32 @@ class Nox:
                               "instances": [i.parent.name for i in
                                             (PRISM_DATA / "instances").glob("*/instance.cfg")]}}
 
+    def make_room(self, now=None):
+        """Called every few seconds. Only looks at how much memory is free, never at which app uses it."""
+        if not load_settings()["room"]:
+            if ROOM.step:
+                ROOM.reset()
+            return
+        if not self.engine.wanted and ROOM.step != 2:
+            ROOM.reset()                                      # turned off by hand: stay off
+            return
+        level, free = memory_now()
+        do = ROOM.look(now or time.time(), level, free, self.engine.wanted, self.busy(), brains_here() if not ROOM.step else set(), load_settings()["brain"])
+        if do == "shrink":
+            self.engine.unload()
+            self.voice.close()
+            self.bubbles.put(("Your Mac needs the memory, so I'm making myself smaller", 5))
+        elif do == "off":
+            self.engine.off(why="Resting, because your Mac needs the memory. I'll come back by myself")
+            self.bubbles.put(("Your Mac needs the memory. I'll rest, and come back when there's room", 7))
+        elif do == "back on":
+            self.engine.on()
+            self.bubbles.put(("There's room again, so I'm back", 4))
+        elif do == "grow":
+            self.bubbles.put(("There's room again. I'm back to full size", 4))
+
     def ui_toggle(self):
+        ROOM.reset()                                          # you decide, not him
         if self.engine.wanted:
             self.state = "loading"
             self.engine.off()
