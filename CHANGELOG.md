@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.35.0
+
+**New**
+- Pick how he answers: quiet on the screen, out loud on the Mac, or out loud from your iPad or phone. It's asked in the hello screen, and it's in Settings. Or say "answer on the screen", "talk to me out loud" or "talk from my iPad"
+- A phone screen: one big button to talk, on and off, stop, and live captions of what you say and what he answers
+- The iPad keeps the whole home screen, and can switch to the simple one
+- His real voice plays from the iPad or phone. Tap "Talk from here" once, because they only play sound after a tap
+
+**Fixed**
+- The iPad and phone page was missing the moon and the widgets
+
 ## 0.34.0
 
 **New**

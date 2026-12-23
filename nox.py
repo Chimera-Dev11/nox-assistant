@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.34.0"
+VERSION = "0.35.0"
 
 
 class NoxError(Exception):
@@ -61,10 +61,10 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": ""}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac"}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
-           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
+           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
            "gender": ("", "girl", "boy", "private"),
            "faith": ("", "Catholic", "Christian", "Jewish", "Muslim", "Hindu", "Buddhist", "not religious", "private")}
 FILE_LOCK = threading.RLock()
@@ -3218,7 +3218,7 @@ def every_command():
             "Timers": ["set a pizza timer for 10 minutes", "how much time is left"],
             "Save a video": ["save this video to my usb", "save this video to my mac"],
             "About you": ["what do you know about me", "my hobbies are chess and music"],
-            "Your screen": ["read this to me", "read my screen", "read it out loud", "rainfall", "learn my routines", "learn how I talk", "put the moon on my desktop", "daylight", "turn off night shift", "make it rain", "stop the rain", "show numbers", "hands free mode", "hands free off"],
+            "Your screen": ["read this to me", "read my screen", "read it out loud", "rainfall", "learn my routines", "learn how I talk", "answer on the screen", "talk to me out loud", "put the moon on my desktop", "daylight", "turn off night shift", "make it rain", "stop the rain", "show numbers", "hands free mode", "hands free off"],
             "Windows and later": ["put spotify and notes side by side", "put them all on one screen", "hide it on the dock", "minimize spotify",
                                   "in 2 minutes open spotify", "at 5 pm turn on dark mode", "cancel my plans"],
             "Bible": ["read me the verse", "give me another verse", "add the bible verse widget"],
@@ -6030,6 +6030,21 @@ class Voice:
         self.helper, self.made, self.talking, self.memory = None, None, False, 0
         self.starting = threading.Lock()
         self.blocked = False              # no room for it under the RAM limit
+        self.device = lambda: False       # is an iPad or phone playing his voice right now?
+        self.clips = {}                   # what it should play: {id: (sound, words)}, only in memory
+
+    def put(self, file, turn, words=""):
+        """Plays a sound file here, or hands it to the iPad and waits as long as it lasts."""
+        if not self.device():
+            return self._play(["afplay", file], turn)
+        with wave.open(str(file)) as w:
+            lasts = w.getnframes() / w.getframerate()
+        if turn != self.turn:
+            return
+        self.clips[secrets.token_hex(6)] = (Path(file).read_bytes(), words)
+        end = time.time() + lasts + 0.3
+        while turn == self.turn and time.time() < end:
+            time.sleep(0.05)
 
     def natural(self):
         """Which natural voice to use, if any."""
@@ -6122,7 +6137,7 @@ class Voice:
                     return []
                 if "file" not in done:
                     return parts[n:]
-                self._play(["afplay", done["file"]], turn)
+                self.put(done["file"], turn, parts[n])
         return []
 
     def _speak(self, text, turn, listen_after):
@@ -6138,7 +6153,13 @@ class Voice:
                 if left:
                     voice = load_settings()["voice"]
                     mac = [] if voice in ("", "mac") or voice in NATURAL else ["-v", voice]
-                    self._play(["say", *mac, "-f", "-"], turn, " ".join(left))
+                    if self.device():
+                        with tempfile.TemporaryDirectory(prefix="nox-voice-") as folder:
+                            self._play(["say", *mac, "-o", f"{folder}/say.wav", "--data-format=LEI16@22050", "-f", "-"], turn, " ".join(left))
+                            if turn == self.turn:
+                                self.put(f"{folder}/say.wav", turn, " ".join(left))
+                    else:
+                        self._play(["say", *mac, "-f", "-"], turn, " ".join(left))
             except OSError as e:
                 print("voice:", repr(e), file=sys.stderr, flush=True)
             finally:
@@ -6149,6 +6170,7 @@ class Voice:
 
     def stop(self):
         self.turn += 1
+        self.clips = {}
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
 
@@ -7208,7 +7230,7 @@ def try_twice(action, apps):
 
 def talk(text):
     """Everything Nox can answer without opening or running anything through the parser. None if it isn't one of those."""
-    return (secret_talk(text) or speech_talk(text) or routine_talk(text) or rain_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
+    return (secret_talk(text) or answer_talk(text) or speech_talk(text) or routine_talk(text) or rain_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text)
             or see_talk(text) or HANDS.talk(text) or video_talk(text) or about_talk(text) or verse_talk(text) or widget_talk(text) or school_talk(text, installed_apps()) or quick_tool(text)
             or just_knows(text) or password_talk(text) or knowledge_talk(text) or meme_talk(text) or news_talk(text) or quick_answer(text)
             or (KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None))
@@ -7729,6 +7751,21 @@ def strange_words(words):
 
 KNOWN_WORDS = set("tree dis dat day den bed very berry wary light right ship chip sheep cheap jet yet bat vat sink think pull pool fool free three tin thin".split())      # real words: never swapped by themselves
 SPEECH = Speech()
+
+
+ANSWER_ON = re.compile(r"(?:please |can you |just )*(?:(answer(?: me)? on (?:the|my) screen|stay (?:quiet|silent)|stop talking out loud|(?:don't|do not) talk(?: back| out loud)?|quiet mode|answer quietly|only (?:show|write) (?:it|the answers?|your answers?))|"
+                       r"((?:talk|speak|answer)(?: to me| me)? (?:through|from|on|with|out of) (?:my |the )?(?:ipad|iphone|phone|tablet))|((?:talk|speak|answer) (?:(?:to me |me )?(?:out loud|aloud|from (?:my |the )?(?:mac|computer))|to me|back)(?: again)?))(?: please| from now on)?", re.I)
+
+
+def answer_talk(text):
+    """How he answers from now on."""
+    m = ANSWER_ON.fullmatch(clean(text).strip(" .!?").replace("\u2019", "'"))
+    if not m:
+        return None
+    where = "screen" if m[1] else "remote" if m[2] else "mac"
+    save_settings({"speak": where, "heavy": True})
+    return {"screen": "Okay, I'll answer on the screen", "mac": "Okay, I'll talk out loud",
+            "remote": "Okay, I'll talk from your iPad or phone. Turn the sound on there"}[where]
 
 
 SPELL_OUT = r"((?:[a-z](?:[\s,.-]+|$)){3,24})"
@@ -8474,6 +8511,8 @@ class Nox:
         self.glow = ("", 0)                          # the last thing done and when, for the glow
         HOOKS["step"] = self.set_step
         HOOKS["speak"], HOOKS["say"] = self.voice.speak_and_wait, self.voice.speak
+        self.ears_at, self.captions, self.hearing = 0, collections.deque(maxlen=12), ""      # captions: only in memory
+        self.voice.device = lambda: load_settings()["speak"] == "remote" and self.device_on()
         self.dousing = None
 
         def rain(how):
@@ -8506,6 +8545,19 @@ class Nox:
         self.dousing = threading.Timer(4, out)
         self.dousing.daemon = True
         self.dousing.start()
+
+    # ---- how he answers: on the screen, out loud here, or out loud from the iPad
+    def device_on(self):
+        """An iPad or phone with the sound on asked for news in the last few seconds."""
+        return time.time() - self.ears_at < 6
+
+    def talks(self):
+        s = load_settings()
+        return s["heavy"] and (s["speak"] == "mac" or s["speak"] == "remote" and self.device_on())
+
+    def caption(self, who, words):
+        if not self.lock_screen.on:
+            self.captions.append({"who": who, "text": private(str(words))[:400], "at": time.time()})
 
     def answer_offer(self, yes):
         """"hey Nox, yes" while it's offering a password."""
@@ -8551,6 +8603,7 @@ class Nox:
     def privacy(self):
         VAULT.lock()
         self.drop = None
+        self.captions.clear()
         self.lock_screen.lock()
         self.voice.stop()
         self.engine.order("mute")
@@ -8606,8 +8659,9 @@ class Nox:
                 if how in ("voice", "typed") and not self.lock_screen.on:
                     self.tab = max(self.tab, time.time() + 2)          # the moon brings the answer down
                 self.answer = {"text": str(result)[:600], "at": time.time(), "ok": ok}
+                self.caption("nox", result)
                 self.bubbles.put((result, hold))
-                if load_settings()["heavy"] and not self.lock_screen.on \
+                if self.talks() and not self.lock_screen.on \
                         and not cancel.is_set() and not JOB.spoke:
                     self.voice.speak(result, listen_after=JOB.waits or HANDS.free or result.endswith("?"))
                 elif JOB.waits or HANDS.free and not cancel.is_set():
@@ -8617,7 +8671,9 @@ class Nox:
             self.jobs.add(cancel)
             self.doing = heard
             self.set_step("Working on it")
-        self.bubbles.put(("Sure", 3))
+        if how in ("voice", "typed"):
+            self.caption("you", heard)
+        self.bubbles.put((random.choice(("Yeah, sure", "Sure", "On it", "Got it")), 3))
         threading.Thread(target=job, daemon=True).start()
 
     def busy(self):
@@ -8663,6 +8719,7 @@ class Nox:
 
     def hear_live(self, words):
         """The sentence so far. Shows it, and opens what's already clear."""
+        self.hearing = "" if self.lock_screen.on or private(words or "") != (words or "") else unstutter(words or "")
         if not words or self.lock_screen.on or PENDING.get():
             self.live = None if not words else self.live
             return
@@ -8755,7 +8812,7 @@ class Nox:
                     self.ram.update(speech=0, model=0)
                 if self.state == "on":
                     self.voice.blocked = False
-            if ("partial" in e or e.get("state") == "armed") and load_settings()["heavy"]:
+            if ("partial" in e or e.get("state") == "armed") and self.talks():
                 self.voice.warm()
             if "level" in e:
                 self.level = e["level"]
@@ -8782,6 +8839,7 @@ class Nox:
                 self.hear_live(e["partial"])
             if e.get("heard"):
                 text, live, early, self.live, self.early = e["heard"], self.live, self.early, None, []
+                self.hearing = ""
 
                 def work(text=text, live=live, early=early):
                     for t in early:
@@ -8797,7 +8855,7 @@ class Nox:
                     self.dictate_end()
                 elif quiet > PAUSE_ASK and WHISPER_MODE.parts and not WHISPER_MODE.asked:
                     WHISPER_MODE.asked = True
-                    if load_settings()["heavy"]:
+                    if self.talks():
                         self.voice.speak(f"Are you finished{sir()}?")
             elif time.time() - WHISPER_MODE.heard > WHISPER_MODE.IDLE:
                 self.dictate_end()
@@ -8855,14 +8913,22 @@ class Nox:
         return self.ram["speech"] + self.ram["model"] + self.voice.ram()
 
     # ---- what the window can call; each name is one message from the page
-    def ui_state(self):
+    def ui_clip(self, clip):
+        """One piece of his voice, for the iPad."""
+        sound, words = self.voice.clips.get(str(clip), (b"", ""))
+        return {"sound": base64.b64encode(sound).decode(), "text": words}
+
+    def ui_state(self, ears=False):
+        if ears:
+            self.ears_at = time.time()
         game = game_folder()
         log = read_log(game) if minecraft_pid() else ""
         return {"state": self.state, "wanted": self.engine.wanted, "problem": self.problem,
                 "doing": self.doing, "ram": self.total_ram() / 1024 ** 3, "storage": self.storage / 1e9,
                 "reminders": self.waiting, "settings": load_settings(), "version": VERSION,
                 "has_code": bool(self.lock_screen.saved()), "stops": self.stops,
-                "answer": self.answer, "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
+                "answer": self.answer, "captions": [] if self.lock_screen.on else list(self.captions), "hearing": self.hearing if self.state in ("on", "armed") else "",
+                "say": list(self.voice.clips), "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
                 "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
                 "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3, "ask_lesson": time.time() - self.lesson_asked < 3, "mood": self.mood if time.time() < self.mood_until else "",
                 "minecraft": {"running": bool(log), "baritone": has_baritone(game),
@@ -9896,7 +9962,7 @@ class Remote:
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
-               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck", "next", "make_mode", "skip_mode"}
+               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck", "next", "make_mode", "skip_mode", "clip"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()
@@ -9984,7 +10050,7 @@ class Remote:
     def call(self, message):
         ask = json.loads(message)
         method, args = ask["method"], ask.get("args", [])
-        if method not in self.ALLOWED or (method == "settings" and set(args[0]) - {"heavy", "wallpaper", "motion", "look"}):
+        if method not in self.ALLOWED or (method == "settings" and set(args[0]) - {"heavy", "speak", "wallpaper", "motion", "look"}):
             return {"id": ask["id"], "error": "Do that one on the Mac"}
         return self.nox.call(message)
 
@@ -10037,8 +10103,7 @@ class RemotePage(http.server.BaseHTTPRequestHandler):
             return self.reply(200, (BASE / "icon.png").read_bytes(), "image/png")
         if path != "/":
             return self.reply(404, "Not found", "text/plain")
-        page = "ui.html" if self.paired() else "pair.html"
-        self.reply(200, (BASE / page).read_bytes(), "text/html; charset=utf-8")
+        self.reply(200, page("ui.html" if self.paired() else "pair.html"), "text/html; charset=utf-8")      # with the moon and the widgets in it
 
     def do_POST(self):
         same_page = self.headers.get("Origin") == "http://" + self.headers.get("Host", "")
@@ -10222,7 +10287,7 @@ def main():
                 add_history("reminder", item["label"], "Rang")
                 label = "Reminder" if locked else item["label"]
                 threading.Thread(target=ring, args=(label,), daemon=True).start()
-                if load_settings()["heavy"] and not locked:
+                if nox.talks() and not locked:
                     nox.voice.speak(item["label"])
 
     quit_item.set_callback(leave)
