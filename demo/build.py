@@ -31,7 +31,6 @@ s=re.sub(r'const REMOTE=!\(.*?\);if\(REMOTE\)[^\n]*',"const REMOTE=false;",s,cou
 r("const HERE=false;","const HERE=true;")
 r("window.webkit.messageHandlers.nox.postMessage(text)","DEMO(id,method,args)")
 r('Say “hey "+called()+"”, or tap "+S.settings.hotkey[0].toUpperCase()+S.settings.hotkey.slice(1)+" twice"','Tap Talk now to try it"')
-r('off:"Tap the sun','off:"Tap the sun')
 DROP=open(R+"drop.html").read()
 import json
 css=re.search(r"<style>(.*?)</style>",DROP,re.S)[1]; fn=re.search(r'"use strict";\n(.*?)</script>',DROP,re.S)[1]

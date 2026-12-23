@@ -55,7 +55,9 @@ async function startDrop(root,call){
  const finish=text=>{show(el("div",{className:"done"}));const d=fit.querySelector(".done");d.innerHTML='<svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="36" fill="#93dcbc"/><path d="M23 39l11 11 20-23" fill="none" stroke="#0c3324" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';d.append(el("h1",{textContent:text,role:"status"}));fit.firstChild.style.padding="0";grow();setTimeout(close,1500)};
  let want=await call("drop");
  let agreed=false;
- async function next(){want=await call("drop");if(want.do==="warn")return warn();if(want.do==="offer")return offer();if(!want.made)return choose();if(!want.open)return unlock();if(want.do==="copy")try{await call("drop_copy");return finish("Copied for 30 seconds")}catch(e){return show(head(e.message),el("div",{className:"row"},later("Close")))}save()}
+ async function next(){want=await call("drop");if(want.do==="wake")return wakeUp();if(want.do==="warn")return warn();if(want.do==="offer")return offer();if(!want.made)return choose();if(!want.open)return unlock();if(want.do==="copy")try{await call("drop_copy");return finish("Copied for 30 seconds")}catch(e){return show(head(e.message),el("div",{className:"row"},later("Close")))}save()}
+ // he's asleep, and somebody said his name
+ function wakeUp(){const m=head("Nox is sleeping","Want me to wake up? Say “yeah”, or tap it.");show(m,el("div",{className:"row"},el("button",{type:"button",className:"go",textContent:"Yeah, wake up",onclick:()=>{call("wake",true);close()}}),el("button",{type:"button",textContent:"Keep sleeping",onclick:()=>{call("wake",false);close()}})));clearTimeout(idle);idle=setTimeout(close,16000)}
  // noticed a password box
  function quietly(s){let t=setTimeout(close,14000);const stay=()=>clearTimeout(t);s.addEventListener("pointerenter",stay);s.addEventListener("focusin",stay);s.addEventListener("click",stay)}
  async function take(id){try{await call("drop_copy",id);finish("Copied. Press ⌘V")}catch(e){show(head(e.message),el("div",{className:"row"},later("Close")))}}

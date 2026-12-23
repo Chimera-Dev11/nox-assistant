@@ -34,7 +34,8 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "It's spelled C H I M E R A" | Remembers how to write a name |
 | "Answer on the screen" | No sound, just words. "Talk to me out loud" brings his voice back |
 | "Talk from my iPad" | His voice comes from there |
-| "Rainfall" | Rain puts the fire out, and he turns off |
+| "Rainfall" | Rain puts the fire out, and he goes to sleep |
+| "Hey Nox", while he's asleep | Asks if he should wake up. Say "yeah" |
 | "Put the moon on my desktop" | A widget you click to turn him on or off |
 | "Daylight" | Full brightness, and Night Shift off |
 | "Be cool" | Puts on his sunglasses |
