@@ -2468,3 +2468,31 @@ def test_lists_small_talk_and_one_more(bible):
     assert "214" in nox.handle("what's my locker number")
     assert nox.handle("flip a coin") in ("Heads", "Tails") and nox.handle("another one") in ("Heads", "Tails")
     assert nox.handle("square root of 81") == "9" and nox.handle("half of 90") == "45"
+
+
+def test_the_voice_stops_before_it_learns_yours(monkeypatch):
+    import time
+    app = nox.Nox()
+    monkeypatch.setattr(app.engine, "order", lambda *a: None)
+    monkeypatch.setattr(app.engine, "on", lambda *a: None)
+    monkeypatch.setattr(app.voice, "order", lambda *a: None)
+    monkeypatch.setattr(app.voice, "natural", lambda: "")
+    play = app.voice._play
+    monkeypatch.setattr(app.voice, "_play", lambda command, turn, words=None: play(["sleep", "9"], turn))
+
+    def quiet_soon():
+        end = time.time() + 2
+        while time.time() < end and app.voice.talking:
+            time.sleep(0.02)
+        return not app.voice.talking
+    for stop in (lambda: app.ui_teach(True), app.ui_hush):
+        app.ui_test_voice()
+        time.sleep(0.2)
+        assert app.voice.talking
+        stop()
+        assert quiet_soon()
+        app.ui_test_voice()                                               # stopped before it even starts
+        stop()
+        time.sleep(0.2)
+        assert quiet_soon()
+    app.ui_teach(False)

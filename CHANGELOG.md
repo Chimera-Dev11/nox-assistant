@@ -2,6 +2,11 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.24.1
+
+**Fixed**
+- In the welcome screens, a voice you tried kept talking on the next page, right when you had to say "hey Nox" 5 times. Now it stops when you leave the page, even if you tap Next before it starts
+
 ## 0.24.0
 
 **New**

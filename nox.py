@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.24.0"
+VERSION = "0.24.1"
 
 
 class NoxError(Exception):
@@ -7060,6 +7060,7 @@ class Nox:
     def ui_teach(self, on=None):
         """Showing Nox how you say its name."""
         if on:
+            self.voice.stop()                         # his ears are off while he talks, so he can't be talking now
             EARS.begin()
             if not self.engine.wanted:
                 self.engine.on()
@@ -7212,6 +7213,10 @@ class Nox:
 
     def ui_test_voice(self):
         self.voice.speak("Hi, I'm Nox, your helper. What should we do first?")
+
+    def ui_hush(self):
+        """The page with the voices closed, so stop trying one out."""
+        self.voice.stop()
 
     def ui_talk(self):
         if self.lock_screen.on:
