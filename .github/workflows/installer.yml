@@ -2,7 +2,7 @@ name: Installer
 on:
   push:
     branches: [main]
-    paths: [install.sh, tests/installed_check.py, .github/workflows/installer.yml]
+    paths: [install.sh, tests/installed_check.py, nox.py, .github/workflows/installer.yml]
   workflow_dispatch:
 permissions:
   contents: read

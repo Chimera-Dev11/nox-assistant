@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path(tempfile.mkdtemp())
+shutil.copytree(ROOT / "icons", HOME / "icons")
 for f in ("nox.py", "ui.html", "lock.html", "pair.html", "icon.png"):
     shutil.copy(ROOT / f, HOME / f)
 sys.path.insert(0, str(HOME))
@@ -45,6 +46,57 @@ def pixels(name):
 def near(a, color, slack=26):
     """How much of the picture is about this color, from 0 to 1."""
     return float((abs(a - color).max(axis=-1) < slack).mean())
+
+
+def pretend_discord():
+    """Builds FakeDiscord.swift into ~/Applications/Discord.app."""
+    box = Path.home() / "Applications/Discord.app/Contents"
+    (box / "MacOS").mkdir(parents=True, exist_ok=True)
+    (box / "Info.plist").write_text("""<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
+<key>CFBundleName</key><string>Discord</string><key>CFBundleExecutable</key><string>Discord</string>
+<key>CFBundleIdentifier</key><string>test.fake.discord</string><key>CFBundlePackageType</key><string>APPL</string>
+</dict></plist>""")
+    subprocess.run(["swiftc", "-o", str(box / "MacOS/Discord"), str(ROOT / "tests/FakeDiscord.swift")], check=True)
+
+
+def use_apps(n):
+    """Find a friend, read, write, click. Needs the Accessibility permission, which test Macs may not give."""
+    import ApplicationServices
+    if not ApplicationServices.AXIsProcessTrusted():
+        print("skip  using apps: this Mac hasn't given the Accessibility permission", flush=True)
+        return
+    apps, seen = nox.installed_apps(), []
+    nox.write_message = lambda who, gist, lines: seen.extend(lines) or f"hey, {gist}"
+    nox.ask_model = lambda text, _: todo
+    said = lambda: nox.read_history()["rows"][0]["did"]     # noqa: E731
+
+    def run(text, *actions):
+        nonlocal todo
+        todo = list(actions)
+        n.ui_command(text)
+        time.sleep(1)
+        end = time.time() + 40
+        while n.jobs and time.time() < end:
+            time.sleep(0.2)
+        time.sleep(0.3)
+        return said()
+
+    todo = []
+    got = run("zz message", {"type": "message", "target": "Diego", "text": "it works"})
+    check("Discord: finds Diego and writes a draft", "Send it?" in got, got)
+    check("Discord: reads the chat first", any("new app" in x for x in seen), str(seen[-4:]))
+    chat = nox.Discord(apps)
+    check("Discord: nothing is sent yet", not any("SENT" in x for x in chat.lines()))
+    shot("6-discord")
+    check("Discord: sends after a yes", run("send it").startswith("Sent it to"), said())
+    check("Discord: the message arrived whole", any("SENT hey, it works" in x for x in chat.lines()), str(chat.lines()[-2:]))
+    got = run("zz message", {"type": "message", "target": "Nobody", "text": "hi"})
+    check("Discord: won't guess at a stranger", "couldn't open" in got, got)
+    check("clicks a button by name", run("zz click", {"type": "click", "target": "mute button", "text": "Discord"}) == "Clicked Mute", said())
+    got = run("zz click", {"type": "click", "target": "send friend request", "text": "Discord"})
+    check("risky buttons ask first", got.endswith("?") and nox.PENDING.get() is not None, got)
+    n.ui_confirm(False)
+    subprocess.run(["pkill", "-x", "Discord"])
 
 
 # catch the pieces as main() makes them, and leave the heavy models out
@@ -94,6 +146,7 @@ def poke():
         time.sleep(4)
         print("      close said:", nox.read_history()["rows"][0]["did"], flush=True)
 
+        use_apps(n)
         n.ui_stop()
         time.sleep(0.9)
         check("rain falls", bool(app["Rain"].panels))
@@ -156,4 +209,5 @@ def poke():
 
 
 threading.Thread(target=poke, daemon=True).start()
+pretend_discord()
 nox.main()

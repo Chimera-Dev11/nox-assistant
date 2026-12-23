@@ -14,12 +14,13 @@ command -v ollama >/dev/null || brew install ollama
 mkdir -p "$HOME/Nox" "$HOME/Applications"
 # Macs ignore capitals in folder names, so a clone at ~/nox IS ~/Nox: nothing to copy then
 [ "$SRC" -ef "$HOME/Nox" ] || cp "$SRC/nox.py" "$SRC/ui.html" "$SRC/lock.html" "$SRC/pair.html" "$SRC/icon.png" "$HOME/Nox/"
+[ "$SRC" -ef "$HOME/Nox" ] || { mkdir -p "$HOME/Nox/icons"; cp "$SRC"/icons/*.png "$HOME/Nox/icons/"; }
 cd "$HOME/Nox"
 
 echo "== Installing Python packages"
 [ -x venv/bin/python ] || "$(brew --prefix python@3.12)/bin/python3.12" -m venv venv
 venv/bin/pip install -q --upgrade pip
-venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit psutil segno "nbtlib==2.0.4"
+venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices psutil segno "nbtlib==2.0.4"
 
 echo "== Downloading the speech model"
 venv/bin/python -c 'from huggingface_hub import snapshot_download as d; d("mlx-community/whisper-small-mlx", local_dir="whisper")'
@@ -47,6 +48,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleIdentifier</key><string>local.nox.voice</string>
 <key>CFBundleExecutable</key><string>nox</string>
 <key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>nox</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>LSUIElement</key><true/>
 <key>NSMicrophoneUsageDescription</key><string>Nox listens for "hey Nox". Audio stays on this Mac.</string>
@@ -58,6 +60,14 @@ cat > "$APP/Contents/MacOS/nox" <<'RUN'
 exec "$HOME/Nox/venv/bin/python" "$HOME/Nox/nox.py"
 RUN
 chmod +x "$APP/Contents/MacOS/nox"
+SET="$(mktemp -d)/nox.iconset"
+mkdir -p "$SET" "$APP/Contents/Resources"
+for size in 16 32 128 256 512; do
+  sips -z $size $size icons/app.png --out "$SET/icon_${size}x${size}.png" >/dev/null
+  sips -z $((size * 2)) $((size * 2)) icons/app.png --out "$SET/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$SET" -o "$APP/Contents/Resources/nox.icns"
+touch "$APP"
 codesign --force -s - "$APP" 2>/dev/null || true
 
 open "$APP"

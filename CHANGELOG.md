@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.6.0
+
+**New**
+- Memory: Nox remembers the last 30 things you asked, so "close that" and "open it again" work
+- Each night those prompts become a short note and get deleted. Day notes shrink into a week note, and week notes into a month note
+- A Memory tab to read the notes or make Nox forget them
+- "Tell Diego what we made yesterday" writes a Discord message from your notes and waits for you to say "send it"
+- "What did Diego say?" reads a Discord chat and tells you
+- "Click New message" and "type hello" in the app you're using. Risky buttons like Send, Delete and Buy ask first
+- A real app icon, a moon in the menu bar, and an icon in the Dock while the window is open
+
 ## 0.5.0
 
 **New**
