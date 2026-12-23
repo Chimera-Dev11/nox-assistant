@@ -2,6 +2,18 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.17.0
+
+**New**
+- Over 1,000 things Nox does without the AI: about 300 websites, searching inside 42 of them, Mac settings, keyboard shortcuts, capitals, elements, the time around the world and more. A test says every one of them to Nox and fails if the AI is used
+- Tap Command twice and a small tab slides down and listens. It shows your words, then the answer. Tap twice again to cancel
+- "What can I say?" shows the whole list, and you can search it
+- "New tab", "zoom in", "copy that" and other shortcuts press the keys for you in the app you're using. Nox never presses Return or Delete this way
+- "Search red filament on Amazon", "open wifi settings", "what's the capital of Japan", "copy the fire emoji", "tell me a joke"
+
+**Changed**
+- The talk key starts as Command. If you already picked one in Settings, yours stays
+
 ## 0.16.0
 
 **New**

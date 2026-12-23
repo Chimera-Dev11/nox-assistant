@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.16.0"
+VERSION = "0.17.0"
 
 
 class NoxError(Exception):
@@ -57,7 +57,7 @@ class Stopped(Exception):
 
 
 # ================================================================ settings
-DEFAULTS = {"language": "en", "hotkey": "option", "max_ram": 8, "max_storage": 20,
+DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 20,
             "save_audio": False, "minecraft_instance": "", "servers": "",
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
@@ -113,7 +113,7 @@ def save_settings(changes):
 # ================================================================ jobs
 JOB = threading.local()          # .cancel: an Event that Stop sets; .depth: sequences in sequences
 HOOKS = {"stop": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
-         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None,
+         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None,
          "step": lambda text: None, "speak": lambda text: None}
 
 
@@ -212,6 +212,25 @@ def find_app(name, apps):
     return None
 
 
+class Words:
+    """Things Nox just knows, from words.json: websites, Mac settings, keyboard shortcuts, school facts, emoji.
+    Read once, when first needed."""
+    def __getattr__(self, name):
+        found = json.loads((Path(__file__).resolve().parent / "words.json").read_text())
+        for key, value in found.items():
+            setattr(self, key, value)
+        return found[name]
+
+
+WORDS = Words()
+
+
+def big_site(name):
+    """'thingiverse' -> its address, from the list that comes with Nox."""
+    hit = WORDS.sites.get(name) or WORDS.sites.get(re.sub(r"[^a-z0-9 ]", " ", name).strip())
+    return f"https://{hit[0]}" if hit else None
+
+
 class Sites:
     """Websites you said yes to, what you call them, and the browser you showed Nox for each one.
     {"youtube.com": {"name": "youtube", "browser": "Google Chrome", "ok": true}}, in sites.json."""
@@ -246,7 +265,7 @@ class Sites:
 
     def ok(self, url):
         host = self.host(url)
-        return host in {self.host(u) for u in SITES.values()} or bool(self.load().get(host, {}).get("ok"))
+        return host in known_hosts() or bool(self.load().get(host, {}).get("ok"))
 
     def browser(self, url):
         """The browser you showed for this site. If you always show the same one, that's for new sites too."""
@@ -258,6 +277,13 @@ class Sites:
 
 
 SITE_BOOK = Sites()
+KNOWN_HOSTS = set()
+
+
+def known_hosts():
+    if not KNOWN_HOSTS:
+        KNOWN_HOSTS.update(Sites.host(u) for u in (*SITES.values(), *("https://" + x[0] for x in WORDS.sites.values()), *WORDS.search.values()))
+    return KNOWN_HOSTS
 
 
 def online():
@@ -281,7 +307,7 @@ def site_url(target):
     t = target.strip(" .!?,")
     if t.lower() in SITES:
         return SITES[t.lower()]
-    if known := SITE_BOOK.named(t.lower()):
+    if known := SITE_BOOK.named(t.lower()) or big_site(t.lower()):
         return known
     if not re.match(r"https?://", t, re.I):
         t = "https://" + t
@@ -879,8 +905,52 @@ def browser_name(word):
     return BROWSER_NAMES.get(word) or word.title()
 
 
+SEARCH_ON = (re.compile(r"(?:search|look up|look|find)(?: for)? (.+?) (?:on|in|with) (.+)", re.I),
+             re.compile(r"(?:search|look on|look in) (.+?) for (.+)", re.I))
+PANE_WORDS = {"wi fi": "wifi", "wi-fi": "wifi", "notifications": "notification", "displays": "display", "monitor": "display", "volume": "sound",
+              "audio": "sound", "printers": "printer", "update": "software update", "background": "wallpaper", "power": "energy",
+              "security": "privacy", "privacy and security": "privacy", "account": "users", "accounts": "internet accounts", "time": "date and time"}
+KEY_WORDS = {"copy": "copy that", "copy this": "copy that", "copy it": "copy that", "paste": "paste it", "paste that": "paste it", "paste this": "paste it",
+             "cut": "cut that", "cut this": "cut that", "undo that": "undo", "undo it": "undo", "redo that": "redo", "save": "save this file",
+             "save it": "save this file", "save this": "save this file", "save the file": "save this file", "reload": "refresh", "refresh the page": "refresh",
+             "reload the page": "refresh", "refresh this": "refresh", "back": "go back", "forward": "go forward", "print": "print this",
+             "make it bold": "bold", "make it italic": "italic", "underline it": "underline", "go full screen": "full screen", "make it full screen": "full screen",
+             "exit full screen": "full screen", "minimize this": "minimize", "minimize it": "minimize", "minimize this window": "minimize",
+             "close this tab": "close tab", "close the tab": "close tab", "close this window": "close window", "last tab again": "reopen tab",
+             "bring back that tab": "reopen tab", "reopen that tab": "reopen tab", "incognito": "new private window", "new incognito window": "new private window",
+             "private window": "new private window", "bigger": "zoom in", "smaller": "zoom out", "normal size": "reset zoom", "bookmark this page": "bookmark this",
+             "select everything": "select all", "find": "find on page", "scroll": "scroll down", "go down": "scroll down", "go up": "scroll up", "page down": "scroll down",
+             "page up": "scroll up", "go to the top": "top of page", "scroll to the top": "top of page", "go to the bottom": "bottom of page",
+             "scroll to the bottom": "bottom of page", "switch windows": "next window", "show all windows": "mission control", "escape": "press escape",
+             "hide this": "hide this app", "quit this": "quit this app", "emojis": "emoji picker", "comment this": "comment this line",
+             "previous window": "next window", "search my mac": "spotlight", "search the mac": "spotlight"}
+
+
+def known_words(cmd):
+    """Mac settings, shortcuts and searching one site. None if it's none of those."""
+    t = re.sub(r"\s+", " ", cmd.lower()).strip(" .!?,")
+    if m := re.fullmatch(r"(?:(?:open|show|go to|take me to)(?: me)? )?(?:the |my )?(.+?) (?:settings|preferences)", t):
+        if pane := WORDS.panes.get(PANE_WORDS.get(m[1], m[1])):
+            return [{"type": "pane", "target": m[1], "text": pane}]
+    if t in ("about this mac", "open about this mac", "software update", "check for updates"):
+        name = "about this mac" if "about" in t else "software update"
+        return [{"type": "pane", "target": name, "text": WORDS.panes[name]}]
+    bare = re.sub(r"^(?:open|make|do|press|hit|show|start|give)(?: me)? (?:a |an |the )?", "", t)
+    for words in (t, bare):
+        if (name := KEY_WORDS.get(words, words)) in WORDS.keys:
+            return [{"type": "shortcut", "target": name}]
+    for i, pattern in enumerate(SEARCH_ON):
+        if m := pattern.fullmatch(cmd.strip(" .!?,")):
+            what, where = (m[1], m[2]) if i == 0 else (m[2], m[1])
+            if base := WORDS.search.get(re.sub(r"^(?:the|my)\s+", "", where.lower())):
+                return [{"type": "site_search", "target": clean(what), "text": where.lower(), "url": base + urllib.parse.quote_plus(clean(what))}]
+    return None
+
+
 def parse_one(cmd, apps):
     """One command -> list of actions, or None if it needs the language model."""
+    if known := known_words(cmd):
+        return known
     if m := re.fullmatch(r"(?:(?:turn on|turn off|start|stop|enter|exit|leave) )?(?:the )?danger(?: mode)?(?: (?:on|off))?", cmd, re.I):
         return [{"type": "danger", "target": "", "mode": "off" if re.search(r"\b(?:off|stop|exit|leave)\b", cmd, re.I) else "on"}]
     if m := re.fullmatch(r"(?:open|go|start)(?: up)?(?: something| a (?:site|website|page))?(?: up)? (?:on|in) (.+)", cmd, re.I):
@@ -1636,6 +1706,105 @@ def school_talk(text, apps):
     if DO_IT.search(t) and not re.match(r"(?:remind|when|how|should|did|tell|message|add|i )", t, re.I):
         return "I won't do it for you, but I'll do it with you. " + start_school(apps) + ". Say “give me a hint” when you're stuck"
     return None
+
+
+# ================================================================ things it just knows
+KEY_CODES = {**dict(zip("asdfhgzxcv", range(10))), "b": 11, "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21,
+             "6": 22, "5": 23, "=": 24, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29, "]": 30, "o": 31, "u": 32, "[": 33, "i": 34, "p": 35, "l": 37,
+             "j": 38, "k": 40, ",": 43, "/": 44, "n": 45, "m": 46, ".": 47, "tab": 48, "space": 49, "`": 50, "escape": 53, "pageup": 116,
+             "pagedown": 121, "left": 123, "right": 124, "down": 125, "up": 126}
+KEY_FLAGS = {"shift": 0x20000, "ctrl": 0x40000, "opt": 0x80000, "cmd": 0x100000}
+
+
+def shortcut(name):
+    """Presses the keys for you, in the app you're using."""
+    *held, key = WORDS.keys[name].split()
+    app, pid = front_app()
+    if not pid or pid == os.getpid():
+        app, pid = FRONT["name"], FRONT["pid"]
+    if not pid:
+        raise NoxError("Click the app you want first")
+    if app in HANDS_OFF - {"Terminal", "iTerm2", "System Settings"} or app in ("Terminal", "iTerm2") and name == "paste it":
+        raise NoxError(f"I don't press keys in {app}. Do that one yourself")
+    Keyboard(pid, app).key(KEY_CODES[key], None, sum(KEY_FLAGS[x] for x in held))
+    return name[0].upper() + name[1:]
+
+
+def just_knows(text):
+    """School facts, times, jokes and emoji, from the list. None if it isn't there."""
+    t = re.sub(r"\s+", " ", clean(text).lower().replace("’", "'")).strip(" ?.")
+    t = re.sub(r"^(?:what's|whats)\b", "what is", t)
+    if m := re.fullmatch(r"(?:what is |tell me )?(?:the )?capital (?:city )?(?:of|for) (?:the )?(.+)", t):
+        places = {k.lower().removeprefix("the "): (k, v) for k, v in WORDS.capitals.items()}
+        states = {k.lower(): (k, v) for k, v in WORDS.states.items()}
+        name = {"usa": "united states", "us": "united states", "america": "united states", "uk": "united kingdom", "england": "united kingdom",
+                "congo": "dr congo", "czech republic": "czechia", "holland": "netherlands", "uae": "united arab emirates",
+                "east timor": "timor-leste", "swaziland": "eswatini", "burma": "myanmar", "turkiye": "turkey"}.get(m[1], m[1])
+        country, state = places.get(name), states.get(name)
+        if country and state:
+            return f"{country[1]} for the country, {state[1]} for the state"
+        return (country or state or (None, None))[1]
+    if m := re.fullmatch(r"(?:what is |what's )?(?:the )?(?:chemical )?(symbol|atomic number|number) (?:for|of) ([a-z]+)", t):
+        if hit := WORDS.elements.get({"aluminium": "aluminum", "sulphur": "sulfur"}.get(m[2], m[2])):
+            return hit[0] if m[1] == "symbol" else str(hit[1])
+    if m := re.fullmatch(r"what element (?:is|has the symbol|is number|has atomic number) (?:number )?([a-z]{1,2}|\d{1,3})", t):
+        return next((f"{k.capitalize()}, {s}, number {n}" for k, (s, n) in WORDS.elements.items() if m[1] in (s.lower(), str(n))), None)
+    if m := re.fullmatch(r"(?:what time is it|what is the time|time|the time)(?: right now)? in (.+)", t):
+        if zone := WORDS.zones.get(unicodedata.normalize("NFKD", m[1]).encode("ascii", "ignore").decode()):
+            import zoneinfo
+            there, here = datetime.datetime.now(zoneinfo.ZoneInfo(zone)), datetime.datetime.now()
+            day = "" if there.date() == here.date() else " tomorrow" if there.date() > here.date() else " yesterday"
+            return f"{there:%I:%M %p}".lstrip("0") + day + f" in {m[1].title()}"
+    if m := re.fullmatch(r"(?:copy|get|give me|find)(?: me)? (?:the |a |an )?(.+?) emoji", t):
+        names = WORDS.emoji
+        hit = m[1] if m[1] in names else min((n for n in names if m[1] in n.split() or n.startswith(m[1])), key=len, default=None)
+        if hit:
+            clipboard(names[hit])
+            return f"Copied {names[hit]}"
+        return None
+    if re.fullmatch(r"(?:tell me |say )?(?:a |another )?(?:joke|something funny)(?: please)?|make me laugh", t):
+        return random.choice(WORDS.jokes)
+    if m := re.fullmatch(r"roll (?:a |the )?d ?(\d{1,3})", t):
+        return str(random.randint(1, max(2, int(m[1]))))
+    facts = WORDS.facts
+    if t in facts:
+        return facts[t]
+    if QUESTION.match(t):                                     # "how many bones are in the human body"
+        want = set(t.split()) - {"the", "a", "an", "there", "human", "in", "for", "of"}
+        for q, a in facts.items():
+            if want == set(q.split()) - {"the", "a", "an", "there", "in", "for", "of"}:
+                return a
+    return None
+
+
+def every_command():
+    """What you can say without the AI, by kind. The tests say every one of these to Nox."""
+    seen = {"Open a website": [f"open {n}" for n in (*SITES, *WORDS.sites)],
+            "Search a website": [f"search cats on {n}" for n in WORDS.search],
+            "Press keys for you": list(WORDS.keys),
+            "Mac settings": [f"open {n} settings" for n in WORDS.panes if n != "about this mac"] + ["about this mac"],
+            "Mac tools": ["volume 30", "louder", "quieter", "mute", "unmute", "dark mode", "light mode", "take a screenshot", "screen off", "stay awake",
+                          "let it sleep", "hide everything", "empty the trash", "put the mac to sleep", "restart my mac", "shut down my mac"],
+            "Folders and files": [f"open my {f} folder" for f in FOLDERS] + ["open the file called science project", "open my nox files"],
+            "Music": ["play music", "pause the music", "next song", "previous song"],
+            "Reminders": ["remind me in 10 minutes to stretch", "remind me at 8 to do homework", "set a timer for 5 minutes", "cancel my reminders",
+                          "what is my next reminder"],
+            "Notes and memory": ["take a note buy filament", "read my notes", "remember that my locker number is 214", "what do you know about my locker",
+                                 "forget about my locker number"],
+            "School": ["school mode", "stop school mode", "what's due", "add homework math page 12 due Friday"],
+            "Capitals": [f"what is the capital of {n}" for n in dict.fromkeys((*WORDS.capitals, *WORDS.states))],
+            "Elements": [f"what is the symbol for {n}" for n in WORDS.elements],
+            "Time around the world": [f"what time is it in {n}" for n in WORDS.zones],
+            "Quick facts": list(WORDS.facts),
+            "Quick answers": ["what time is it", "what day is it", "flip a coin", "roll a dice", "roll a d20", "tell me a joke", "what is 12 times 8",
+                              "15 percent of 80", "convert 5 feet to centimeters", "72 f in c", "how do you spell necessary",
+                              "how many days until christmas", "pick a number between 1 and 10", "how many words did i copy", "read what i copied",
+                              "make what i copied uppercase", "copy the fire emoji", "how much space do i have", "are you connected to the internet"],
+            "Minecraft": ["open minecraft and make a new world", "mine 16 iron", "mine diamonds", "chop 32 wood", "go home", "set home", "farm", "explore"],
+            "Passwords": ["open my passwords", "lock my passwords", "copy my roblox password", "save my discord password"],
+            "Nox itself": [f"add a {n} widget" for _, n in WIDGETS.values()] + [f"change the wallpaper to {w}" for w in WALLPAPERS]
+            + ["heavy mode on", "heavy mode off", "privacy mode", "connect my ipad", "stop everything", "turn off danger mode", "what can you do"]}
+    return {k: list(dict.fromkeys(v)) for k, v in seen.items()}
 
 
 # ================================================================ quick tools
@@ -2647,7 +2816,7 @@ def known_name(text, apps):
         return "open_app", lower[want]
     where = IN_BROWSER.fullmatch(t)
     t = where[1] if where else t
-    url = site_url(t) if t in SITES or SITE_BOOK.named(t) else None
+    url = site_url(t) if t in SITES or SITE_BOOK.named(t) or big_site(t) else None
     return ("open_site", t, browser_name(where[2]) if where else SITE_BOOK.browser(url)) if url else None
 
 
@@ -3245,7 +3414,8 @@ def quick_answer(text):
         return widget_setting("note", "text") or "Your note is empty"
     if re.fullmatch(r"how much (?:space|storage|disk space) (?:do i have|is|do i have left|is left|is free)(?: left)?", t):
         return f"{shutil.disk_usage(HOME).free / 1e9:.0f} gigabytes free"
-    if re.fullmatch(r"what can you do|help", t):
+    if re.fullmatch(r"what can you do|help|what can i say|(?:show me )?(?:all )?(?:the |your )?commands", t):
+        HOOKS["commands"]()
         return ("I can open apps, sites and files, run your sequences, set reminders, take notes, play Minecraft, "
                 "control music, do math, and lock the Mac. In heavy mode I answer questions too")
     if (sum_ := calculate(t)) is not None:
@@ -4133,6 +4303,16 @@ def do(action, apps):
         return target
     if kind == "mac":
         return mac_tool(target)
+    if kind == "pane":
+        run(["open", "x-apple.systempreferences:" + WORDS.panes.get(PANE_WORDS.get(target, target), "")])
+        return f"Opened {target}" + ("" if target in ("about this mac", "software update") else " settings")
+    if kind == "shortcut":
+        return shortcut(target)
+    if kind == "site_search":
+        where = str(action.get("text", ""))
+        url = WORDS.search.get(where, WORDS.search["google"]) + urllib.parse.quote_plus(target)
+        open_site(where, url, "", apps)
+        return f"Searched {where} for {target[:40]}"
     if kind == "note":
         return take_note(target)
     if kind == "music":
@@ -4249,7 +4429,7 @@ def handle(text, early=()):
             raise NoxError("I don't keep card numbers or codes like that. Don't say them out loud")
         HOOKS["passwords"](do="save", name=whose_password(text))
         return "Type it up top, so it's exactly right. I didn't keep what you said"
-    if answer := school_talk(text, installed_apps()) or quick_tool(text):
+    if answer := school_talk(text, installed_apps()) or quick_tool(text) or just_knows(text):
         return answer
     if answer := password_talk(text) or knowledge_talk(text) or quick_answer(text) or (
             KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None):
@@ -4417,7 +4597,7 @@ def listener():
 
     blocks = queue.Queue()
     seg, heard_anything, started = Segmenter(), False, time.time()
-    looked, cost, tries = 0, 0.1, 0
+    looked, cost, tries, beat = 0, 0.1, 0, 0
     with sd.InputStream(samplerate=RATE, blocksize=BLOCK, channels=1, dtype="float32",
                         callback=lambda d, *_: blocks.put(d[:, 0].copy())):
         say(state="on")
@@ -4437,6 +4617,10 @@ def listener():
                 seg.buf, seg.loud = None, 0
                 seg.pre.clear()
                 continue
+            if armed[0]:                                       # lets the listening tab move with your voice
+                beat += 1
+                if beat % 3 == 0:
+                    say(level=round(float(np.sqrt(np.mean(block ** 2))), 4))
             phrase = seg.feed(block)
             if phrase is None:
                 if seg.buf is None:
@@ -4735,7 +4919,9 @@ class Nox:
         self.live, self.early = None, []
         self.stops, self.rain = 0, False             # rain: the main thread should draw it now
         HOOKS["remote"] = lambda: setattr(self, "remote_asked", time.time())
-        self.vault_asked, self.drop = 0, None
+        self.vault_asked, self.drop, self.commands_asked = 0, None, 0
+        HOOKS["commands"] = lambda: setattr(self, "commands_asked", time.time())
+        self.tab, self.level, self.listen_soon, self.tapped_off = 0, 0.0, False, 0    # the listening tab: up until this time
         HOOKS["passwords"], HOOKS["offer"] = self.want_passwords, self.answer_offer
         self.spotter = Spotter(self)
         self.glow = ("", 0)                          # the last thing done and when, for the glow
@@ -4917,6 +5103,7 @@ class Nox:
                     self.bubbles.put((self.problem, 5))
             if "state" in e:
                 if e["state"] == "armed":
+                    self.tab = time.time() + 12
                     self.bubbles.put(("Listening…", 8.5))
                     if e.get("called"):
                         add_history("voice", "Hey Nox", "Waited for a command", ts=e.get("ts"))
@@ -4926,11 +5113,17 @@ class Nox:
                     self.engine.order("mute")
                 self.state = e["state"]
                 if self.state == "off":
+                    self.listen_soon = self.listen_soon and self.engine.wanted
                     self.ram.update(speech=0, model=0)
                 if self.state == "on":
                     self.voice.blocked = False
             if ("partial" in e or e.get("state") == "armed") and load_settings()["heavy"]:
                 self.voice.warm()
+            if "level" in e:
+                self.level = e["level"]
+            if e.get("state") == "on" and self.listen_soon and not self.lock_screen.on:
+                self.listen_soon, self.tab = False, time.time() + 12
+                self.engine.listen()
             if "taught" in e and EARS.on:
                 EARS.hear(e["taught"])
                 if not EARS.on:
@@ -5004,7 +5197,7 @@ class Nox:
                 "has_code": bool(self.lock_screen.saved()), "stops": self.stops,
                 "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
                 "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
-                "ask_passwords": time.time() - self.vault_asked < 3,
+                "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3,
                 "minecraft": {"running": bool(log), "baritone": has_baritone(game),
                               "server": current_server(log) if log else None,
                               "template": (game / "saves" / TEMPLATE_WORLD / "level.dat").exists(),
@@ -5115,6 +5308,10 @@ class Nox:
         elif kind in TUTOR:
             self.start(lambda: tutor(kind), "button", {"explain": "Explain this", "hint": "Give me a hint", "quiz": "Quiz me",
                                                        "check": "Check my work", "start": "Where do I start?"}[kind])
+
+    def ui_commands(self):
+        found = every_command()
+        return {"kinds": [{"name": k, "say": v} for k, v in found.items()], "total": sum(map(len, found.values())), "emoji": len(WORDS.emoji)}
 
     def ui_convert(self, text):
         return convert(str(text))
@@ -5279,10 +5476,21 @@ class Nox:
         if self.lock_screen.on:
             return
         self.voice.stop()
-        if self.state in ("on", "armed"):
+        self.tab = time.time() + 12
+        if self.state == "armed":                      # tapped again: never mind
+            self.engine.order("stop")
+            self.bubbles.put(("Never mind", 1))
+        elif self.state == "on":
             self.engine.listen()
-        else:
-            self.bubbles.put(("Nox is off", 2))
+        elif self.engine.wanted or time.time() - self.tapped_off < 6:       # waking up: listen as soon as it can
+            self.listen_soon = True
+            self.tab = time.time() + 90
+            self.bubbles.put(("Waking up. One moment", 60))
+            if not self.engine.wanted:
+                self.engine.on()
+        else:                                          # you turned it off, so one slip of the keys won't turn it on
+            self.tapped_off = time.time()
+            self.bubbles.put(("Nox is off. Tap twice again to wake it", 5))
 
     def ui_stop(self):
         self.stop(True)
@@ -5627,6 +5835,68 @@ def make_drop(nox):
     return drop
 
 
+def make_tab(nox):
+    """The tab that slides down when you tap the talk key twice: bars that move with your voice, your words as you say
+    them, then the answer. It never takes the keyboard or your clicks. The looks are in tab.html."""
+    import AppKit as A, WebKit
+    WIDTH, HEIGHT = 560, 190
+
+    class Tab:
+        def __init__(self):
+            self.panel = self.view = None
+            self.sent, self.until, self.text = "", 0, ""
+
+        def say(self, text, seconds=3):
+            """Shows a message here instead of in a bubble. False if the tab isn't up."""
+            if time.time() > nox.tab and not self.panel:
+                return False
+            self.open()
+            self.text = text or self.text
+            self.until = time.time() + (min(seconds, 60) if text else 0.2)
+            return True
+
+        def open(self):
+            if self.panel:
+                return
+            f = (A.NSScreen.mainScreen() or A.NSScreen.screens()[0]).visibleFrame()
+            frame = A.NSMakeRect(f.origin.x + (f.size.width - WIDTH) / 2, f.origin.y + f.size.height - HEIGHT, WIDTH, HEIGHT)
+            self.panel = A.NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(frame, 128, 2, False)
+            self.panel.setReleasedWhenClosed_(False)
+            self.panel.setLevel_(25)
+            self.panel.setOpaque_(False)
+            self.panel.setBackgroundColor_(A.NSColor.clearColor())
+            self.panel.setHasShadow_(False)
+            self.panel.setIgnoresMouseEvents_(True)
+            self.panel.setHidesOnDeactivate_(False)
+            self.panel.setCollectionBehavior_(1 | 256)
+            self.view = WebKit.WKWebView.alloc().initWithFrame_(A.NSMakeRect(0, 0, WIDTH, HEIGHT))
+            self.view.setValue_forKey_(False, "drawsBackground")
+            self.view.loadHTMLString_baseURL_((BASE / "tab.html").read_text(), None)
+            self.panel.setContentView_(self.view)
+            self.panel.orderFrontRegardless()
+            self.sent = ""
+
+        def tick(self):
+            if not self.panel:
+                return
+            now = time.time()
+            mode = "listen" if nox.state == "armed" else "work" if nox.doing or nox.listen_soon else "say"
+            if mode != "say":
+                self.until = max(self.until, now + 0.6)
+            gone = now > self.until
+            what = json.dumps({"mode": "bye" if gone else mode, "text": self.text, "level": nox.level})
+            if what != self.sent:
+                self.sent = what
+                self.view.evaluateJavaScript_completionHandler_(f"window.tab&&tab({what})", None)
+            if gone and now > self.until + 0.5 or nox.lock_screen.on:
+                self.panel.orderOut_(None)
+                self.panel.setContentView_(None)
+                self.panel = self.view = None
+                self.text, nox.tab = "", 0
+
+    return Tab()
+
+
 def make_shield(lock):
     """Covers every screen while lock.on. Keys reach the lock even if the page can't load."""
     import AppKit as A, objc, Quartz, WebKit
@@ -5724,7 +5994,7 @@ class Remote:
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
-               "school", "homework_add", "homework_done", "homework_delete", "convert"}
+               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()
@@ -5973,7 +6243,7 @@ def main():
     retire_starters()
     scrub()
     nox, bubble = Nox(), Bubble()
-    window, overlay, shield, drop = make_window(nox), Overlay(), make_shield(nox.lock_screen), make_drop(nox)
+    window, overlay, shield, drop, tab = make_window(nox), Overlay(), make_shield(nox.lock_screen), make_drop(nox), make_tab(nox)
     rain, asked = Rain(), [0]
     app = rumps.App("Nox", title=None, icon=str(BASE / "icons/menu-off.png"), template=True, quit_button=None)
     toggle, talk = rumps.MenuItem("Turn Nox on"), rumps.MenuItem("Talk now")
@@ -6008,7 +6278,7 @@ def main():
         was_locked[0] = nox.lock_screen.on
         while not nox.bubbles.empty():
             words = nox.bubbles.get_nowait()
-            if not locked:
+            if not locked and not tab.say(*words):
                 bubble.show(*words)
         if nox.rain:
             nox.rain = False
@@ -6017,8 +6287,9 @@ def main():
         rain.tick()
         VAULT.tick()
         drop.tick()
-        if max(nox.remote_asked, nox.vault_asked) != asked[0]:
-            asked[0] = max(nox.remote_asked, nox.vault_asked)
+        tab.tick()
+        if max(nox.remote_asked, nox.vault_asked, nox.commands_asked) != asked[0]:
+            asked[0] = max(nox.remote_asked, nox.vault_asked, nox.commands_asked)
             window.show()
         overlay.tick(nox.glow_text() if not locked and load_settings()["glow"] else "")
         if overlay.shown and not glide.is_alive():

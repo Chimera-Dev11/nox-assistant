@@ -294,7 +294,7 @@ def test_storage_limit_deletes_oldest_recordings_first(tmp_path):
 
 def test_settings_and_dashboard_reject_junk():
     s = nox.save_settings({"max_ram": 99, "hotkey": "x", "evil": 1})
-    assert s["max_ram"] == 16 and s["hotkey"] == "option" and "evil" not in s
+    assert s["max_ram"] == 16 and s["hotkey"] == "command" and "evil" not in s
     kept = nox.store_dashboard([{"id": "a", "type": "clock", "size": "zz"}, {"id": "b", "type": "evil", "size": "s"}])
     assert [(w["type"], w["size"]) for w in kept] == [("clock", "s")]
 
@@ -1140,9 +1140,9 @@ def test_same_browser_twice_becomes_the_usual_one(ran):
 
 
 def test_new_sites_ask_once(ran):
-    assert nox.handle("open roblox on Chrome") == "Can I open roblox.com?" and not ran and nox.JOB.waits
-    assert "Opened" in nox.handle("yes") and ran[-1] == ["open", "-a", CHROME, "https://roblox.com"]
-    assert nox.handle("open roblox") == "Opened roblox" and len(ran) == 2
+    assert nox.handle("open zorblat on Chrome") == "Can I open zorblat.com?" and not ran and nox.JOB.waits
+    assert "Opened" in nox.handle("yes") and ran[-1] == ["open", "-a", CHROME, "https://zorblat.com"]
+    assert nox.handle("open zorblat") == "Opened zorblat" and len(ran) == 2
     assert nox.handle("open example.org") == "Can I open example.org?"
     assert nox.handle("no") == "Okay, I won't" and len(ran) == 2
     assert nox.handle("open example.org") == "Can I open example.org?"
@@ -1764,3 +1764,106 @@ def test_quick_tools(monkeypatch):
     nox.quick_tool("make what I copied uppercase")
     assert held[0] == "ONE TWO THREE" and 1 <= int(nox.quick_tool("pick a number between 1 and 6")) <= 6
     assert re.fullmatch(r"\d+ days? until Christmas|That's today", nox.quick_tool("how many days until Christmas"))
+
+
+# ---------------------------------------------------------------- things it just knows
+def no_ai(monkeypatch):
+    """Any call to the language model fails the test. What Nox would do is written down, not done."""
+    done = []
+    monkeypatch.setattr(nox, "post", lambda *a, **k: pytest.fail("needed the language model"))
+    monkeypatch.setattr(nox, "try_twice", lambda action, apps: done.append(action["type"]) or "ok")
+    monkeypatch.setattr(nox, "clipboard", lambda *a: "two words")
+    monkeypatch.setattr(nox, "run", lambda *a: "")
+    monkeypatch.setattr(nox, "online", lambda: True)
+    nox.JOB.trusted, nox.JOB.depth, nox.JOB.waits = False, 0, False
+    return done
+
+
+def test_a_thousand_commands_without_the_ai(monkeypatch):
+    """Says every command in the list to Nox. Not one may reach the language model."""
+    no_ai(monkeypatch)
+    kinds = nox.every_command()
+    assert len({x for v in kinds.values() for x in v}) == sum(map(len, kinds.values())) >= 1000
+    wrong = []
+    for say in (x for v in kinds.values() for x in v):
+        nox.PENDING.clear()
+        try:
+            if not nox.handle(say):
+                wrong.append((say, "nothing"))
+        except nox.NoxError as e:
+            if "haven't saved any passwords" in str(e):       # understood, there's just nothing in it yet
+                continue
+            wrong.append((say, str(e)))
+    assert not wrong
+
+
+def test_the_list_file_is_sane():
+    w = nox.WORDS
+    for name, (host, _) in w.sites.items():
+        assert re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}(/[A-Za-z0-9/_-]*)?", host), name
+        assert nox.SITE_BOOK.ok("https://" + host)
+    assert not nox.SITE_BOOK.ok("https://roblox.com.evil.org") and not nox.SITE_BOOK.ok("https://xn--roblx-dua.com")
+    assert all(x in nox.KEY_CODES or x in nox.KEY_FLAGS for k in w.keys.values() for x in k.split())
+    assert not {"delete", "return", "enter"} & {x for k in w.keys.values() for x in k.split()}
+    assert set(nox.PANE_WORDS.values()) <= set(w.panes) and set(nox.KEY_WORDS.values()) <= set(w.keys)
+    import zoneinfo
+    assert all(zoneinfo.ZoneInfo(z) for z in w.zones.values())
+
+
+@pytest.mark.parametrize("ask, answer", [
+    ("what's the capital of Japan?", "Tokyo"), ("capital of California", "Sacramento"), ("what is the capital of the USA", "Washington, D.C."),
+    ("what is the capital of Georgia", "Tbilisi"), ("what's the symbol for gold", "Au"), ("what is the atomic number of iron", "26"),
+    ("what element is Fe", "Iron, Fe, number 26"), ("how many bones are in the human body?", "206 in an adult"),
+    ("what is the capital of Narnia", None), ("tell me about Japan", None)])
+def test_school_facts(ask, answer):
+    assert nox.just_knows(ask) == answer
+
+
+def test_site_search_and_settings(ran):
+    nox.handle("search red filament on amazon")
+    assert ran[-1] == ["open", "https://www.amazon.com/s?k=red+filament"]
+    nox.handle("search youtube for chess & openings")
+    assert ran[-1][-1] == "https://www.youtube.com/results?search_query=chess+%26+openings"
+    assert nox.handle("open wi-fi settings") == "Opened wi-fi settings"
+    assert ran[-1] == ["open", "x-apple.systempreferences:com.apple.wifi-settings-extension"]
+    assert nox.handle("open thingiverse") == "Opened thingiverse" and ran[-1] == ["open", "https://www.thingiverse.com"]
+
+
+def test_shortcuts_press_keys_but_not_where_they_could_hurt(ran, monkeypatch):
+    pressed = []
+    monkeypatch.setattr(nox.Keyboard, "__init__", lambda self, pid, app: None)
+    monkeypatch.setattr(nox.Keyboard, "key", lambda self, code, text=None, flags=0: pressed.append((code, flags)))
+    monkeypatch.setattr(nox, "front_app", lambda: ("Google Chrome", 4242))
+    assert nox.handle("new tab") == "New tab" and pressed == [(17, 0x100000)]
+    assert nox.handle("bring back that tab") == "Reopen tab" and pressed[-1] == (17, 0x120000)
+    monkeypatch.setattr(nox, "front_app", lambda: ("Terminal", 4242))
+    with pytest.raises(nox.NoxError):
+        nox.shortcut("paste it")
+    monkeypatch.setattr(nox, "front_app", lambda: ("1Password", 4242))
+    with pytest.raises(nox.NoxError):
+        nox.shortcut("copy that")
+    assert len(pressed) == 2
+
+
+def test_your_own_sequence_beats_a_shortcut(ran):
+    nox.store_sequence({"name": "Fresh", "phrase": "new tab", "steps": [{"type": "open_app", "value": "Safari"}]})
+    nox.handle("new tab")
+    assert "Safari" in ran[-1][-1]
+
+
+def test_talk_key_opens_the_tab_and_a_second_tap_cancels():
+    app, asked = nox.Nox(), []
+    app.engine.listen = lambda: asked.append("listen")
+    app.engine.order = lambda x: asked.append(x)
+    app.engine.on = lambda: asked.append("on")
+    app.state = "on"
+    app.ui_talk()
+    assert asked == ["listen"] and app.tab > time.time()
+    app.state = "armed"
+    app.ui_talk()
+    assert asked[-1] == "stop" and app.bubbles.get_nowait()[0] == "Never mind"
+    app.state = "off"
+    app.ui_talk()
+    assert "on" not in asked and not app.listen_soon          # one slip doesn't turn the microphone on
+    app.ui_talk()
+    assert asked[-1] == "on" and app.listen_soon

@@ -58,7 +58,9 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 | "Hey Nox, lock my computer" | Covers every screen until you type a code |
 | "Hey Nox, connect my iPad" | Shows a QR code so an iPad or phone can control it |
 | "Hey Nox, mine 20 iron" | Plays Minecraft for you with the [Baritone](https://github.com/cabaletta/baritone) mod |
-| Tap Option twice | Talk without saying "hey Nox" |
+| Tap Command twice | A small tab slides down and listens, no "hey Nox" needed. Tap twice again to cancel. Change the key in Settings |
+| "What can I say?" | Shows over 1,000 commands that work without the AI: websites, Mac settings, shortcuts, school facts |
+| "New tab", "zoom in", "search red filament on Amazon" | Uses the app or site for you |
 | Press Escape twice | Emergency stop |
 | Click the moon | Turns Nox off and frees its RAM |
 

@@ -1,0 +1,4051 @@
+{
+"sites": {
+"youtube music": [
+"music.youtube.com",
+"Video and music"
+],
+"youtube studio": [
+"studio.youtube.com",
+"Video and music"
+],
+"youtube shorts": [
+"www.youtube.com/shorts",
+"Video and music"
+],
+"youtube kids": [
+"www.youtubekids.com",
+"Video and music"
+],
+"hulu": [
+"www.hulu.com",
+"Video and music"
+],
+"disney plus": [
+"www.disneyplus.com",
+"Video and music"
+],
+"prime video": [
+"www.primevideo.com",
+"Video and music"
+],
+"hbo max": [
+"www.hbomax.com",
+"Video and music"
+],
+"peacock": [
+"www.peacocktv.com",
+"Video and music"
+],
+"paramount plus": [
+"www.paramountplus.com",
+"Video and music"
+],
+"crunchyroll": [
+"www.crunchyroll.com",
+"Video and music"
+],
+"vimeo": [
+"vimeo.com",
+"Video and music"
+],
+"pluto tv": [
+"pluto.tv",
+"Video and music"
+],
+"tubi": [
+"tubitv.com",
+"Video and music"
+],
+"plex": [
+"app.plex.tv",
+"Video and music"
+],
+"soundcloud": [
+"soundcloud.com",
+"Video and music"
+],
+"bandcamp": [
+"bandcamp.com",
+"Video and music"
+],
+"apple music": [
+"music.apple.com",
+"Video and music"
+],
+"spotify web": [
+"open.spotify.com",
+"Video and music"
+],
+"genius": [
+"genius.com",
+"Video and music"
+],
+"pandora": [
+"www.pandora.com",
+"Video and music"
+],
+"bandlab": [
+"www.bandlab.com",
+"Video and music"
+],
+"splice": [
+"splice.com",
+"Video and music"
+],
+"kick": [
+"kick.com",
+"Video and music"
+],
+"rotten tomatoes": [
+"www.rottentomatoes.com",
+"Video and music"
+],
+"imdb": [
+"www.imdb.com",
+"Video and music"
+],
+"letterboxd": [
+"letterboxd.com",
+"Video and music"
+],
+"my anime list": [
+"myanimelist.net",
+"Video and music"
+],
+"anilist": [
+"anilist.co",
+"Video and music"
+],
+"roblox": [
+"www.roblox.com",
+"Games"
+],
+"roblox studio docs": [
+"create.roblox.com/docs",
+"Games"
+],
+"roblox creator hub": [
+"create.roblox.com",
+"Games"
+],
+"minecraft website": [
+"www.minecraft.net",
+"Games"
+],
+"curseforge": [
+"www.curseforge.com",
+"Games"
+],
+"planet minecraft": [
+"www.planetminecraft.com",
+"Games"
+],
+"minecraft wiki": [
+"minecraft.wiki",
+"Games"
+],
+"name mc": [
+"namemc.com",
+"Games"
+],
+"steam store": [
+"store.steampowered.com",
+"Games"
+],
+"steam community": [
+"steamcommunity.com",
+"Games"
+],
+"epic games store": [
+"store.epicgames.com",
+"Games"
+],
+"itch": [
+"itch.io",
+"Games"
+],
+"gog": [
+"www.gog.com",
+"Games"
+],
+"xbox": [
+"www.xbox.com",
+"Games"
+],
+"playstation": [
+"www.playstation.com",
+"Games"
+],
+"nintendo": [
+"www.nintendo.com",
+"Games"
+],
+"lichess": [
+"lichess.org",
+"Games"
+],
+"poki": [
+"poki.com",
+"Games"
+],
+"cool math games": [
+"www.coolmathgames.com",
+"Games"
+],
+"geoguessr": [
+"www.geoguessr.com",
+"Games"
+],
+"wordle": [
+"www.nytimes.com/games/wordle",
+"Games"
+],
+"connections": [
+"www.nytimes.com/games/connections",
+"Games"
+],
+"brawl stars": [
+"supercell.com/en/games/brawlstars",
+"Games"
+],
+"clash royale": [
+"supercell.com/en/games/clashroyale",
+"Games"
+],
+"fortnite": [
+"www.fortnite.com",
+"Games"
+],
+"valorant": [
+"playvalorant.com",
+"Games"
+],
+"osu": [
+"osu.ppy.sh",
+"Games"
+],
+"geometry dash": [
+"www.robtopgames.com",
+"Games"
+],
+"ign": [
+"www.ign.com",
+"Games"
+],
+"how long to beat": [
+"howlongtobeat.com",
+"Games"
+],
+"speedrun": [
+"www.speedrun.com",
+"Games"
+],
+"monkeytype": [
+"monkeytype.com",
+"Games"
+],
+"type racer": [
+"play.typeracer.com",
+"Games"
+],
+"nitro type": [
+"www.nitrotype.com",
+"Games"
+],
+"quizlet": [
+"quizlet.com",
+"School"
+],
+"kahoot": [
+"kahoot.com",
+"School"
+],
+"blooket": [
+"www.blooket.com",
+"School"
+],
+"gimkit": [
+"www.gimkit.com",
+"School"
+],
+"quizizz": [
+"quizizz.com",
+"School"
+],
+"desmos": [
+"www.desmos.com/calculator",
+"School"
+],
+"geogebra": [
+"www.geogebra.org",
+"School"
+],
+"wolfram alpha": [
+"www.wolframalpha.com",
+"School"
+],
+"ixl": [
+"www.ixl.com",
+"School"
+],
+"duolingo": [
+"www.duolingo.com",
+"School"
+],
+"wikipedia": [
+"www.wikipedia.org",
+"School"
+],
+"simple wikipedia": [
+"simple.wikipedia.org",
+"School"
+],
+"britannica": [
+"www.britannica.com",
+"School"
+],
+"merriam webster": [
+"www.merriam-webster.com",
+"School"
+],
+"dictionary": [
+"www.dictionary.com",
+"School"
+],
+"thesaurus": [
+"www.thesaurus.com",
+"School"
+],
+"spanish dictionary": [
+"www.spanishdict.com",
+"School"
+],
+"google translate": [
+"translate.google.com",
+"School"
+],
+"deepl": [
+"www.deepl.com/translator",
+"School"
+],
+"canvas": [
+"www.instructure.com",
+"School"
+],
+"clever": [
+"clever.com/login",
+"School"
+],
+"scratch": [
+"scratch.mit.edu",
+"School"
+],
+"code org": [
+"code.org",
+"School"
+],
+"brilliant": [
+"brilliant.org",
+"School"
+],
+"coursera": [
+"www.coursera.org",
+"School"
+],
+"edx": [
+"www.edx.org",
+"School"
+],
+"ted": [
+"www.ted.com",
+"School"
+],
+"ck 12": [
+"www.ck12.org",
+"School"
+],
+"crash course": [
+"thecrashcourse.com",
+"School"
+],
+"ted ed": [
+"ed.ted.com",
+"School"
+],
+"phet": [
+"phet.colorado.edu",
+"School"
+],
+"newsela": [
+"newsela.com",
+"School"
+],
+"common lit": [
+"www.commonlit.org",
+"School"
+],
+"flocabulary": [
+"www.flocabulary.com",
+"School"
+],
+"brain pop": [
+"www.brainpop.com",
+"School"
+],
+"prodigy": [
+"www.prodigygame.com",
+"School"
+],
+"zearn": [
+"www.zearn.org",
+"School"
+],
+"nasa": [
+"www.nasa.gov",
+"School"
+],
+"national geographic": [
+"www.nationalgeographic.com",
+"School"
+],
+"smithsonian": [
+"www.si.edu",
+"School"
+],
+"library of congress": [
+"www.loc.gov",
+"School"
+],
+"project gutenberg": [
+"www.gutenberg.org",
+"School"
+],
+"google scholar": [
+"scholar.google.com",
+"School"
+],
+"purdue owl": [
+"owl.purdue.edu",
+"School"
+],
+"big ideas math": [
+"www.bigideasmath.com",
+"School"
+],
+"thingiverse": [
+"www.thingiverse.com",
+"Making things"
+],
+"printables": [
+"www.printables.com",
+"Making things"
+],
+"tinkercad": [
+"www.tinkercad.com",
+"Making things"
+],
+"onshape": [
+"www.onshape.com",
+"Making things"
+],
+"thangs": [
+"thangs.com",
+"Making things"
+],
+"bambu lab": [
+"bambulab.com",
+"Making things"
+],
+"bambu wiki": [
+"wiki.bambulab.com",
+"Making things"
+],
+"grabcad": [
+"grabcad.com",
+"Making things"
+],
+"sketchfab": [
+"sketchfab.com",
+"Making things"
+],
+"poly haven": [
+"polyhaven.com",
+"Making things"
+],
+"blender website": [
+"www.blender.org",
+"Making things"
+],
+"blender docs": [
+"docs.blender.org",
+"Making things"
+],
+"adafruit": [
+"www.adafruit.com",
+"Making things"
+],
+"sparkfun": [
+"www.sparkfun.com",
+"Making things"
+],
+"arduino": [
+"www.arduino.cc",
+"Making things"
+],
+"raspberry pi": [
+"www.raspberrypi.com",
+"Making things"
+],
+"espressif": [
+"www.espressif.com",
+"Making things"
+],
+"platformio": [
+"platformio.org",
+"Making things"
+],
+"hackaday": [
+"hackaday.com",
+"Making things"
+],
+"hackster": [
+"www.hackster.io",
+"Making things"
+],
+"instructables": [
+"www.instructables.com",
+"Making things"
+],
+"ifixit": [
+"www.ifixit.com",
+"Making things"
+],
+"digikey": [
+"www.digikey.com",
+"Making things"
+],
+"mouser": [
+"www.mouser.com",
+"Making things"
+],
+"pcbway": [
+"www.pcbway.com",
+"Making things"
+],
+"jlcpcb": [
+"jlcpcb.com",
+"Making things"
+],
+"easyeda": [
+"easyeda.com",
+"Making things"
+],
+"kicad": [
+"www.kicad.org",
+"Making things"
+],
+"wokwi": [
+"wokwi.com",
+"Making things"
+],
+"home assistant": [
+"www.home-assistant.io",
+"Making things"
+],
+"casaos": [
+"casaos.zimaspace.com",
+"Making things"
+],
+"proxmox": [
+"www.proxmox.com",
+"Making things"
+],
+"unraid": [
+"unraid.net",
+"Making things"
+],
+"pc part picker": [
+"pcpartpicker.com",
+"Making things"
+],
+"canva": [
+"www.canva.com",
+"Making things"
+],
+"figma": [
+"www.figma.com",
+"Making things"
+],
+"photopea": [
+"www.photopea.com",
+"Making things"
+],
+"pixlr": [
+"pixlr.com",
+"Making things"
+],
+"coolors": [
+"coolors.co",
+"Making things"
+],
+"dafont": [
+"www.dafont.com",
+"Making things"
+],
+"google fonts": [
+"fonts.google.com",
+"Making things"
+],
+"unsplash": [
+"unsplash.com",
+"Making things"
+],
+"pexels": [
+"www.pexels.com",
+"Making things"
+],
+"pixabay": [
+"pixabay.com",
+"Making things"
+],
+"flaticon": [
+"www.flaticon.com",
+"Making things"
+],
+"freesound": [
+"freesound.org",
+"Making things"
+],
+"dribbble": [
+"dribbble.com",
+"Making things"
+],
+"behance": [
+"www.behance.net",
+"Making things"
+],
+"pinterest": [
+"www.pinterest.com",
+"Making things"
+],
+"piskel": [
+"www.piskelapp.com",
+"Making things"
+],
+"image line": [
+"www.image-line.com",
+"Making things"
+],
+"stack overflow": [
+"stackoverflow.com",
+"Code"
+],
+"gitlab": [
+"gitlab.com",
+"Code"
+],
+"github gist": [
+"gist.github.com",
+"Code"
+],
+"code pen": [
+"codepen.io",
+"Code"
+],
+"replit": [
+"replit.com",
+"Code"
+],
+"js fiddle": [
+"jsfiddle.net",
+"Code"
+],
+"mdn": [
+"developer.mozilla.org",
+"Code"
+],
+"w3 schools": [
+"www.w3schools.com",
+"Code"
+],
+"free code camp": [
+"www.freecodecamp.org",
+"Code"
+],
+"codecademy": [
+"www.codecademy.com",
+"Code"
+],
+"leetcode": [
+"leetcode.com",
+"Code"
+],
+"hacker rank": [
+"www.hackerrank.com",
+"Code"
+],
+"codewars": [
+"www.codewars.com",
+"Code"
+],
+"advent of code": [
+"adventofcode.com",
+"Code"
+],
+"python docs": [
+"docs.python.org",
+"Code"
+],
+"npm": [
+"www.npmjs.com",
+"Code"
+],
+"pypi": [
+"pypi.org",
+"Code"
+],
+"docker hub": [
+"hub.docker.com",
+"Code"
+],
+"vercel": [
+"vercel.com",
+"Code"
+],
+"netlify": [
+"www.netlify.com",
+"Code"
+],
+"cloudflare": [
+"www.cloudflare.com",
+"Code"
+],
+"digital ocean": [
+"www.digitalocean.com",
+"Code"
+],
+"hugging face": [
+"huggingface.co",
+"Code"
+],
+"kaggle": [
+"www.kaggle.com",
+"Code"
+],
+"ollama": [
+"ollama.com",
+"Code"
+],
+"homebrew": [
+"brew.sh",
+"Code"
+],
+"can i use": [
+"caniuse.com",
+"Code"
+],
+"regex 101": [
+"regex101.com",
+"Code"
+],
+"explain shell": [
+"explainshell.com",
+"Code"
+],
+"try hack me": [
+"tryhackme.com",
+"Code"
+],
+"hack the box": [
+"www.hackthebox.com",
+"Code"
+],
+"over the wire": [
+"overthewire.org",
+"Code"
+],
+"pico ctf": [
+"picoctf.org",
+"Code"
+],
+"owasp": [
+"owasp.org",
+"Code"
+],
+"have i been pwned": [
+"haveibeenpwned.com",
+"Code"
+],
+"hacker news": [
+"news.ycombinator.com",
+"Code"
+],
+"dev to": [
+"dev.to",
+"Code"
+],
+"product hunt": [
+"www.producthunt.com",
+"Code"
+],
+"google maps": [
+"maps.google.com",
+"Google and mail"
+],
+"google calendar": [
+"calendar.google.com",
+"Google and mail"
+],
+"google sheets": [
+"sheets.google.com",
+"Google and mail"
+],
+"google slides": [
+"slides.google.com",
+"Google and mail"
+],
+"google forms": [
+"forms.google.com",
+"Google and mail"
+],
+"google photos": [
+"photos.google.com",
+"Google and mail"
+],
+"google keep": [
+"keep.google.com",
+"Google and mail"
+],
+"google meet": [
+"meet.google.com",
+"Google and mail"
+],
+"google earth": [
+"earth.google.com",
+"Google and mail"
+],
+"google images": [
+"images.google.com",
+"Google and mail"
+],
+"google news": [
+"news.google.com",
+"Google and mail"
+],
+"google trends": [
+"trends.google.com",
+"Google and mail"
+],
+"google account": [
+"myaccount.google.com",
+"Google and mail"
+],
+"gemini": [
+"gemini.google.com",
+"Google and mail"
+],
+"notebook lm": [
+"notebooklm.google.com",
+"Google and mail"
+],
+"outlook": [
+"outlook.live.com",
+"Google and mail"
+],
+"proton mail": [
+"mail.proton.me",
+"Google and mail"
+],
+"yahoo": [
+"www.yahoo.com",
+"Google and mail"
+],
+"bing": [
+"www.bing.com",
+"Google and mail"
+],
+"duck duck go": [
+"duckduckgo.com",
+"Google and mail"
+],
+"icloud": [
+"www.icloud.com",
+"Google and mail"
+],
+"microsoft office": [
+"www.office.com",
+"Google and mail"
+],
+"one drive": [
+"onedrive.live.com",
+"Google and mail"
+],
+"dropbox": [
+"www.dropbox.com",
+"Google and mail"
+],
+"notion": [
+"www.notion.so",
+"Google and mail"
+],
+"trello": [
+"trello.com",
+"Google and mail"
+],
+"todoist": [
+"app.todoist.com",
+"Google and mail"
+],
+"zoom": [
+"zoom.us",
+"Google and mail"
+],
+"perplexity": [
+"www.perplexity.ai",
+"Google and mail"
+],
+"grammarly": [
+"www.grammarly.com",
+"Google and mail"
+],
+"we transfer": [
+"wetransfer.com",
+"Google and mail"
+],
+"speed test": [
+"www.speedtest.net",
+"Google and mail"
+],
+"fast com": [
+"fast.com",
+"Google and mail"
+],
+"down detector": [
+"downdetector.com",
+"Google and mail"
+],
+"amazon": [
+"www.amazon.com",
+"Shopping and food"
+],
+"ebay": [
+"www.ebay.com",
+"Shopping and food"
+],
+"etsy": [
+"www.etsy.com",
+"Shopping and food"
+],
+"walmart": [
+"www.walmart.com",
+"Shopping and food"
+],
+"target": [
+"www.target.com",
+"Shopping and food"
+],
+"costco": [
+"www.costco.com",
+"Shopping and food"
+],
+"best buy": [
+"www.bestbuy.com",
+"Shopping and food"
+],
+"micro center": [
+"www.microcenter.com",
+"Shopping and food"
+],
+"newegg": [
+"www.newegg.com",
+"Shopping and food"
+],
+"home depot": [
+"www.homedepot.com",
+"Shopping and food"
+],
+"ikea": [
+"www.ikea.com",
+"Shopping and food"
+],
+"lego": [
+"www.lego.com",
+"Shopping and food"
+],
+"nike": [
+"www.nike.com",
+"Shopping and food"
+],
+"adidas": [
+"www.adidas.com",
+"Shopping and food"
+],
+"apple website": [
+"www.apple.com",
+"Shopping and food"
+],
+"aliexpress": [
+"www.aliexpress.com",
+"Shopping and food"
+],
+"game stop": [
+"www.gamestop.com",
+"Shopping and food"
+],
+"logitech": [
+"www.logitech.com",
+"Shopping and food"
+],
+"razer": [
+"www.razer.com",
+"Shopping and food"
+],
+"corsair": [
+"www.corsair.com",
+"Shopping and food"
+],
+"elgato": [
+"www.elgato.com",
+"Shopping and food"
+],
+"doordash": [
+"www.doordash.com",
+"Shopping and food"
+],
+"uber eats": [
+"www.ubereats.com",
+"Shopping and food"
+],
+"yelp": [
+"www.yelp.com",
+"Shopping and food"
+],
+"all recipes": [
+"www.allrecipes.com",
+"Shopping and food"
+],
+"tasty": [
+"tasty.co",
+"Shopping and food"
+],
+"mercado libre": [
+"www.mercadolibre.com.mx",
+"Shopping and food"
+],
+"discord web": [
+"discord.com/app",
+"News, sports and people"
+],
+"instagram": [
+"www.instagram.com",
+"News, sports and people"
+],
+"tiktok": [
+"www.tiktok.com",
+"News, sports and people"
+],
+"snapchat web": [
+"web.snapchat.com",
+"News, sports and people"
+],
+"facebook": [
+"www.facebook.com",
+"News, sports and people"
+],
+"twitter": [
+"x.com",
+"News, sports and people"
+],
+"threads": [
+"www.threads.com",
+"News, sports and people"
+],
+"whatsapp web": [
+"web.whatsapp.com",
+"News, sports and people"
+],
+"messenger": [
+"www.messenger.com",
+"News, sports and people"
+],
+"linkedin": [
+"www.linkedin.com",
+"News, sports and people"
+],
+"tumblr": [
+"www.tumblr.com",
+"News, sports and people"
+],
+"bluesky": [
+"bsky.app",
+"News, sports and people"
+],
+"cnn": [
+"www.cnn.com",
+"News, sports and people"
+],
+"bbc": [
+"www.bbc.com",
+"News, sports and people"
+],
+"npr": [
+"www.npr.org",
+"News, sports and people"
+],
+"reuters": [
+"www.reuters.com",
+"News, sports and people"
+],
+"ap news": [
+"apnews.com",
+"News, sports and people"
+],
+"the verge": [
+"www.theverge.com",
+"News, sports and people"
+],
+"wired": [
+"www.wired.com",
+"News, sports and people"
+],
+"ars technica": [
+"arstechnica.com",
+"News, sports and people"
+],
+"nine to five mac": [
+"9to5mac.com",
+"News, sports and people"
+],
+"mac rumors": [
+"www.macrumors.com",
+"News, sports and people"
+],
+"espn": [
+"www.espn.com",
+"News, sports and people"
+],
+"nba": [
+"www.nba.com",
+"News, sports and people"
+],
+"nfl": [
+"www.nfl.com",
+"News, sports and people"
+],
+"mlb": [
+"www.mlb.com",
+"News, sports and people"
+],
+"fifa": [
+"www.fifa.com",
+"News, sports and people"
+],
+"formula 1": [
+"www.formula1.com",
+"News, sports and people"
+],
+"weather website": [
+"weather.com",
+"News, sports and people"
+],
+"national weather service": [
+"www.weather.gov",
+"News, sports and people"
+],
+"time and date": [
+"www.timeanddate.com",
+"News, sports and people"
+],
+"internet archive": [
+"archive.org",
+"News, sports and people"
+],
+"wikihow": [
+"www.wikihow.com",
+"News, sports and people"
+],
+"quora": [
+"www.quora.com",
+"News, sports and people"
+],
+"fandom": [
+"www.fandom.com",
+"News, sports and people"
+]
+},
+"search": {
+"youtube": "https://www.youtube.com/results?search_query=",
+"amazon": "https://www.amazon.com/s?k=",
+"ebay": "https://www.ebay.com/sch/i.html?_nkw=",
+"roblox": "https://www.roblox.com/discover/?Keyword=",
+"wikipedia": "https://en.wikipedia.org/w/index.php?search=",
+"reddit": "https://www.reddit.com/search/?q=",
+"github": "https://github.com/search?q=",
+"google images": "https://www.google.com/search?tbm=isch&q=",
+"google maps": "https://www.google.com/maps/search/",
+"maps": "https://www.google.com/maps/search/",
+"images": "https://www.google.com/search?tbm=isch&q=",
+"google": "https://www.google.com/search?q=",
+"bing": "https://www.bing.com/search?q=",
+"duck duck go": "https://duckduckgo.com/?q=",
+"etsy": "https://www.etsy.com/search?q=",
+"walmart": "https://www.walmart.com/search?q=",
+"target": "https://www.target.com/s?searchTerm=",
+"best buy": "https://www.bestbuy.com/site/searchpage.jsp?st=",
+"home depot": "https://www.homedepot.com/s/",
+"modrinth": "https://modrinth.com/mods?q=",
+"curseforge": "https://www.curseforge.com/minecraft/search?search=",
+"minecraft wiki": "https://minecraft.wiki/?search=",
+"makerworld": "https://makerworld.com/en/search/models?keyword=",
+"printables": "https://www.printables.com/search/models?q=",
+"thingiverse": "https://www.thingiverse.com/search?q=",
+"stack overflow": "https://stackoverflow.com/search?q=",
+"twitch": "https://www.twitch.tv/search?term=",
+"spotify": "https://open.spotify.com/search/",
+"soundcloud": "https://soundcloud.com/search?q=",
+"netflix": "https://www.netflix.com/search?q=",
+"imdb": "https://www.imdb.com/find/?q=",
+"pinterest": "https://www.pinterest.com/search/pins/?q=",
+"khan academy": "https://www.khanacademy.org/search?page_search_query=",
+"quizlet": "https://quizlet.com/search?query=",
+"google scholar": "https://scholar.google.com/scholar?q=",
+"steam": "https://store.steampowered.com/search/?term=",
+"npm": "https://www.npmjs.com/search?q=",
+"mdn": "https://developer.mozilla.org/en-US/search?q=",
+"wikihow": "https://www.wikihow.com/wikiHowTo?search=",
+"google news": "https://news.google.com/search?q=",
+"adafruit": "https://www.adafruit.com/search?q=",
+"spanish dictionary": "https://www.spanishdict.com/translate/"
+},
+"panes": {
+"wifi": "com.apple.wifi-settings-extension",
+"bluetooth": "com.apple.BluetoothSettings",
+"network": "com.apple.Network-Settings.extension",
+"vpn": "com.apple.NetworkExtensionSettingsUI.NESettingsUIExtension",
+"notification": "com.apple.Notifications-Settings.extension",
+"sound": "com.apple.Sound-Settings.extension",
+"focus": "com.apple.Focus-Settings.extension",
+"screen time": "com.apple.Screen-Time-Settings.extension",
+"general": "com.apple.systempreferences.GeneralSettings",
+"appearance": "com.apple.Appearance-Settings.extension",
+"accessibility": "com.apple.Accessibility-Settings.extension",
+"control center": "com.apple.ControlCenter-Settings.extension",
+"siri": "com.apple.Siri-Settings.extension",
+"privacy": "com.apple.settings.PrivacySecurity.extension",
+"dock": "com.apple.Desktop-Settings.extension",
+"display": "com.apple.Displays-Settings.extension",
+"wallpaper": "com.apple.Wallpaper-Settings.extension",
+"screen saver": "com.apple.ScreenSaver-Settings.extension",
+"energy": "com.apple.Energy-Saver-Settings.extension",
+"battery": "com.apple.Battery-Settings.extension",
+"lock screen": "com.apple.Lock-Screen-Settings.extension",
+"touch id": "com.apple.Touch-ID-Settings.extension",
+"users": "com.apple.Users-Groups-Settings.extension",
+"internet accounts": "com.apple.Internet-Accounts-Settings.extension",
+"game center": "com.apple.Game-Center-Settings.extension",
+"keyboard": "com.apple.Keyboard-Settings.extension",
+"mouse": "com.apple.Mouse-Settings.extension",
+"trackpad": "com.apple.Trackpad-Settings.extension",
+"printer": "com.apple.Print-Scan-Settings.extension",
+"software update": "com.apple.Software-Update-Settings.extension",
+"storage": "com.apple.settings.Storage",
+"airdrop": "com.apple.AirDrop-Handoff-Settings.extension",
+"login items": "com.apple.LoginItems-Settings.extension",
+"sharing": "com.apple.Sharing-Settings.extension",
+"date and time": "com.apple.Date-Time-Settings.extension",
+"language": "com.apple.Localization-Settings.extension",
+"time machine": "com.apple.Time-Machine-Settings.extension",
+"startup disk": "com.apple.Startup-Disk-Settings.extension",
+"about this mac": "com.apple.SystemProfiler.AboutExtension"
+},
+"keys": {
+"new tab": "cmd t",
+"close tab": "cmd w",
+"reopen tab": "cmd shift t",
+"next tab": "ctrl tab",
+"previous tab": "ctrl shift tab",
+"new window": "cmd n",
+"new private window": "cmd shift n",
+"close window": "cmd shift w",
+"minimize": "cmd m",
+"full screen": "cmd ctrl f",
+"refresh": "cmd r",
+"go back": "cmd [",
+"go forward": "cmd ]",
+"zoom in": "cmd =",
+"zoom out": "cmd -",
+"reset zoom": "cmd 0",
+"address bar": "cmd l",
+"bookmark this": "cmd d",
+"copy that": "cmd c",
+"paste it": "cmd v",
+"cut that": "cmd x",
+"undo": "cmd z",
+"redo": "cmd shift z",
+"select all": "cmd a",
+"save this file": "cmd s",
+"find on page": "cmd f",
+"find next": "cmd g",
+"print this": "cmd p",
+"bold": "cmd b",
+"italic": "cmd i",
+"underline": "cmd u",
+"open file window": "cmd o",
+"app settings": "cmd ,",
+"spotlight": "cmd space",
+"switch apps": "cmd tab",
+"next window": "cmd `",
+"mission control": "ctrl up",
+"next desktop": "ctrl right",
+"previous desktop": "ctrl left",
+"screenshot area": "cmd shift 4",
+"screenshot tools": "cmd shift 5",
+"emoji picker": "ctrl cmd space",
+"scroll down": "pagedown",
+"scroll up": "pageup",
+"top of page": "cmd up",
+"bottom of page": "cmd down",
+"press escape": "escape",
+"play or pause video": "space",
+"tab one": "cmd 1",
+"tab two": "cmd 2",
+"tab three": "cmd 3",
+"last tab": "cmd 9",
+"hide this app": "cmd h",
+"quit this app": "cmd q",
+"show hidden files": "cmd shift .",
+"new folder": "cmd shift n",
+"comment this line": "cmd /"
+},
+"capitals": {
+"Afghanistan": "Kabul",
+"Albania": "Tirana",
+"Algeria": "Algiers",
+"Andorra": "Andorra la Vella",
+"Angola": "Luanda",
+"Antigua and Barbuda": "Saint John's",
+"Argentina": "Buenos Aires",
+"Armenia": "Yerevan",
+"Australia": "Canberra",
+"Austria": "Vienna",
+"Azerbaijan": "Baku",
+"Bahamas": "Nassau",
+"Bahrain": "Manama",
+"Bangladesh": "Dhaka",
+"Barbados": "Bridgetown",
+"Belarus": "Minsk",
+"Belgium": "Brussels",
+"Belize": "Belmopan",
+"Benin": "Porto-Novo",
+"Bhutan": "Thimphu",
+"Bolivia": "Sucre, though the government works in La Paz",
+"Bosnia and Herzegovina": "Sarajevo",
+"Botswana": "Gaborone",
+"Brazil": "Brasilia",
+"Brunei": "Bandar Seri Begawan",
+"Bulgaria": "Sofia",
+"Burkina Faso": "Ouagadougou",
+"Burundi": "Gitega",
+"Cambodia": "Phnom Penh",
+"Cameroon": "Yaounde",
+"Canada": "Ottawa",
+"Cape Verde": "Praia",
+"Central African Republic": "Bangui",
+"Chad": "N'Djamena",
+"Chile": "Santiago",
+"China": "Beijing",
+"Colombia": "Bogota",
+"Comoros": "Moroni",
+"Republic of the Congo": "Brazzaville",
+"DR Congo": "Kinshasa",
+"Costa Rica": "San Jose",
+"Croatia": "Zagreb",
+"Cuba": "Havana",
+"Cyprus": "Nicosia",
+"Czechia": "Prague",
+"Denmark": "Copenhagen",
+"Djibouti": "Djibouti",
+"Dominica": "Roseau",
+"Dominican Republic": "Santo Domingo",
+"Ecuador": "Quito",
+"Egypt": "Cairo",
+"El Salvador": "San Salvador",
+"Equatorial Guinea": "Malabo",
+"Eritrea": "Asmara",
+"Estonia": "Tallinn",
+"Eswatini": "Mbabane",
+"Ethiopia": "Addis Ababa",
+"Fiji": "Suva",
+"Finland": "Helsinki",
+"France": "Paris",
+"Gabon": "Libreville",
+"Gambia": "Banjul",
+"Georgia": "Tbilisi",
+"Germany": "Berlin",
+"Ghana": "Accra",
+"Greece": "Athens",
+"Grenada": "Saint George's",
+"Guatemala": "Guatemala City",
+"Guinea": "Conakry",
+"Guinea-Bissau": "Bissau",
+"Guyana": "Georgetown",
+"Haiti": "Port-au-Prince",
+"Honduras": "Tegucigalpa",
+"Hungary": "Budapest",
+"Iceland": "Reykjavik",
+"India": "New Delhi",
+"Indonesia": "Jakarta",
+"Iran": "Tehran",
+"Iraq": "Baghdad",
+"Ireland": "Dublin",
+"Italy": "Rome",
+"Ivory Coast": "Yamoussoukro",
+"Jamaica": "Kingston",
+"Japan": "Tokyo",
+"Jordan": "Amman",
+"Kazakhstan": "Astana",
+"Kenya": "Nairobi",
+"Kiribati": "South Tarawa",
+"Kuwait": "Kuwait City",
+"Kyrgyzstan": "Bishkek",
+"Laos": "Vientiane",
+"Latvia": "Riga",
+"Lebanon": "Beirut",
+"Lesotho": "Maseru",
+"Liberia": "Monrovia",
+"Libya": "Tripoli",
+"Liechtenstein": "Vaduz",
+"Lithuania": "Vilnius",
+"Luxembourg": "Luxembourg",
+"Madagascar": "Antananarivo",
+"Malawi": "Lilongwe",
+"Malaysia": "Kuala Lumpur",
+"Maldives": "Male",
+"Mali": "Bamako",
+"Malta": "Valletta",
+"Marshall Islands": "Majuro",
+"Mauritania": "Nouakchott",
+"Mauritius": "Port Louis",
+"Mexico": "Mexico City",
+"Micronesia": "Palikir",
+"Moldova": "Chisinau",
+"Monaco": "Monaco",
+"Mongolia": "Ulaanbaatar",
+"Montenegro": "Podgorica",
+"Morocco": "Rabat",
+"Mozambique": "Maputo",
+"Myanmar": "Naypyidaw",
+"Namibia": "Windhoek",
+"Nepal": "Kathmandu",
+"Netherlands": "Amsterdam",
+"New Zealand": "Wellington",
+"Nicaragua": "Managua",
+"Niger": "Niamey",
+"Nigeria": "Abuja",
+"North Korea": "Pyongyang",
+"North Macedonia": "Skopje",
+"Norway": "Oslo",
+"Oman": "Muscat",
+"Pakistan": "Islamabad",
+"Palau": "Ngerulmud",
+"Panama": "Panama City",
+"Papua New Guinea": "Port Moresby",
+"Paraguay": "Asuncion",
+"Peru": "Lima",
+"Philippines": "Manila",
+"Poland": "Warsaw",
+"Portugal": "Lisbon",
+"Qatar": "Doha",
+"Romania": "Bucharest",
+"Russia": "Moscow",
+"Rwanda": "Kigali",
+"Saint Kitts and Nevis": "Basseterre",
+"Saint Lucia": "Castries",
+"Saint Vincent and the Grenadines": "Kingstown",
+"Samoa": "Apia",
+"San Marino": "San Marino",
+"Sao Tome and Principe": "Sao Tome",
+"Nauru": "Yaren",
+"Saudi Arabia": "Riyadh",
+"Senegal": "Dakar",
+"Serbia": "Belgrade",
+"Seychelles": "Victoria",
+"Sierra Leone": "Freetown",
+"Singapore": "Singapore",
+"Slovakia": "Bratislava",
+"Slovenia": "Ljubljana",
+"Solomon Islands": "Honiara",
+"Somalia": "Mogadishu",
+"South Africa": "Pretoria, Cape Town and Bloemfontein share the job",
+"South Korea": "Seoul",
+"Sri Lanka": "Sri Jayawardenepura Kotte, right next to Colombo",
+"Timor-Leste": "Dili",
+"Israel": "Jerusalem is the one Israel names, but most countries keep their embassies in Tel Aviv",
+"South Sudan": "Juba",
+"Spain": "Madrid",
+"Sudan": "Khartoum",
+"Suriname": "Paramaribo",
+"Sweden": "Stockholm",
+"Switzerland": "Bern",
+"Syria": "Damascus",
+"Tajikistan": "Dushanbe",
+"Tanzania": "Dodoma",
+"Thailand": "Bangkok",
+"Togo": "Lome",
+"Tonga": "Nuku'alofa",
+"Trinidad and Tobago": "Port of Spain",
+"Tunisia": "Tunis",
+"Turkey": "Ankara",
+"Turkmenistan": "Ashgabat",
+"Tuvalu": "Funafuti",
+"Uganda": "Kampala",
+"Ukraine": "Kyiv",
+"United Arab Emirates": "Abu Dhabi",
+"United Kingdom": "London",
+"United States": "Washington, D.C.",
+"Uruguay": "Montevideo",
+"Uzbekistan": "Tashkent",
+"Vanuatu": "Port Vila",
+"Vatican City": "Vatican City",
+"Venezuela": "Caracas",
+"Vietnam": "Hanoi",
+"Yemen": "Sanaa",
+"Zambia": "Lusaka",
+"Zimbabwe": "Harare"
+},
+"states": {
+"Alabama": "Montgomery",
+"Alaska": "Juneau",
+"Arizona": "Phoenix",
+"Arkansas": "Little Rock",
+"California": "Sacramento",
+"Colorado": "Denver",
+"Connecticut": "Hartford",
+"Delaware": "Dover",
+"Florida": "Tallahassee",
+"Hawaii": "Honolulu",
+"Idaho": "Boise",
+"Illinois": "Springfield",
+"Indiana": "Indianapolis",
+"Iowa": "Des Moines",
+"Kansas": "Topeka",
+"Kentucky": "Frankfort",
+"Louisiana": "Baton Rouge",
+"Maine": "Augusta",
+"Maryland": "Annapolis",
+"Massachusetts": "Boston",
+"Michigan": "Lansing",
+"Minnesota": "Saint Paul",
+"Mississippi": "Jackson",
+"Missouri": "Jefferson City",
+"Montana": "Helena",
+"Nebraska": "Lincoln",
+"Nevada": "Carson City",
+"New Hampshire": "Concord",
+"New Jersey": "Trenton",
+"New Mexico": "Santa Fe",
+"New York": "Albany",
+"North Carolina": "Raleigh",
+"North Dakota": "Bismarck",
+"Ohio": "Columbus",
+"Oklahoma": "Oklahoma City",
+"Oregon": "Salem",
+"Pennsylvania": "Harrisburg",
+"Rhode Island": "Providence",
+"South Carolina": "Columbia",
+"South Dakota": "Pierre",
+"Tennessee": "Nashville",
+"Texas": "Austin",
+"Utah": "Salt Lake City",
+"Vermont": "Montpelier",
+"Virginia": "Richmond",
+"Washington": "Olympia",
+"West Virginia": "Charleston",
+"Wisconsin": "Madison",
+"Wyoming": "Cheyenne",
+"Sinaloa": "Culiacan",
+"Jalisco": "Guadalajara",
+"Nuevo Leon": "Monterrey",
+"Sonora": "Hermosillo",
+"Baja California": "Mexicali",
+"Yucatan": "Merida",
+"Oaxaca": "Oaxaca City",
+"Chihuahua": "Chihuahua City"
+},
+"elements": {
+"hydrogen": [
+"H",
+1
+],
+"helium": [
+"He",
+2
+],
+"lithium": [
+"Li",
+3
+],
+"beryllium": [
+"Be",
+4
+],
+"boron": [
+"B",
+5
+],
+"carbon": [
+"C",
+6
+],
+"nitrogen": [
+"N",
+7
+],
+"oxygen": [
+"O",
+8
+],
+"fluorine": [
+"F",
+9
+],
+"neon": [
+"Ne",
+10
+],
+"sodium": [
+"Na",
+11
+],
+"magnesium": [
+"Mg",
+12
+],
+"aluminum": [
+"Al",
+13
+],
+"silicon": [
+"Si",
+14
+],
+"phosphorus": [
+"P",
+15
+],
+"sulfur": [
+"S",
+16
+],
+"chlorine": [
+"Cl",
+17
+],
+"argon": [
+"Ar",
+18
+],
+"potassium": [
+"K",
+19
+],
+"calcium": [
+"Ca",
+20
+],
+"scandium": [
+"Sc",
+21
+],
+"titanium": [
+"Ti",
+22
+],
+"vanadium": [
+"V",
+23
+],
+"chromium": [
+"Cr",
+24
+],
+"manganese": [
+"Mn",
+25
+],
+"iron": [
+"Fe",
+26
+],
+"cobalt": [
+"Co",
+27
+],
+"nickel": [
+"Ni",
+28
+],
+"copper": [
+"Cu",
+29
+],
+"zinc": [
+"Zn",
+30
+],
+"gallium": [
+"Ga",
+31
+],
+"germanium": [
+"Ge",
+32
+],
+"arsenic": [
+"As",
+33
+],
+"selenium": [
+"Se",
+34
+],
+"bromine": [
+"Br",
+35
+],
+"krypton": [
+"Kr",
+36
+],
+"rubidium": [
+"Rb",
+37
+],
+"strontium": [
+"Sr",
+38
+],
+"yttrium": [
+"Y",
+39
+],
+"zirconium": [
+"Zr",
+40
+],
+"niobium": [
+"Nb",
+41
+],
+"molybdenum": [
+"Mo",
+42
+],
+"technetium": [
+"Tc",
+43
+],
+"ruthenium": [
+"Ru",
+44
+],
+"rhodium": [
+"Rh",
+45
+],
+"palladium": [
+"Pd",
+46
+],
+"silver": [
+"Ag",
+47
+],
+"cadmium": [
+"Cd",
+48
+],
+"indium": [
+"In",
+49
+],
+"tin": [
+"Sn",
+50
+],
+"antimony": [
+"Sb",
+51
+],
+"tellurium": [
+"Te",
+52
+],
+"iodine": [
+"I",
+53
+],
+"xenon": [
+"Xe",
+54
+],
+"cesium": [
+"Cs",
+55
+],
+"barium": [
+"Ba",
+56
+],
+"lanthanum": [
+"La",
+57
+],
+"cerium": [
+"Ce",
+58
+],
+"praseodymium": [
+"Pr",
+59
+],
+"neodymium": [
+"Nd",
+60
+],
+"promethium": [
+"Pm",
+61
+],
+"samarium": [
+"Sm",
+62
+],
+"europium": [
+"Eu",
+63
+],
+"gadolinium": [
+"Gd",
+64
+],
+"terbium": [
+"Tb",
+65
+],
+"dysprosium": [
+"Dy",
+66
+],
+"holmium": [
+"Ho",
+67
+],
+"erbium": [
+"Er",
+68
+],
+"thulium": [
+"Tm",
+69
+],
+"ytterbium": [
+"Yb",
+70
+],
+"lutetium": [
+"Lu",
+71
+],
+"hafnium": [
+"Hf",
+72
+],
+"tantalum": [
+"Ta",
+73
+],
+"tungsten": [
+"W",
+74
+],
+"rhenium": [
+"Re",
+75
+],
+"osmium": [
+"Os",
+76
+],
+"iridium": [
+"Ir",
+77
+],
+"platinum": [
+"Pt",
+78
+],
+"gold": [
+"Au",
+79
+],
+"mercury": [
+"Hg",
+80
+],
+"thallium": [
+"Tl",
+81
+],
+"lead": [
+"Pb",
+82
+],
+"bismuth": [
+"Bi",
+83
+],
+"polonium": [
+"Po",
+84
+],
+"astatine": [
+"At",
+85
+],
+"radon": [
+"Rn",
+86
+],
+"francium": [
+"Fr",
+87
+],
+"radium": [
+"Ra",
+88
+],
+"actinium": [
+"Ac",
+89
+],
+"thorium": [
+"Th",
+90
+],
+"protactinium": [
+"Pa",
+91
+],
+"uranium": [
+"U",
+92
+],
+"neptunium": [
+"Np",
+93
+],
+"plutonium": [
+"Pu",
+94
+],
+"americium": [
+"Am",
+95
+],
+"curium": [
+"Cm",
+96
+],
+"berkelium": [
+"Bk",
+97
+],
+"californium": [
+"Cf",
+98
+],
+"einsteinium": [
+"Es",
+99
+],
+"fermium": [
+"Fm",
+100
+],
+"mendelevium": [
+"Md",
+101
+],
+"nobelium": [
+"No",
+102
+],
+"lawrencium": [
+"Lr",
+103
+],
+"rutherfordium": [
+"Rf",
+104
+],
+"dubnium": [
+"Db",
+105
+],
+"seaborgium": [
+"Sg",
+106
+],
+"bohrium": [
+"Bh",
+107
+],
+"hassium": [
+"Hs",
+108
+],
+"meitnerium": [
+"Mt",
+109
+],
+"darmstadtium": [
+"Ds",
+110
+],
+"roentgenium": [
+"Rg",
+111
+],
+"copernicium": [
+"Cn",
+112
+],
+"nihonium": [
+"Nh",
+113
+],
+"flerovium": [
+"Fl",
+114
+],
+"moscovium": [
+"Mc",
+115
+],
+"livermorium": [
+"Lv",
+116
+],
+"tennessine": [
+"Ts",
+117
+],
+"oganesson": [
+"Og",
+118
+]
+},
+"zones": {
+"tokyo": "Asia/Tokyo",
+"london": "Europe/London",
+"paris": "Europe/Paris",
+"madrid": "Europe/Madrid",
+"barcelona": "Europe/Madrid",
+"rome": "Europe/Rome",
+"berlin": "Europe/Berlin",
+"moscow": "Europe/Moscow",
+"dubai": "Asia/Dubai",
+"mumbai": "Asia/Kolkata",
+"delhi": "Asia/Kolkata",
+"beijing": "Asia/Shanghai",
+"shanghai": "Asia/Shanghai",
+"hong kong": "Asia/Hong_Kong",
+"seoul": "Asia/Seoul",
+"singapore": "Asia/Singapore",
+"bangkok": "Asia/Bangkok",
+"manila": "Asia/Manila",
+"sydney": "Australia/Sydney",
+"melbourne": "Australia/Melbourne",
+"auckland": "Pacific/Auckland",
+"honolulu": "Pacific/Honolulu",
+"hawaii": "Pacific/Honolulu",
+"anchorage": "America/Anchorage",
+"los angeles": "America/Los_Angeles",
+"san diego": "America/Los_Angeles",
+"san francisco": "America/Los_Angeles",
+"seattle": "America/Los_Angeles",
+"las vegas": "America/Los_Angeles",
+"phoenix": "America/Phoenix",
+"denver": "America/Denver",
+"chicago": "America/Chicago",
+"houston": "America/Chicago",
+"dallas": "America/Chicago",
+"new york": "America/New_York",
+"miami": "America/New_York",
+"boston": "America/New_York",
+"atlanta": "America/New_York",
+"toronto": "America/Toronto",
+"mexico city": "America/Mexico_City",
+"culiacan": "America/Mazatlan",
+"mazatlan": "America/Mazatlan",
+"guadalajara": "America/Mexico_City",
+"monterrey": "America/Monterrey",
+"tijuana": "America/Tijuana",
+"cancun": "America/Cancun",
+"bogota": "America/Bogota",
+"lima": "America/Lima",
+"santiago": "America/Santiago",
+"buenos aires": "America/Argentina/Buenos_Aires",
+"sao paulo": "America/Sao_Paulo",
+"cairo": "Africa/Cairo",
+"lagos": "Africa/Lagos",
+"nairobi": "Africa/Nairobi",
+"johannesburg": "Africa/Johannesburg",
+"istanbul": "Europe/Istanbul",
+"athens": "Europe/Athens",
+"amsterdam": "Europe/Amsterdam",
+"lisbon": "Europe/Lisbon",
+"dublin": "Europe/Dublin"
+},
+"facts": {
+"how many planets are there": "Eight: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune",
+"how many continents are there": "Seven",
+"how many oceans are there": "Five: Pacific, Atlantic, Indian, Southern and Arctic",
+"what is the biggest planet": "Jupiter",
+"what is the smallest planet": "Mercury",
+"what is the biggest ocean": "The Pacific",
+"what is the biggest country": "Russia",
+"what is the smallest country": "Vatican City",
+"what is the tallest mountain": "Mount Everest",
+"what is the longest river": "The Nile, though some measure the Amazon as longer",
+"how many states are there": "Fifty in the United States, 32 in Mexico counting Mexico City",
+"how fast is light": "About 300,000 kilometers a second",
+"how fast is sound": "About 343 meters a second in air",
+"how far is the moon": "About 384,000 kilometers",
+"how far is the sun": "About 150 million kilometers",
+"how many bones are in the body": "206 in an adult",
+"how many teeth do adults have": "32, counting wisdom teeth",
+"how many days are in a year": "365, or 366 in a leap year",
+"how many weeks are in a year": "52",
+"how many hours are in a year": "8,760",
+"how many minutes are in a day": "1,440",
+"how many seconds are in a day": "86,400",
+"what is pi": "3.14159265",
+"at what temperature does water boil": "100 degrees Celsius, or 212 Fahrenheit, at sea level",
+"at what temperature does water freeze": "0 degrees Celsius, or 32 Fahrenheit",
+"what is the order of operations": "Parentheses, exponents, multiply and divide, then add and subtract",
+"what is the quadratic formula": "X equals negative b, plus or minus the square root of b squared minus 4 a c, all over 2 a",
+"what is the pythagorean theorem": "A squared plus b squared equals c squared, for right triangles",
+"what is the area of a circle": "Pi times the radius squared",
+"what is the circumference of a circle": "2 times pi times the radius",
+"what is the area of a triangle": "Half the base times the height",
+"what is the slope formula": "The change in y divided by the change in x",
+"what are the primary colors": "Red, yellow and blue for paint. Red, green and blue for screens",
+"what are the states of matter": "Solid, liquid, gas and plasma",
+"what is the powerhouse of the cell": "The mitochondria",
+"what is photosynthesis": "How plants use sunlight, water and carbon dioxide to make sugar and oxygen",
+"how many squares are on a chess board": "64 small ones",
+"how many pieces does a chess player start with": "16",
+"how much is each chess piece worth": "Pawn 1, knight 3, bishop 3, rook 5, queen 9",
+"how many ticks are in a second in minecraft": "20",
+"how many items are in a stack": "64 for most Minecraft items",
+"where do you find diamonds": "Deep in Minecraft, most often around Y minus 59",
+"how many blocks is a chunk": "16 by 16",
+"what temperature for pla": "Usually about 200 to 220 Celsius for the nozzle and 55 to 60 for the bed. Check your spool",
+"what temperature for petg": "Usually about 230 to 250 Celsius for the nozzle and 70 to 85 for the bed. Check your spool"
+},
+"jokes": [
+"Why did the scarecrow win a prize? He was outstanding in his field.",
+"What do you call a fish with no eyes? Fsh.",
+"Why don't skeletons fight each other? They don't have the guts.",
+"What do you call cheese that isn't yours? Nacho cheese.",
+"Why did the math book look sad? It had too many problems.",
+"How does the moon cut its hair? Eclipse it.",
+"Why was the computer cold? It left its Windows open.",
+"What's a creeper's favorite subject? Hissss-tory.",
+"Why can't your nose be 12 inches long? Then it would be a foot.",
+"What do you call a sleeping dinosaur? A dino-snore.",
+"Why did the bike fall over? It was two tired.",
+"What do you get if you cross a snowman and a vampire? Frostbite.",
+"Why did the student eat his homework? The teacher said it was a piece of cake.",
+"What did the zero say to the eight? Nice belt.",
+"Why are ghosts bad liars? You can see right through them.",
+"What's orange and sounds like a parrot? A carrot.",
+"Why did the chess player bring a ladder? To get to the next rank.",
+"What do you call a bear with no teeth? A gummy bear.",
+"Why did the robot go on vacation? To recharge its batteries.",
+"How do you organize a space party? You planet."
+],
+"emoji": {
+"jack o lantern": "🎃",
+"christmas tree": "🎄",
+"fireworks": "🎆",
+"sparkler": "🎇",
+"firecracker": "🧨",
+"sparkles": "✨",
+"balloon": "🎈",
+"party popper": "🎉",
+"confetti ball": "🎊",
+"tanabata tree": "🎋",
+"pine decoration": "🎍",
+"japanese dolls": "🎎",
+"carp streamer": "🎏",
+"wind chime": "🎐",
+"moon viewing ceremony": "🎑",
+"red envelope": "🧧",
+"ribbon": "🎀",
+"wrapped gift": "🎁",
+"reminder ribbon": "🎗️",
+"admission tickets": "🎟️",
+"ticket": "🎫",
+"military medal": "🎖️",
+"trophy": "🏆",
+"sports medal": "🏅",
+"1st place medal": "🥇",
+"2nd place medal": "🥈",
+"3rd place medal": "🥉",
+"soccer ball": "⚽",
+"baseball": "⚾",
+"softball": "🥎",
+"basketball": "🏀",
+"volleyball": "🏐",
+"american football": "🏈",
+"rugby football": "🏉",
+"tennis": "🎾",
+"flying disc": "🥏",
+"bowling": "🎳",
+"cricket game": "🏏",
+"field hockey": "🏑",
+"ice hockey": "🏒",
+"lacrosse": "🥍",
+"ping pong": "🏓",
+"badminton": "🏸",
+"boxing glove": "🥊",
+"martial arts uniform": "🥋",
+"goal net": "🥅",
+"flag in hole": "⛳",
+"ice skate": "⛸️",
+"fishing pole": "🎣",
+"diving mask": "🤿",
+"running shirt": "🎽",
+"skis": "🎿",
+"sled": "🛷",
+"curling stone": "🥌",
+"bullseye": "🎯",
+"yo yo": "🪀",
+"kite": "🪁",
+"water pistol": "🔫",
+"pool 8 ball": "🎱",
+"crystal ball": "🔮",
+"magic wand": "🪄",
+"video game": "🎮",
+"joystick": "🕹️",
+"slot machine": "🎰",
+"game die": "🎲",
+"puzzle piece": "🧩",
+"teddy bear": "🧸",
+"pi ata": "🪅",
+"mirror ball": "🪩",
+"nesting dolls": "🪆",
+"spade suit": "♠️",
+"heart suit": "♥️",
+"diamond suit": "♦️",
+"club suit": "♣️",
+"chess pawn": "♟️",
+"joker": "🃏",
+"mahjong red dragon": "🀄",
+"flower playing cards": "🎴",
+"performing arts": "🎭",
+"framed picture": "🖼️",
+"artist palette": "🎨",
+"thread": "🧵",
+"sewing needle": "🪡",
+"yarn": "🧶",
+"knot": "🪢",
+"monkey face": "🐵",
+"monkey": "🐒",
+"gorilla": "🦍",
+"orangutan": "🦧",
+"dog face": "🐶",
+"dog": "🐕",
+"guide dog": "🦮",
+"service dog": "🐕‍🦺",
+"poodle": "🐩",
+"wolf": "🐺",
+"fox": "🦊",
+"raccoon": "🦝",
+"cat face": "🐱",
+"cat": "🐈",
+"black cat": "🐈‍⬛",
+"lion": "🦁",
+"tiger face": "🐯",
+"tiger": "🐅",
+"leopard": "🐆",
+"horse face": "🐴",
+"moose": "🫎",
+"donkey": "🫏",
+"horse": "🐎",
+"unicorn": "🦄",
+"zebra": "🦓",
+"deer": "🦌",
+"bison": "🦬",
+"cow face": "🐮",
+"ox": "🐂",
+"water buffalo": "🐃",
+"cow": "🐄",
+"pig face": "🐷",
+"pig": "🐖",
+"boar": "🐗",
+"pig nose": "🐽",
+"ram": "🐏",
+"ewe": "🐑",
+"goat": "🐐",
+"camel": "🐪",
+"two hump camel": "🐫",
+"llama": "🦙",
+"giraffe": "🦒",
+"elephant": "🐘",
+"mammoth": "🦣",
+"rhinoceros": "🦏",
+"hippopotamus": "🦛",
+"mouse face": "🐭",
+"mouse": "🐁",
+"rat": "🐀",
+"hamster": "🐹",
+"rabbit face": "🐰",
+"rabbit": "🐇",
+"chipmunk": "🐿️",
+"beaver": "🦫",
+"hedgehog": "🦔",
+"bat": "🦇",
+"bear": "🐻",
+"polar bear": "🐻‍❄️",
+"koala": "🐨",
+"panda": "🐼",
+"sloth": "🦥",
+"otter": "🦦",
+"skunk": "🦨",
+"kangaroo": "🦘",
+"badger": "🦡",
+"paw prints": "🐾",
+"turkey": "🦃",
+"chicken": "🐔",
+"rooster": "🐓",
+"hatching chick": "🐣",
+"baby chick": "🐤",
+"front facing baby chick": "🐥",
+"bird": "🐦",
+"penguin": "🐧",
+"dove": "🕊️",
+"eagle": "🦅",
+"duck": "🦆",
+"swan": "🦢",
+"owl": "🦉",
+"dodo": "🦤",
+"feather": "🪶",
+"flamingo": "🦩",
+"peacock": "🦚",
+"parrot": "🦜",
+"wing": "🪽",
+"black bird": "🐦‍⬛",
+"goose": "🪿",
+"frog": "🐸",
+"crocodile": "🐊",
+"turtle": "🐢",
+"lizard": "🦎",
+"snake": "🐍",
+"dragon face": "🐲",
+"dragon": "🐉",
+"sauropod": "🦕",
+"t rex": "🦖",
+"spouting whale": "🐳",
+"whale": "🐋",
+"dolphin": "🐬",
+"seal": "🦭",
+"fish": "🐟",
+"tropical fish": "🐠",
+"blowfish": "🐡",
+"shark": "🦈",
+"octopus": "🐙",
+"spiral shell": "🐚",
+"coral": "🪸",
+"jellyfish": "🪼",
+"crab": "🦀",
+"lobster": "🦞",
+"shrimp": "🦐",
+"squid": "🦑",
+"oyster": "🦪",
+"snail": "🐌",
+"butterfly": "🦋",
+"bug": "🐛",
+"ant": "🐜",
+"honeybee": "🐝",
+"beetle": "🪲",
+"lady beetle": "🐞",
+"cricket": "🦗",
+"cockroach": "🪳",
+"spider": "🕷️",
+"spider web": "🕸️",
+"scorpion": "🦂",
+"mosquito": "🦟",
+"fly": "🪰",
+"worm": "🪱",
+"microbe": "🦠",
+"bouquet": "💐",
+"cherry blossom": "🌸",
+"white flower": "💮",
+"lotus": "🪷",
+"rosette": "🏵️",
+"rose": "🌹",
+"wilted flower": "🥀",
+"hibiscus": "🌺",
+"sunflower": "🌻",
+"blossom": "🌼",
+"tulip": "🌷",
+"hyacinth": "🪻",
+"seedling": "🌱",
+"potted plant": "🪴",
+"evergreen tree": "🌲",
+"deciduous tree": "🌳",
+"palm tree": "🌴",
+"cactus": "🌵",
+"sheaf of rice": "🌾",
+"herb": "🌿",
+"shamrock": "☘️",
+"four leaf clover": "🍀",
+"maple leaf": "🍁",
+"fallen leaf": "🍂",
+"leaf fluttering in wind": "🍃",
+"empty nest": "🪹",
+"nest with eggs": "🪺",
+"mushroom": "🍄",
+"grinning face": "😀",
+"grinning face with big eyes": "😃",
+"grinning face with smiling eyes": "😄",
+"beaming face with smiling eyes": "😁",
+"grinning squinting face": "😆",
+"grinning face with sweat": "😅",
+"rolling on the floor laughing": "🤣",
+"face with tears of joy": "😂",
+"slightly smiling face": "🙂",
+"upside down face": "🙃",
+"melting face": "🫠",
+"winking face": "😉",
+"smiling face with smiling eyes": "😊",
+"smiling face with halo": "😇",
+"smiling face with hearts": "🥰",
+"smiling face with heart eyes": "😍",
+"star struck": "🤩",
+"face blowing a kiss": "😘",
+"kissing face": "😗",
+"smiling face": "☺️",
+"kissing face with closed eyes": "😚",
+"kissing face with smiling eyes": "😙",
+"smiling face with tear": "🥲",
+"face savoring food": "😋",
+"face with tongue": "😛",
+"winking face with tongue": "😜",
+"zany face": "🤪",
+"squinting face with tongue": "😝",
+"money mouth face": "🤑",
+"smiling face with open hands": "🤗",
+"face with hand over mouth": "🤭",
+"face with open eyes and hand over mouth": "🫢",
+"face with peeking eye": "🫣",
+"shushing face": "🤫",
+"thinking face": "🤔",
+"saluting face": "🫡",
+"zipper mouth face": "🤐",
+"face with raised eyebrow": "🤨",
+"neutral face": "😐",
+"expressionless face": "😑",
+"face without mouth": "😶",
+"dotted line face": "🫥",
+"face in clouds": "😶‍🌫️",
+"smirking face": "😏",
+"unamused face": "😒",
+"face with rolling eyes": "🙄",
+"grimacing face": "😬",
+"face exhaling": "😮‍💨",
+"lying face": "🤥",
+"shaking face": "🫨",
+"relieved face": "😌",
+"pensive face": "😔",
+"sleepy face": "😪",
+"drooling face": "🤤",
+"sleeping face": "😴",
+"face with medical mask": "😷",
+"face with thermometer": "🤒",
+"face with head bandage": "🤕",
+"nauseated face": "🤢",
+"face vomiting": "🤮",
+"sneezing face": "🤧",
+"hot face": "🥵",
+"cold face": "🥶",
+"woozy face": "🥴",
+"face with crossed out eyes": "😵",
+"face with spiral eyes": "😵‍💫",
+"exploding head": "🤯",
+"cowboy hat face": "🤠",
+"partying face": "🥳",
+"disguised face": "🥸",
+"smiling face with sunglasses": "😎",
+"nerd face": "🤓",
+"face with monocle": "🧐",
+"confused face": "😕",
+"face with diagonal mouth": "🫤",
+"worried face": "😟",
+"slightly frowning face": "🙁",
+"frowning face": "☹️",
+"face with open mouth": "😮",
+"hushed face": "😯",
+"astonished face": "😲",
+"flushed face": "😳",
+"pleading face": "🥺",
+"face holding back tears": "🥹",
+"frowning face with open mouth": "😦",
+"anguished face": "😧",
+"fearful face": "😨",
+"anxious face with sweat": "😰",
+"sad but relieved face": "😥",
+"crying face": "😢",
+"loudly crying face": "😭",
+"face screaming in fear": "😱",
+"confounded face": "😖",
+"persevering face": "😣",
+"disappointed face": "😞",
+"downcast face with sweat": "😓",
+"weary face": "😩",
+"tired face": "😫",
+"yawning face": "🥱",
+"face with steam from nose": "😤",
+"enraged face": "😡",
+"angry face": "😠",
+"face with symbols on mouth": "🤬",
+"smiling face with horns": "😈",
+"angry face with horns": "👿",
+"skull": "💀",
+"skull and crossbones": "☠️",
+"pile of poo": "💩",
+"clown face": "🤡",
+"ogre": "👹",
+"goblin": "👺",
+"ghost": "👻",
+"alien": "👽",
+"alien monster": "👾",
+"robot": "🤖",
+"grinning cat": "😺",
+"grinning cat with smiling eyes": "😸",
+"cat with tears of joy": "😹",
+"smiling cat with heart eyes": "😻",
+"cat with wry smile": "😼",
+"kissing cat": "😽",
+"weary cat": "🙀",
+"crying cat": "😿",
+"pouting cat": "😾",
+"see no evil monkey": "🙈",
+"hear no evil monkey": "🙉",
+"speak no evil monkey": "🙊",
+"love letter": "💌",
+"heart with arrow": "💘",
+"heart with ribbon": "💝",
+"sparkling heart": "💖",
+"growing heart": "💗",
+"beating heart": "💓",
+"revolving hearts": "💞",
+"two hearts": "💕",
+"heart decoration": "💟",
+"heart exclamation": "❣️",
+"broken heart": "💔",
+"heart on fire": "❤️‍🔥",
+"mending heart": "❤️‍🩹",
+"red heart": "❤️",
+"pink heart": "🩷",
+"orange heart": "🧡",
+"yellow heart": "💛",
+"green heart": "💚",
+"blue heart": "💙",
+"light blue heart": "🩵",
+"purple heart": "💜",
+"brown heart": "🤎",
+"black heart": "🖤",
+"grey heart": "🩶",
+"white heart": "🤍",
+"kiss mark": "💋",
+"hundred points": "💯",
+"anger symbol": "💢",
+"collision": "💥",
+"dizzy": "💫",
+"sweat droplets": "💦",
+"dashing away": "💨",
+"hole": "🕳️",
+"speech balloon": "💬",
+"eye in speech bubble": "👁️‍🗨️",
+"left speech bubble": "🗨️",
+"right anger bubble": "🗯️",
+"thought balloon": "💭",
+"zzz": "💤",
+"grapes": "🍇",
+"melon": "🍈",
+"watermelon": "🍉",
+"tangerine": "🍊",
+"lemon": "🍋",
+"banana": "🍌",
+"pineapple": "🍍",
+"mango": "🥭",
+"red apple": "🍎",
+"green apple": "🍏",
+"pear": "🍐",
+"peach": "🍑",
+"cherries": "🍒",
+"strawberry": "🍓",
+"blueberries": "🫐",
+"kiwi fruit": "🥝",
+"tomato": "🍅",
+"olive": "🫒",
+"coconut": "🥥",
+"avocado": "🥑",
+"eggplant": "🍆",
+"potato": "🥔",
+"carrot": "🥕",
+"ear of corn": "🌽",
+"hot pepper": "🌶️",
+"bell pepper": "🫑",
+"cucumber": "🥒",
+"leafy green": "🥬",
+"broccoli": "🥦",
+"garlic": "🧄",
+"onion": "🧅",
+"peanuts": "🥜",
+"beans": "🫘",
+"chestnut": "🌰",
+"ginger root": "🫚",
+"pea pod": "🫛",
+"bread": "🍞",
+"croissant": "🥐",
+"baguette bread": "🥖",
+"flatbread": "🫓",
+"pretzel": "🥨",
+"bagel": "🥯",
+"pancakes": "🥞",
+"waffle": "🧇",
+"cheese wedge": "🧀",
+"meat on bone": "🍖",
+"poultry leg": "🍗",
+"cut of meat": "🥩",
+"bacon": "🥓",
+"hamburger": "🍔",
+"french fries": "🍟",
+"pizza": "🍕",
+"hot dog": "🌭",
+"sandwich": "🥪",
+"taco": "🌮",
+"burrito": "🌯",
+"tamale": "🫔",
+"stuffed flatbread": "🥙",
+"falafel": "🧆",
+"egg": "🥚",
+"cooking": "🍳",
+"shallow pan of food": "🥘",
+"pot of food": "🍲",
+"fondue": "🫕",
+"bowl with spoon": "🥣",
+"green salad": "🥗",
+"popcorn": "🍿",
+"butter": "🧈",
+"salt": "🧂",
+"canned food": "🥫",
+"bento box": "🍱",
+"rice cracker": "🍘",
+"rice ball": "🍙",
+"cooked rice": "🍚",
+"curry rice": "🍛",
+"steaming bowl": "🍜",
+"spaghetti": "🍝",
+"roasted sweet potato": "🍠",
+"oden": "🍢",
+"sushi": "🍣",
+"fried shrimp": "🍤",
+"fish cake with swirl": "🍥",
+"moon cake": "🥮",
+"dango": "🍡",
+"dumpling": "🥟",
+"fortune cookie": "🥠",
+"takeout box": "🥡",
+"soft ice cream": "🍦",
+"shaved ice": "🍧",
+"ice cream": "🍨",
+"doughnut": "🍩",
+"cookie": "🍪",
+"birthday cake": "🎂",
+"shortcake": "🍰",
+"cupcake": "🧁",
+"pie": "🥧",
+"chocolate bar": "🍫",
+"candy": "🍬",
+"lollipop": "🍭",
+"custard": "🍮",
+"honey pot": "🍯",
+"baby bottle": "🍼",
+"glass of milk": "🥛",
+"hot beverage": "☕",
+"teapot": "🫖",
+"teacup without handle": "🍵",
+"sake": "🍶",
+"bottle with popping cork": "🍾",
+"wine glass": "🍷",
+"cocktail glass": "🍸",
+"tropical drink": "🍹",
+"beer mug": "🍺",
+"clinking beer mugs": "🍻",
+"clinking glasses": "🥂",
+"tumbler glass": "🥃",
+"pouring liquid": "🫗",
+"cup with straw": "🥤",
+"bubble tea": "🧋",
+"beverage box": "🧃",
+"mate": "🧉",
+"ice": "🧊",
+"chopsticks": "🥢",
+"fork and knife with plate": "🍽️",
+"fork and knife": "🍴",
+"spoon": "🥄",
+"kitchen knife": "🔪",
+"jar": "🫙",
+"amphora": "🏺",
+"glasses": "👓",
+"sunglasses": "🕶️",
+"goggles": "🥽",
+"lab coat": "🥼",
+"safety vest": "🦺",
+"necktie": "👔",
+"t shirt": "👕",
+"jeans": "👖",
+"scarf": "🧣",
+"gloves": "🧤",
+"coat": "🧥",
+"socks": "🧦",
+"dress": "👗",
+"kimono": "👘",
+"sari": "🥻",
+"one piece swimsuit": "🩱",
+"briefs": "🩲",
+"shorts": "🩳",
+"bikini": "👙",
+"woman s clothes": "👚",
+"folding hand fan": "🪭",
+"purse": "👛",
+"handbag": "👜",
+"clutch bag": "👝",
+"shopping bags": "🛍️",
+"backpack": "🎒",
+"thong sandal": "🩴",
+"man s shoe": "👞",
+"running shoe": "👟",
+"hiking boot": "🥾",
+"flat shoe": "🥿",
+"high heeled shoe": "👠",
+"woman s sandal": "👡",
+"ballet shoes": "🩰",
+"woman s boot": "👢",
+"hair pick": "🪮",
+"crown": "👑",
+"woman s hat": "👒",
+"top hat": "🎩",
+"graduation cap": "🎓",
+"billed cap": "🧢",
+"military helmet": "🪖",
+"rescue worker s helmet": "⛑️",
+"prayer beads": "📿",
+"lipstick": "💄",
+"ring": "💍",
+"gem stone": "💎",
+"muted speaker": "🔇",
+"speaker low volume": "🔈",
+"speaker medium volume": "🔉",
+"speaker high volume": "🔊",
+"loudspeaker": "📢",
+"megaphone": "📣",
+"postal horn": "📯",
+"bell": "🔔",
+"bell with slash": "🔕",
+"musical score": "🎼",
+"musical note": "🎵",
+"musical notes": "🎶",
+"studio microphone": "🎙️",
+"level slider": "🎚️",
+"control knobs": "🎛️",
+"microphone": "🎤",
+"headphone": "🎧",
+"radio": "📻",
+"saxophone": "🎷",
+"trumpet": "🎺",
+"accordion": "🪗",
+"guitar": "🎸",
+"musical keyboard": "🎹",
+"violin": "🎻",
+"banjo": "🪕",
+"drum": "🥁",
+"long drum": "🪘",
+"maracas": "🪇",
+"flute": "🪈",
+"mobile phone": "📱",
+"mobile phone with arrow": "📲",
+"telephone": "☎️",
+"telephone receiver": "📞",
+"pager": "📟",
+"fax machine": "📠",
+"battery": "🔋",
+"low battery": "🪫",
+"electric plug": "🔌",
+"laptop": "💻",
+"desktop computer": "🖥️",
+"printer": "🖨️",
+"keyboard": "⌨️",
+"computer mouse": "🖱️",
+"trackball": "🖲️",
+"computer disk": "💽",
+"floppy disk": "💾",
+"optical disk": "💿",
+"dvd": "📀",
+"abacus": "🧮",
+"movie camera": "🎥",
+"film frames": "🎞️",
+"film projector": "📽️",
+"clapper board": "🎬",
+"television": "📺",
+"camera": "📷",
+"camera with flash": "📸",
+"video camera": "📹",
+"videocassette": "📼",
+"magnifying glass tilted left": "🔍",
+"magnifying glass tilted right": "🔎",
+"candle": "🕯️",
+"light bulb": "💡",
+"flashlight": "🔦",
+"red paper lantern": "🏮",
+"diya lamp": "🪔",
+"notebook with decorative cover": "📔",
+"closed book": "📕",
+"open book": "📖",
+"green book": "📗",
+"blue book": "📘",
+"orange book": "📙",
+"books": "📚",
+"notebook": "📓",
+"ledger": "📒",
+"page with curl": "📃",
+"scroll": "📜",
+"page facing up": "📄",
+"newspaper": "📰",
+"rolled up newspaper": "🗞️",
+"bookmark tabs": "📑",
+"bookmark": "🔖",
+"label": "🏷️",
+"coin": "🪙",
+"money bag": "💰",
+"yen banknote": "💴",
+"dollar banknote": "💵",
+"euro banknote": "💶",
+"pound banknote": "💷",
+"money with wings": "💸",
+"credit card": "💳",
+"receipt": "🧾",
+"chart increasing with yen": "💹",
+"envelope": "✉️",
+"e mail": "📧",
+"incoming envelope": "📨",
+"envelope with arrow": "📩",
+"outbox tray": "📤",
+"inbox tray": "📥",
+"package": "📦",
+"closed mailbox with raised flag": "📫",
+"closed mailbox with lowered flag": "📪",
+"open mailbox with raised flag": "📬",
+"open mailbox with lowered flag": "📭",
+"postbox": "📮",
+"ballot box with ballot": "🗳️",
+"pencil": "✏️",
+"black nib": "✒️",
+"fountain pen": "🖋️",
+"pen": "🖊️",
+"paintbrush": "🖌️",
+"crayon": "🖍️",
+"memo": "📝",
+"briefcase": "💼",
+"file folder": "📁",
+"open file folder": "📂",
+"card index dividers": "🗂️",
+"calendar": "📅",
+"tear off calendar": "📆",
+"spiral notepad": "🗒️",
+"spiral calendar": "🗓️",
+"card index": "📇",
+"chart increasing": "📈",
+"chart decreasing": "📉",
+"bar chart": "📊",
+"clipboard": "📋",
+"pushpin": "📌",
+"round pushpin": "📍",
+"paperclip": "📎",
+"linked paperclips": "🖇️",
+"straight ruler": "📏",
+"triangular ruler": "📐",
+"scissors": "✂️",
+"card file box": "🗃️",
+"file cabinet": "🗄️",
+"wastebasket": "🗑️",
+"locked": "🔒",
+"unlocked": "🔓",
+"locked with pen": "🔏",
+"locked with key": "🔐",
+"key": "🔑",
+"old key": "🗝️",
+"hammer": "🔨",
+"axe": "🪓",
+"pick": "⛏️",
+"hammer and pick": "⚒️",
+"hammer and wrench": "🛠️",
+"dagger": "🗡️",
+"crossed swords": "⚔️",
+"bomb": "💣",
+"boomerang": "🪃",
+"bow and arrow": "🏹",
+"shield": "🛡️",
+"carpentry saw": "🪚",
+"wrench": "🔧",
+"screwdriver": "🪛",
+"nut and bolt": "🔩",
+"gear": "⚙️",
+"clamp": "🗜️",
+"balance scale": "⚖️",
+"white cane": "🦯",
+"link": "🔗",
+"chains": "⛓️",
+"hook": "🪝",
+"toolbox": "🧰",
+"magnet": "🧲",
+"ladder": "🪜",
+"alembic": "⚗️",
+"test tube": "🧪",
+"petri dish": "🧫",
+"dna": "🧬",
+"microscope": "🔬",
+"telescope": "🔭",
+"satellite antenna": "📡",
+"syringe": "💉",
+"drop of blood": "🩸",
+"pill": "💊",
+"adhesive bandage": "🩹",
+"crutch": "🩼",
+"stethoscope": "🩺",
+"x ray": "🩻",
+"door": "🚪",
+"elevator": "🛗",
+"mirror": "🪞",
+"window": "🪟",
+"bed": "🛏️",
+"couch and lamp": "🛋️",
+"chair": "🪑",
+"toilet": "🚽",
+"plunger": "🪠",
+"shower": "🚿",
+"bathtub": "🛁",
+"mouse trap": "🪤",
+"razor": "🪒",
+"lotion bottle": "🧴",
+"safety pin": "🧷",
+"broom": "🧹",
+"basket": "🧺",
+"roll of paper": "🧻",
+"bucket": "🪣",
+"soap": "🧼",
+"bubbles": "🫧",
+"toothbrush": "🪥",
+"sponge": "🧽",
+"fire extinguisher": "🧯",
+"shopping cart": "🛒",
+"cigarette": "🚬",
+"coffin": "⚰️",
+"headstone": "🪦",
+"funeral urn": "⚱️",
+"nazar amulet": "🧿",
+"hamsa": "🪬",
+"moai": "🗿",
+"placard": "🪧",
+"identification card": "🪪",
+"globe showing europe africa": "🌍",
+"globe showing americas": "🌎",
+"globe showing asia australia": "🌏",
+"globe with meridians": "🌐",
+"world map": "🗺️",
+"map of japan": "🗾",
+"compass": "🧭",
+"snow capped mountain": "🏔️",
+"mountain": "⛰️",
+"volcano": "🌋",
+"mount fuji": "🗻",
+"camping": "🏕️",
+"beach with umbrella": "🏖️",
+"desert": "🏜️",
+"desert island": "🏝️",
+"national park": "🏞️",
+"stadium": "🏟️",
+"classical building": "🏛️",
+"building construction": "🏗️",
+"brick": "🧱",
+"rock": "🪨",
+"wood": "🪵",
+"hut": "🛖",
+"houses": "🏘️",
+"derelict house": "🏚️",
+"house": "🏠",
+"house with garden": "🏡",
+"office building": "🏢",
+"japanese post office": "🏣",
+"post office": "🏤",
+"hospital": "🏥",
+"bank": "🏦",
+"hotel": "🏨",
+"love hotel": "🏩",
+"convenience store": "🏪",
+"school": "🏫",
+"department store": "🏬",
+"factory": "🏭",
+"japanese castle": "🏯",
+"castle": "🏰",
+"wedding": "💒",
+"tokyo tower": "🗼",
+"statue of liberty": "🗽",
+"church": "⛪",
+"mosque": "🕌",
+"hindu temple": "🛕",
+"synagogue": "🕍",
+"shinto shrine": "⛩️",
+"kaaba": "🕋",
+"fountain": "⛲",
+"tent": "⛺",
+"foggy": "🌁",
+"night with stars": "🌃",
+"cityscape": "🏙️",
+"sunrise over mountains": "🌄",
+"sunrise": "🌅",
+"cityscape at dusk": "🌆",
+"sunset": "🌇",
+"bridge at night": "🌉",
+"hot springs": "♨️",
+"carousel horse": "🎠",
+"playground slide": "🛝",
+"ferris wheel": "🎡",
+"roller coaster": "🎢",
+"barber pole": "💈",
+"circus tent": "🎪",
+"locomotive": "🚂",
+"railway car": "🚃",
+"high speed train": "🚄",
+"bullet train": "🚅",
+"train": "🚆",
+"metro": "🚇",
+"light rail": "🚈",
+"station": "🚉",
+"tram": "🚊",
+"monorail": "🚝",
+"mountain railway": "🚞",
+"tram car": "🚋",
+"bus": "🚌",
+"oncoming bus": "🚍",
+"trolleybus": "🚎",
+"minibus": "🚐",
+"ambulance": "🚑",
+"fire engine": "🚒",
+"police car": "🚓",
+"oncoming police car": "🚔",
+"taxi": "🚕",
+"oncoming taxi": "🚖",
+"automobile": "🚗",
+"oncoming automobile": "🚘",
+"sport utility vehicle": "🚙",
+"pickup truck": "🛻",
+"delivery truck": "🚚",
+"articulated lorry": "🚛",
+"tractor": "🚜",
+"racing car": "🏎️",
+"motorcycle": "🏍️",
+"motor scooter": "🛵",
+"manual wheelchair": "🦽",
+"motorized wheelchair": "🦼",
+"auto rickshaw": "🛺",
+"bicycle": "🚲",
+"kick scooter": "🛴",
+"skateboard": "🛹",
+"roller skate": "🛼",
+"bus stop": "🚏",
+"motorway": "🛣️",
+"railway track": "🛤️",
+"oil drum": "🛢️",
+"fuel pump": "⛽",
+"wheel": "🛞",
+"police car light": "🚨",
+"horizontal traffic light": "🚥",
+"vertical traffic light": "🚦",
+"stop sign": "🛑",
+"construction": "🚧",
+"anchor": "⚓",
+"ring buoy": "🛟",
+"sailboat": "⛵",
+"canoe": "🛶",
+"speedboat": "🚤",
+"passenger ship": "🛳️",
+"ferry": "⛴️",
+"motor boat": "🛥️",
+"ship": "🚢",
+"airplane": "✈️",
+"small airplane": "🛩️",
+"airplane departure": "🛫",
+"airplane arrival": "🛬",
+"parachute": "🪂",
+"seat": "💺",
+"helicopter": "🚁",
+"suspension railway": "🚟",
+"mountain cableway": "🚠",
+"aerial tramway": "🚡",
+"satellite": "🛰️",
+"rocket": "🚀",
+"flying saucer": "🛸",
+"bellhop bell": "🛎️",
+"luggage": "🧳",
+"hourglass done": "⌛",
+"hourglass not done": "⏳",
+"watch": "⌚",
+"alarm clock": "⏰",
+"stopwatch": "⏱️",
+"timer clock": "⏲️",
+"mantelpiece clock": "🕰️",
+"twelve o clock": "🕛",
+"twelve thirty": "🕧",
+"one o clock": "🕐",
+"one thirty": "🕜",
+"two o clock": "🕑",
+"two thirty": "🕝",
+"three o clock": "🕒",
+"three thirty": "🕞",
+"four o clock": "🕓",
+"four thirty": "🕟",
+"five o clock": "🕔",
+"five thirty": "🕠",
+"six o clock": "🕕",
+"six thirty": "🕡",
+"seven o clock": "🕖",
+"seven thirty": "🕢",
+"eight o clock": "🕗",
+"eight thirty": "🕣",
+"nine o clock": "🕘",
+"nine thirty": "🕤",
+"ten o clock": "🕙",
+"ten thirty": "🕥",
+"eleven o clock": "🕚",
+"eleven thirty": "🕦",
+"new moon": "🌑",
+"waxing crescent moon": "🌒",
+"first quarter moon": "🌓",
+"waxing gibbous moon": "🌔",
+"full moon": "🌕",
+"waning gibbous moon": "🌖",
+"last quarter moon": "🌗",
+"waning crescent moon": "🌘",
+"crescent moon": "🌙",
+"new moon face": "🌚",
+"first quarter moon face": "🌛",
+"last quarter moon face": "🌜",
+"thermometer": "🌡️",
+"sun": "☀️",
+"full moon face": "🌝",
+"sun with face": "🌞",
+"ringed planet": "🪐",
+"star": "⭐",
+"glowing star": "🌟",
+"shooting star": "🌠",
+"milky way": "🌌",
+"cloud": "☁️",
+"sun behind cloud": "⛅",
+"cloud with lightning and rain": "⛈️",
+"sun behind small cloud": "🌤️",
+"sun behind large cloud": "🌥️",
+"sun behind rain cloud": "🌦️",
+"cloud with rain": "🌧️",
+"cloud with snow": "🌨️",
+"cloud with lightning": "🌩️",
+"tornado": "🌪️",
+"fog": "🌫️",
+"wind face": "🌬️",
+"cyclone": "🌀",
+"rainbow": "🌈",
+"closed umbrella": "🌂",
+"umbrella": "☂️",
+"umbrella with rain drops": "☔",
+"umbrella on ground": "⛱️",
+"high voltage": "⚡",
+"snowflake": "❄️",
+"snowman": "☃️",
+"snowman without snow": "⛄",
+"comet": "☄️",
+"fire": "🔥",
+"droplet": "💧",
+"water wave": "🌊",
+"waving hand": "👋",
+"raised back of hand": "🤚",
+"hand with fingers splayed": "🖐️",
+"raised hand": "✋",
+"vulcan salute": "🖖",
+"rightwards hand": "🫱",
+"leftwards hand": "🫲",
+"palm down hand": "🫳",
+"palm up hand": "🫴",
+"leftwards pushing hand": "🫷",
+"rightwards pushing hand": "🫸",
+"ok hand": "👌",
+"pinched fingers": "🤌",
+"pinching hand": "🤏",
+"victory hand": "✌️",
+"crossed fingers": "🤞",
+"hand with index finger and thumb crossed": "🫰",
+"love you gesture": "🤟",
+"sign of the horns": "🤘",
+"call me hand": "🤙",
+"backhand index pointing left": "👈",
+"backhand index pointing right": "👉",
+"backhand index pointing up": "👆",
+"middle finger": "🖕",
+"backhand index pointing down": "👇",
+"index pointing up": "☝️",
+"index pointing at the viewer": "🫵",
+"thumbs up": "👍",
+"thumbs down": "👎",
+"raised fist": "✊",
+"oncoming fist": "👊",
+"left facing fist": "🤛",
+"right facing fist": "🤜",
+"clapping hands": "👏",
+"raising hands": "🙌",
+"heart hands": "🫶",
+"open hands": "👐",
+"palms up together": "🤲",
+"handshake": "🤝",
+"folded hands": "🙏",
+"writing hand": "✍️",
+"nail polish": "💅",
+"selfie": "🤳",
+"flexed biceps": "💪",
+"mechanical arm": "🦾",
+"mechanical leg": "🦿",
+"leg": "🦵",
+"foot": "🦶",
+"ear": "👂",
+"ear with hearing aid": "🦻",
+"nose": "👃",
+"brain": "🧠",
+"anatomical heart": "🫀",
+"lungs": "🫁",
+"tooth": "🦷",
+"bone": "🦴",
+"eyes": "👀",
+"eye": "👁️",
+"tongue": "👅",
+"mouth": "👄",
+"biting lip": "🫦",
+"baby": "👶",
+"child": "🧒",
+"boy": "👦",
+"girl": "👧",
+"person": "🧑",
+"person blond hair": "👱",
+"man": "👨",
+"person beard": "🧔",
+"man beard": "🧔‍♂️",
+"woman beard": "🧔‍♀️",
+"man red hair": "👨‍🦰",
+"man curly hair": "👨‍🦱",
+"man white hair": "👨‍🦳",
+"man bald": "👨‍🦲",
+"woman": "👩",
+"woman red hair": "👩‍🦰",
+"person red hair": "🧑‍🦰",
+"woman curly hair": "👩‍🦱",
+"person curly hair": "🧑‍🦱",
+"woman white hair": "👩‍🦳",
+"person white hair": "🧑‍🦳",
+"woman bald": "👩‍🦲",
+"person bald": "🧑‍🦲",
+"woman blond hair": "👱‍♀️",
+"man blond hair": "👱‍♂️",
+"older person": "🧓",
+"old man": "👴",
+"old woman": "👵",
+"person frowning": "🙍",
+"man frowning": "🙍‍♂️",
+"woman frowning": "🙍‍♀️",
+"person pouting": "🙎",
+"man pouting": "🙎‍♂️",
+"woman pouting": "🙎‍♀️",
+"person gesturing no": "🙅",
+"man gesturing no": "🙅‍♂️",
+"woman gesturing no": "🙅‍♀️",
+"person gesturing ok": "🙆",
+"man gesturing ok": "🙆‍♂️",
+"woman gesturing ok": "🙆‍♀️",
+"person tipping hand": "💁",
+"man tipping hand": "💁‍♂️",
+"woman tipping hand": "💁‍♀️",
+"person raising hand": "🙋",
+"man raising hand": "🙋‍♂️",
+"woman raising hand": "🙋‍♀️",
+"deaf person": "🧏",
+"deaf man": "🧏‍♂️",
+"deaf woman": "🧏‍♀️",
+"person bowing": "🙇",
+"man bowing": "🙇‍♂️",
+"woman bowing": "🙇‍♀️",
+"person facepalming": "🤦",
+"man facepalming": "🤦‍♂️",
+"woman facepalming": "🤦‍♀️",
+"person shrugging": "🤷",
+"man shrugging": "🤷‍♂️",
+"woman shrugging": "🤷‍♀️",
+"health worker": "🧑‍⚕️",
+"man health worker": "👨‍⚕️",
+"woman health worker": "👩‍⚕️",
+"student": "🧑‍🎓",
+"man student": "👨‍🎓",
+"woman student": "👩‍🎓",
+"teacher": "🧑‍🏫",
+"man teacher": "👨‍🏫",
+"woman teacher": "👩‍🏫",
+"judge": "🧑‍⚖️",
+"man judge": "👨‍⚖️",
+"woman judge": "👩‍⚖️",
+"farmer": "🧑‍🌾",
+"man farmer": "👨‍🌾",
+"woman farmer": "👩‍🌾",
+"cook": "🧑‍🍳",
+"man cook": "👨‍🍳",
+"woman cook": "👩‍🍳",
+"mechanic": "🧑‍🔧",
+"man mechanic": "👨‍🔧",
+"woman mechanic": "👩‍🔧",
+"factory worker": "🧑‍🏭",
+"man factory worker": "👨‍🏭",
+"woman factory worker": "👩‍🏭",
+"office worker": "🧑‍💼",
+"man office worker": "👨‍💼",
+"woman office worker": "👩‍💼",
+"scientist": "🧑‍🔬",
+"man scientist": "👨‍🔬",
+"woman scientist": "👩‍🔬",
+"technologist": "🧑‍💻",
+"man technologist": "👨‍💻",
+"woman technologist": "👩‍💻",
+"singer": "🧑‍🎤",
+"man singer": "👨‍🎤",
+"woman singer": "👩‍🎤",
+"artist": "🧑‍🎨",
+"man artist": "👨‍🎨",
+"woman artist": "👩‍🎨",
+"pilot": "🧑‍✈️",
+"man pilot": "👨‍✈️",
+"woman pilot": "👩‍✈️",
+"astronaut": "🧑‍🚀",
+"man astronaut": "👨‍🚀",
+"woman astronaut": "👩‍🚀",
+"firefighter": "🧑‍🚒",
+"man firefighter": "👨‍🚒",
+"woman firefighter": "👩‍🚒",
+"police officer": "👮",
+"man police officer": "👮‍♂️",
+"woman police officer": "👮‍♀️",
+"detective": "🕵️",
+"man detective": "🕵️‍♂️",
+"woman detective": "🕵️‍♀️",
+"guard": "💂",
+"man guard": "💂‍♂️",
+"woman guard": "💂‍♀️",
+"ninja": "🥷",
+"construction worker": "👷",
+"man construction worker": "👷‍♂️",
+"woman construction worker": "👷‍♀️",
+"person with crown": "🫅",
+"prince": "🤴",
+"princess": "👸",
+"person wearing turban": "👳",
+"man wearing turban": "👳‍♂️",
+"woman wearing turban": "👳‍♀️",
+"person with skullcap": "👲",
+"woman with headscarf": "🧕",
+"person in tuxedo": "🤵",
+"man in tuxedo": "🤵‍♂️",
+"woman in tuxedo": "🤵‍♀️",
+"person with veil": "👰",
+"man with veil": "👰‍♂️",
+"woman with veil": "👰‍♀️",
+"pregnant woman": "🤰",
+"pregnant man": "🫃",
+"pregnant person": "🫄",
+"breast feeding": "🤱",
+"woman feeding baby": "👩‍🍼",
+"man feeding baby": "👨‍🍼",
+"person feeding baby": "🧑‍🍼",
+"baby angel": "👼",
+"santa claus": "🎅",
+"mrs  claus": "🤶",
+"mx claus": "🧑‍🎄",
+"superhero": "🦸",
+"man superhero": "🦸‍♂️",
+"woman superhero": "🦸‍♀️",
+"supervillain": "🦹",
+"man supervillain": "🦹‍♂️",
+"woman supervillain": "🦹‍♀️",
+"mage": "🧙",
+"man mage": "🧙‍♂️",
+"woman mage": "🧙‍♀️",
+"fairy": "🧚",
+"man fairy": "🧚‍♂️",
+"woman fairy": "🧚‍♀️",
+"vampire": "🧛",
+"man vampire": "🧛‍♂️",
+"woman vampire": "🧛‍♀️",
+"merperson": "🧜",
+"merman": "🧜‍♂️",
+"mermaid": "🧜‍♀️",
+"elf": "🧝",
+"man elf": "🧝‍♂️",
+"woman elf": "🧝‍♀️",
+"genie": "🧞",
+"man genie": "🧞‍♂️",
+"woman genie": "🧞‍♀️",
+"zombie": "🧟",
+"man zombie": "🧟‍♂️",
+"woman zombie": "🧟‍♀️",
+"troll": "🧌",
+"person getting massage": "💆",
+"man getting massage": "💆‍♂️",
+"woman getting massage": "💆‍♀️",
+"person getting haircut": "💇",
+"man getting haircut": "💇‍♂️",
+"woman getting haircut": "💇‍♀️",
+"person walking": "🚶",
+"man walking": "🚶‍♂️",
+"woman walking": "🚶‍♀️",
+"person standing": "🧍",
+"man standing": "🧍‍♂️",
+"woman standing": "🧍‍♀️",
+"person kneeling": "🧎",
+"man kneeling": "🧎‍♂️",
+"woman kneeling": "🧎‍♀️",
+"person with white cane": "🧑‍🦯",
+"man with white cane": "👨‍🦯",
+"woman with white cane": "👩‍🦯",
+"person in motorized wheelchair": "🧑‍🦼",
+"man in motorized wheelchair": "👨‍🦼",
+"woman in motorized wheelchair": "👩‍🦼",
+"person in manual wheelchair": "🧑‍🦽",
+"man in manual wheelchair": "👨‍🦽",
+"woman in manual wheelchair": "👩‍🦽",
+"person running": "🏃",
+"man running": "🏃‍♂️",
+"woman running": "🏃‍♀️",
+"woman dancing": "💃",
+"man dancing": "🕺",
+"person in suit levitating": "🕴️",
+"people with bunny ears": "👯",
+"men with bunny ears": "👯‍♂️",
+"women with bunny ears": "👯‍♀️",
+"person in steamy room": "🧖",
+"man in steamy room": "🧖‍♂️",
+"woman in steamy room": "🧖‍♀️",
+"person climbing": "🧗",
+"man climbing": "🧗‍♂️",
+"woman climbing": "🧗‍♀️",
+"person fencing": "🤺",
+"horse racing": "🏇",
+"skier": "⛷️",
+"snowboarder": "🏂",
+"person golfing": "🏌️",
+"man golfing": "🏌️‍♂️",
+"woman golfing": "🏌️‍♀️",
+"person surfing": "🏄",
+"man surfing": "🏄‍♂️",
+"woman surfing": "🏄‍♀️",
+"person rowing boat": "🚣",
+"man rowing boat": "🚣‍♂️",
+"woman rowing boat": "🚣‍♀️",
+"person swimming": "🏊",
+"man swimming": "🏊‍♂️",
+"woman swimming": "🏊‍♀️",
+"person bouncing ball": "⛹️",
+"man bouncing ball": "⛹️‍♂️",
+"woman bouncing ball": "⛹️‍♀️",
+"person lifting weights": "🏋️",
+"man lifting weights": "🏋️‍♂️",
+"woman lifting weights": "🏋️‍♀️",
+"person biking": "🚴",
+"man biking": "🚴‍♂️",
+"woman biking": "🚴‍♀️",
+"person mountain biking": "🚵",
+"man mountain biking": "🚵‍♂️",
+"woman mountain biking": "🚵‍♀️",
+"person cartwheeling": "🤸",
+"man cartwheeling": "🤸‍♂️",
+"woman cartwheeling": "🤸‍♀️",
+"people wrestling": "🤼",
+"men wrestling": "🤼‍♂️",
+"women wrestling": "🤼‍♀️",
+"person playing water polo": "🤽",
+"man playing water polo": "🤽‍♂️",
+"woman playing water polo": "🤽‍♀️",
+"person playing handball": "🤾",
+"man playing handball": "🤾‍♂️",
+"woman playing handball": "🤾‍♀️",
+"person juggling": "🤹",
+"man juggling": "🤹‍♂️",
+"woman juggling": "🤹‍♀️",
+"person in lotus position": "🧘",
+"man in lotus position": "🧘‍♂️",
+"woman in lotus position": "🧘‍♀️",
+"person taking bath": "🛀",
+"person in bed": "🛌",
+"people holding hands": "🧑‍🤝‍🧑",
+"women holding hands": "👭",
+"woman and man holding hands": "👫",
+"men holding hands": "👬",
+"kiss": "💏",
+"kiss woman  man": "👩‍❤️‍💋‍👨",
+"kiss man  man": "👨‍❤️‍💋‍👨",
+"kiss woman  woman": "👩‍❤️‍💋‍👩",
+"couple with heart": "💑",
+"couple with heart woman  man": "👩‍❤️‍👨",
+"couple with heart man  man": "👨‍❤️‍👨",
+"couple with heart woman  woman": "👩‍❤️‍👩",
+"family man  woman  boy": "👨‍👩‍👦",
+"family man  woman  girl": "👨‍👩‍👧",
+"family man  woman  girl  boy": "👨‍👩‍👧‍👦",
+"family man  woman  boy  boy": "👨‍👩‍👦‍👦",
+"family man  woman  girl  girl": "👨‍👩‍👧‍👧",
+"family man  man  boy": "👨‍👨‍👦",
+"family man  man  girl": "👨‍👨‍👧",
+"family man  man  girl  boy": "👨‍👨‍👧‍👦",
+"family man  man  boy  boy": "👨‍👨‍👦‍👦",
+"family man  man  girl  girl": "👨‍👨‍👧‍👧",
+"family woman  woman  boy": "👩‍👩‍👦",
+"family woman  woman  girl": "👩‍👩‍👧",
+"family woman  woman  girl  boy": "👩‍👩‍👧‍👦",
+"family woman  woman  boy  boy": "👩‍👩‍👦‍👦",
+"family woman  woman  girl  girl": "👩‍👩‍👧‍👧",
+"family man  boy": "👨‍👦",
+"family man  boy  boy": "👨‍👦‍👦",
+"family man  girl": "👨‍👧",
+"family man  girl  boy": "👨‍👧‍👦",
+"family man  girl  girl": "👨‍👧‍👧",
+"family woman  boy": "👩‍👦",
+"family woman  boy  boy": "👩‍👦‍👦",
+"family woman  girl": "👩‍👧",
+"family woman  girl  boy": "👩‍👧‍👦",
+"family woman  girl  girl": "👩‍👧‍👧",
+"speaking head": "🗣️",
+"bust in silhouette": "👤",
+"busts in silhouette": "👥",
+"people hugging": "🫂",
+"family": "👪",
+"footprints": "👣",
+"atm sign": "🏧",
+"litter in bin sign": "🚮",
+"potable water": "🚰",
+"wheelchair symbol": "♿",
+"men s room": "🚹",
+"women s room": "🚺",
+"restroom": "🚻",
+"baby symbol": "🚼",
+"water closet": "🚾",
+"passport control": "🛂",
+"customs": "🛃",
+"baggage claim": "🛄",
+"left luggage": "🛅",
+"warning": "⚠️",
+"children crossing": "🚸",
+"no entry": "⛔",
+"prohibited": "🚫",
+"no bicycles": "🚳",
+"no smoking": "🚭",
+"no littering": "🚯",
+"non potable water": "🚱",
+"no pedestrians": "🚷",
+"no mobile phones": "📵",
+"no one under eighteen": "🔞",
+"radioactive": "☢️",
+"biohazard": "☣️",
+"up arrow": "⬆️",
+"up right arrow": "↗️",
+"right arrow": "➡️",
+"down right arrow": "↘️",
+"down arrow": "⬇️",
+"down left arrow": "↙️",
+"left arrow": "⬅️",
+"up left arrow": "↖️",
+"up down arrow": "↕️",
+"left right arrow": "↔️",
+"right arrow curving left": "↩️",
+"left arrow curving right": "↪️",
+"right arrow curving up": "⤴️",
+"right arrow curving down": "⤵️",
+"clockwise vertical arrows": "🔃",
+"counterclockwise arrows button": "🔄",
+"back arrow": "🔙",
+"end arrow": "🔚",
+"on  arrow": "🔛",
+"soon arrow": "🔜",
+"top arrow": "🔝",
+"place of worship": "🛐",
+"atom symbol": "⚛️",
+"om": "🕉️",
+"star of david": "✡️",
+"wheel of dharma": "☸️",
+"yin yang": "☯️",
+"latin cross": "✝️",
+"orthodox cross": "☦️",
+"star and crescent": "☪️",
+"peace symbol": "☮️",
+"menorah": "🕎",
+"dotted six pointed star": "🔯",
+"khanda": "🪯",
+"aries": "♈",
+"taurus": "♉",
+"gemini": "♊",
+"cancer": "♋",
+"leo": "♌",
+"virgo": "♍",
+"libra": "♎",
+"scorpio": "♏",
+"sagittarius": "♐",
+"capricorn": "♑",
+"aquarius": "♒",
+"pisces": "♓",
+"ophiuchus": "⛎",
+"shuffle tracks button": "🔀",
+"repeat button": "🔁",
+"repeat single button": "🔂",
+"play button": "▶️",
+"fast forward button": "⏩",
+"next track button": "⏭️",
+"play or pause button": "⏯️",
+"reverse button": "◀️",
+"fast reverse button": "⏪",
+"last track button": "⏮️",
+"upwards button": "🔼",
+"fast up button": "⏫",
+"downwards button": "🔽",
+"fast down button": "⏬",
+"pause button": "⏸️",
+"stop button": "⏹️",
+"record button": "⏺️",
+"eject button": "⏏️",
+"cinema": "🎦",
+"dim button": "🔅",
+"bright button": "🔆",
+"antenna bars": "📶",
+"wireless": "🛜",
+"vibration mode": "📳",
+"mobile phone off": "📴",
+"female sign": "♀️",
+"male sign": "♂️",
+"transgender symbol": "⚧️",
+"multiply": "✖️",
+"plus": "➕",
+"minus": "➖",
+"divide": "➗",
+"heavy equals sign": "🟰",
+"infinity": "♾️",
+"double exclamation mark": "‼️",
+"exclamation question mark": "⁉️",
+"red question mark": "❓",
+"white question mark": "❔",
+"white exclamation mark": "❕",
+"red exclamation mark": "❗",
+"wavy dash": "〰️",
+"currency exchange": "💱",
+"heavy dollar sign": "💲",
+"medical symbol": "⚕️",
+"recycling symbol": "♻️",
+"fleur de lis": "⚜️",
+"trident emblem": "🔱",
+"name badge": "📛",
+"japanese symbol for beginner": "🔰",
+"hollow red circle": "⭕",
+"check mark button": "✅",
+"check box with check": "☑️",
+"check mark": "✔️",
+"cross mark": "❌",
+"cross mark button": "❎",
+"curly loop": "➰",
+"double curly loop": "➿",
+"part alternation mark": "〽️",
+"eight spoked asterisk": "✳️",
+"eight pointed star": "✴️",
+"sparkle": "❇️",
+"copyright": "©️",
+"registered": "®️",
+"trade mark": "™️",
+"keycap": "#️⃣",
+"keycap 0": "0️⃣",
+"keycap 1": "1️⃣",
+"keycap 2": "2️⃣",
+"keycap 3": "3️⃣",
+"keycap 4": "4️⃣",
+"keycap 5": "5️⃣",
+"keycap 6": "6️⃣",
+"keycap 7": "7️⃣",
+"keycap 8": "8️⃣",
+"keycap 9": "9️⃣",
+"keycap 10": "🔟",
+"input latin uppercase": "🔠",
+"input latin lowercase": "🔡",
+"input numbers": "🔢",
+"input symbols": "🔣",
+"input latin letters": "🔤",
+"a button  blood type": "🅰️",
+"ab button  blood type": "🆎",
+"b button  blood type": "🅱️",
+"cl button": "🆑",
+"cool button": "🆒",
+"free button": "🆓",
+"information": "ℹ️",
+"id button": "🆔",
+"circled m": "Ⓜ️",
+"new button": "🆕",
+"ng button": "🆖",
+"o button  blood type": "🅾️",
+"ok button": "🆗",
+"p button": "🅿️",
+"sos button": "🆘",
+"up  button": "🆙",
+"vs button": "🆚",
+"japanese  here  button": "🈁",
+"japanese  service charge  button": "🈂️",
+"japanese  monthly amount  button": "🈷️",
+"japanese  not free of charge  button": "🈶",
+"japanese  reserved  button": "🈯",
+"japanese  bargain  button": "🉐",
+"japanese  discount  button": "🈹",
+"japanese  free of charge  button": "🈚",
+"japanese  prohibited  button": "🈲",
+"japanese  acceptable  button": "🉑",
+"japanese  application  button": "🈸",
+"japanese  passing grade  button": "🈴",
+"japanese  vacancy  button": "🈳",
+"japanese  congratulations  button": "㊗️",
+"japanese  secret  button": "㊙️",
+"japanese  open for business  button": "🈺",
+"japanese  no vacancy  button": "🈵",
+"red circle": "🔴",
+"orange circle": "🟠",
+"yellow circle": "🟡",
+"green circle": "🟢",
+"blue circle": "🔵",
+"purple circle": "🟣",
+"brown circle": "🟤",
+"black circle": "⚫",
+"white circle": "⚪",
+"red square": "🟥",
+"orange square": "🟧",
+"yellow square": "🟨",
+"green square": "🟩",
+"blue square": "🟦",
+"purple square": "🟪",
+"brown square": "🟫",
+"black large square": "⬛",
+"white large square": "⬜",
+"black medium square": "◼️",
+"white medium square": "◻️",
+"black medium small square": "◾",
+"white medium small square": "◽",
+"black small square": "▪️",
+"white small square": "▫️",
+"large orange diamond": "🔶",
+"large blue diamond": "🔷",
+"small orange diamond": "🔸",
+"small blue diamond": "🔹",
+"red triangle pointed up": "🔺",
+"red triangle pointed down": "🔻",
+"diamond with a dot": "💠",
+"radio button": "🔘",
+"white square button": "🔳",
+"black square button": "🔲",
+"chequered flag": "🏁",
+"triangular flag": "🚩",
+"crossed flags": "🎌",
+"black flag": "🏴",
+"white flag": "🏳️",
+"rainbow flag": "🏳️‍🌈",
+"transgender flag": "🏳️‍⚧️",
+"pirate flag": "🏴‍☠️",
+"flag ascension island": "🇦🇨",
+"flag andorra": "🇦🇩",
+"flag united arab emirates": "🇦🇪",
+"flag afghanistan": "🇦🇫",
+"flag antigua   barbuda": "🇦🇬",
+"flag anguilla": "🇦🇮",
+"flag albania": "🇦🇱",
+"flag armenia": "🇦🇲",
+"flag angola": "🇦🇴",
+"flag antarctica": "🇦🇶",
+"flag argentina": "🇦🇷",
+"flag american samoa": "🇦🇸",
+"flag austria": "🇦🇹",
+"flag australia": "🇦🇺",
+"flag aruba": "🇦🇼",
+"flag  land islands": "🇦🇽",
+"flag azerbaijan": "🇦🇿",
+"flag bosnia   herzegovina": "🇧🇦",
+"flag barbados": "🇧🇧",
+"flag bangladesh": "🇧🇩",
+"flag belgium": "🇧🇪",
+"flag burkina faso": "🇧🇫",
+"flag bulgaria": "🇧🇬",
+"flag bahrain": "🇧🇭",
+"flag burundi": "🇧🇮",
+"flag benin": "🇧🇯",
+"flag st  barth lemy": "🇧🇱",
+"flag bermuda": "🇧🇲",
+"flag brunei": "🇧🇳",
+"flag bolivia": "🇧🇴",
+"flag caribbean netherlands": "🇧🇶",
+"flag brazil": "🇧🇷",
+"flag bahamas": "🇧🇸",
+"flag bhutan": "🇧🇹",
+"flag bouvet island": "🇧🇻",
+"flag botswana": "🇧🇼",
+"flag belarus": "🇧🇾",
+"flag belize": "🇧🇿",
+"flag canada": "🇨🇦",
+"flag cocos  keeling  islands": "🇨🇨",
+"flag congo   kinshasa": "🇨🇩",
+"flag central african republic": "🇨🇫",
+"flag congo   brazzaville": "🇨🇬",
+"flag switzerland": "🇨🇭",
+"flag c te d ivoire": "🇨🇮",
+"flag cook islands": "🇨🇰",
+"flag chile": "🇨🇱",
+"flag cameroon": "🇨🇲",
+"flag china": "🇨🇳",
+"flag colombia": "🇨🇴",
+"flag clipperton island": "🇨🇵",
+"flag costa rica": "🇨🇷",
+"flag cuba": "🇨🇺",
+"flag cape verde": "🇨🇻",
+"flag cura ao": "🇨🇼",
+"flag christmas island": "🇨🇽",
+"flag cyprus": "🇨🇾",
+"flag czechia": "🇨🇿",
+"flag germany": "🇩🇪",
+"flag diego garcia": "🇩🇬",
+"flag djibouti": "🇩🇯",
+"flag denmark": "🇩🇰",
+"flag dominica": "🇩🇲",
+"flag dominican republic": "🇩🇴",
+"flag algeria": "🇩🇿",
+"flag ceuta   melilla": "🇪🇦",
+"flag ecuador": "🇪🇨",
+"flag estonia": "🇪🇪",
+"flag egypt": "🇪🇬",
+"flag western sahara": "🇪🇭",
+"flag eritrea": "🇪🇷",
+"flag spain": "🇪🇸",
+"flag ethiopia": "🇪🇹",
+"flag european union": "🇪🇺",
+"flag finland": "🇫🇮",
+"flag fiji": "🇫🇯",
+"flag falkland islands": "🇫🇰",
+"flag micronesia": "🇫🇲",
+"flag faroe islands": "🇫🇴",
+"flag france": "🇫🇷",
+"flag gabon": "🇬🇦",
+"flag united kingdom": "🇬🇧",
+"flag grenada": "🇬🇩",
+"flag georgia": "🇬🇪",
+"flag french guiana": "🇬🇫",
+"flag guernsey": "🇬🇬",
+"flag ghana": "🇬🇭",
+"flag gibraltar": "🇬🇮",
+"flag greenland": "🇬🇱",
+"flag gambia": "🇬🇲",
+"flag guinea": "🇬🇳",
+"flag guadeloupe": "🇬🇵",
+"flag equatorial guinea": "🇬🇶",
+"flag greece": "🇬🇷",
+"flag south georgia   south sandwich islands": "🇬🇸",
+"flag guatemala": "🇬🇹",
+"flag guam": "🇬🇺",
+"flag guinea bissau": "🇬🇼",
+"flag guyana": "🇬🇾",
+"flag hong kong sar china": "🇭🇰",
+"flag heard   mcdonald islands": "🇭🇲",
+"flag honduras": "🇭🇳",
+"flag croatia": "🇭🇷",
+"flag haiti": "🇭🇹",
+"flag hungary": "🇭🇺",
+"flag canary islands": "🇮🇨",
+"flag indonesia": "🇮🇩",
+"flag ireland": "🇮🇪",
+"flag israel": "🇮🇱",
+"flag isle of man": "🇮🇲",
+"flag india": "🇮🇳",
+"flag british indian ocean territory": "🇮🇴",
+"flag iraq": "🇮🇶",
+"flag iran": "🇮🇷",
+"flag iceland": "🇮🇸",
+"flag italy": "🇮🇹",
+"flag jersey": "🇯🇪",
+"flag jamaica": "🇯🇲",
+"flag jordan": "🇯🇴",
+"flag japan": "🇯🇵",
+"flag kenya": "🇰🇪",
+"flag kyrgyzstan": "🇰🇬",
+"flag cambodia": "🇰🇭",
+"flag kiribati": "🇰🇮",
+"flag comoros": "🇰🇲",
+"flag st  kitts   nevis": "🇰🇳",
+"flag north korea": "🇰🇵",
+"flag south korea": "🇰🇷",
+"flag kuwait": "🇰🇼",
+"flag cayman islands": "🇰🇾",
+"flag kazakhstan": "🇰🇿",
+"flag laos": "🇱🇦",
+"flag lebanon": "🇱🇧",
+"flag st  lucia": "🇱🇨",
+"flag liechtenstein": "🇱🇮",
+"flag sri lanka": "🇱🇰",
+"flag liberia": "🇱🇷",
+"flag lesotho": "🇱🇸",
+"flag lithuania": "🇱🇹",
+"flag luxembourg": "🇱🇺",
+"flag latvia": "🇱🇻",
+"flag libya": "🇱🇾",
+"flag morocco": "🇲🇦",
+"flag monaco": "🇲🇨",
+"flag moldova": "🇲🇩",
+"flag montenegro": "🇲🇪",
+"flag st  martin": "🇲🇫",
+"flag madagascar": "🇲🇬",
+"flag marshall islands": "🇲🇭",
+"flag north macedonia": "🇲🇰",
+"flag mali": "🇲🇱",
+"flag myanmar  burma": "🇲🇲",
+"flag mongolia": "🇲🇳",
+"flag macao sar china": "🇲🇴",
+"flag northern mariana islands": "🇲🇵",
+"flag martinique": "🇲🇶",
+"flag mauritania": "🇲🇷",
+"flag montserrat": "🇲🇸",
+"flag malta": "🇲🇹",
+"flag mauritius": "🇲🇺",
+"flag maldives": "🇲🇻",
+"flag malawi": "🇲🇼",
+"flag mexico": "🇲🇽",
+"flag malaysia": "🇲🇾",
+"flag mozambique": "🇲🇿",
+"flag namibia": "🇳🇦",
+"flag new caledonia": "🇳🇨",
+"flag niger": "🇳🇪",
+"flag norfolk island": "🇳🇫",
+"flag nigeria": "🇳🇬",
+"flag nicaragua": "🇳🇮",
+"flag netherlands": "🇳🇱",
+"flag norway": "🇳🇴",
+"flag nepal": "🇳🇵",
+"flag nauru": "🇳🇷",
+"flag niue": "🇳🇺",
+"flag new zealand": "🇳🇿",
+"flag oman": "🇴🇲",
+"flag panama": "🇵🇦",
+"flag peru": "🇵🇪",
+"flag french polynesia": "🇵🇫",
+"flag papua new guinea": "🇵🇬",
+"flag philippines": "🇵🇭",
+"flag pakistan": "🇵🇰",
+"flag poland": "🇵🇱",
+"flag st  pierre   miquelon": "🇵🇲",
+"flag pitcairn islands": "🇵🇳",
+"flag puerto rico": "🇵🇷",
+"flag palestinian territories": "🇵🇸",
+"flag portugal": "🇵🇹",
+"flag palau": "🇵🇼",
+"flag paraguay": "🇵🇾",
+"flag qatar": "🇶🇦",
+"flag r union": "🇷🇪",
+"flag romania": "🇷🇴",
+"flag serbia": "🇷🇸",
+"flag russia": "🇷🇺",
+"flag rwanda": "🇷🇼",
+"flag saudi arabia": "🇸🇦",
+"flag solomon islands": "🇸🇧",
+"flag seychelles": "🇸🇨",
+"flag sudan": "🇸🇩",
+"flag sweden": "🇸🇪",
+"flag singapore": "🇸🇬",
+"flag st  helena": "🇸🇭",
+"flag slovenia": "🇸🇮",
+"flag svalbard   jan mayen": "🇸🇯",
+"flag slovakia": "🇸🇰",
+"flag sierra leone": "🇸🇱",
+"flag san marino": "🇸🇲",
+"flag senegal": "🇸🇳",
+"flag somalia": "🇸🇴",
+"flag suriname": "🇸🇷",
+"flag south sudan": "🇸🇸",
+"flag s o tom    pr ncipe": "🇸🇹",
+"flag el salvador": "🇸🇻",
+"flag sint maarten": "🇸🇽",
+"flag syria": "🇸🇾",
+"flag eswatini": "🇸🇿",
+"flag tristan da cunha": "🇹🇦",
+"flag turks   caicos islands": "🇹🇨",
+"flag chad": "🇹🇩",
+"flag french southern territories": "🇹🇫",
+"flag togo": "🇹🇬",
+"flag thailand": "🇹🇭",
+"flag tajikistan": "🇹🇯",
+"flag tokelau": "🇹🇰",
+"flag timor leste": "🇹🇱",
+"flag turkmenistan": "🇹🇲",
+"flag tunisia": "🇹🇳",
+"flag tonga": "🇹🇴",
+"flag t rkiye": "🇹🇷",
+"flag trinidad   tobago": "🇹🇹",
+"flag tuvalu": "🇹🇻",
+"flag taiwan": "🇹🇼",
+"flag tanzania": "🇹🇿",
+"flag ukraine": "🇺🇦",
+"flag uganda": "🇺🇬",
+"flag u s  outlying islands": "🇺🇲",
+"flag united nations": "🇺🇳",
+"flag united states": "🇺🇸",
+"flag uruguay": "🇺🇾",
+"flag uzbekistan": "🇺🇿",
+"flag vatican city": "🇻🇦",
+"flag st  vincent   grenadines": "🇻🇨",
+"flag venezuela": "🇻🇪",
+"flag british virgin islands": "🇻🇬",
+"flag u s  virgin islands": "🇻🇮",
+"flag vietnam": "🇻🇳",
+"flag vanuatu": "🇻🇺",
+"flag wallis   futuna": "🇼🇫",
+"flag samoa": "🇼🇸",
+"flag kosovo": "🇽🇰",
+"flag yemen": "🇾🇪",
+"flag mayotte": "🇾🇹",
+"flag south africa": "🇿🇦",
+"flag zambia": "🇿🇲",
+"flag zimbabwe": "🇿🇼",
+"flag england": "🏴󠁧󠁢󠁥󠁮󠁧󠁿",
+"flag scotland": "🏴󠁧󠁢󠁳󠁣󠁴󠁿",
+"flag wales": "🏴󠁧󠁢󠁷󠁬󠁳󠁿"
+}
+}
