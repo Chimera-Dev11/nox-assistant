@@ -2,6 +2,16 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.36.0
+
+**New**
+- He makes room by himself. When your Mac runs low on memory he shrinks to a smaller AI if you have one, or lets it leave when he's not using it. If it's still tight he turns off, and comes back when there's room. It's on from the start, and you can turn it off in Settings
+- See the phone screen from Settings
+
+**Fixed**
+- Turning him off in lightweight mode now frees the AI's memory right away
+- Turning him off works when "No AI" is picked
+
 ## 0.35.0
 
 **New**

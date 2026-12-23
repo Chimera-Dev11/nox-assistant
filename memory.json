@@ -84,6 +84,26 @@
       "ts": 1798062492.6737936,
       "you": "ten minute timer",
       "did": "Timer set for 10 minutes"
+    },
+    {
+      "ts": 1798062858.645441,
+      "you": "what's the capital of Japan",
+      "did": "Tokyo"
+    },
+    {
+      "ts": 1798062859.0471935,
+      "you": "ten minute timer",
+      "did": "Timer set for 10 minutes"
+    },
+    {
+      "ts": 1798062873.1932428,
+      "you": "what's the capital of Japan",
+      "did": "Tokyo"
+    },
+    {
+      "ts": 1798062873.5948558,
+      "you": "ten minute timer",
+      "did": "Timer set for 10 minutes"
     }
   ],
   "days": {},
