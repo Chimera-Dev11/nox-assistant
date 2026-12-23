@@ -1788,7 +1788,7 @@ def no_ai(monkeypatch):
     return done
 
 
-def test_a_thousand_commands_without_the_ai(monkeypatch):
+def test_a_thousand_commands_without_the_ai(bible, monkeypatch):
     """Says every command in the list to Nox. Not one may reach the language model."""
     no_ai(monkeypatch)
     kinds = nox.every_command()
@@ -2198,14 +2198,12 @@ def test_screenshot_goes_to_claude_but_not_passwords(ran, monkeypatch):
 
 
 # ---------------------------------------------------------------- the pages
-def test_pages_come_with_the_moon_and_puzzles(monkeypatch):
+def test_pages_come_with_the_moon(monkeypatch):
     here = Path(nox.__file__).parent
     monkeypatch.setattr(nox, "BASE", here)
     window, tab = nox.page("ui.html"), nox.page("tab.html")
-    assert "/*MOON*/" not in window + tab and "makeMoon=" in window and "makeMoon=" in tab and "const CHESS=" in window
-    lines = nox.Nox().ui_puzzles().strip().split("\n")
-    assert len(lines) == len({x.split("|")[4] for x in lines}) == 1500 and all(len(x.split("|")) == 5 for x in lines)
-    assert [w["type"] for w in nox.default_dashboard()][:3] == ["buddy", "puzzle", "timer"]
+    assert "/*MOON*/" not in window + tab and "makeMoon=" in window and "makeMoon=" in tab and window.count("const MOON_DATA=") == tab.count("const MOON_DATA=") == 1
+    assert [w["type"] for w in nox.default_dashboard()] == ["buddy", "timer", "convert", "chess"]
     kinds = set(re.findall(r"^ (\w+):\[", window[window.index("const W={"):window.index("const PEEK=")], re.M))
     assert set(nox.WIDGETS) <= kinds
     assert (here / "moon.js").exists()
@@ -2257,3 +2255,64 @@ def test_hertz(ran, monkeypatch):
         nox.handle("360 hertz")
     assert "most it can do is 144" in nox.handle("what hertz is my screen") and nox.handle("max hertz").startswith("Your screen is on 144")
     assert used == ["m144", "m144"]
+
+
+# ---------------------------------------------------------------- verses, about you, apps you don't have
+@pytest.fixture
+def bible(monkeypatch):
+    shutil_copy = (Path(nox.__file__).parent / "verses.txt").read_text()
+    (nox.BASE / "verses.txt").write_text(shutil_copy)
+
+
+def test_reset_and_undo(monkeypatch):
+    app = nox.Nox()
+    nox.save_settings({"person": "Sam", "wallpaper": "ocean", "danger": True, "welcomed": True})
+    nox.store_dashboard([{"id": "n", "type": "note", "size": "s", "config": {"text": "hi"}}])
+    nox.KNOWLEDGE.file().write_text("[]")
+    (nox.BASE / "vault.json").write_text("locked")
+    assert app.ui_reset()["person"] == "" and nox.load_dashboard() == nox.default_dashboard() and not nox.load_settings()["danger"]
+    assert nox.KNOWLEDGE.file().exists()                                  # only goes if you ask
+    app.ui_unreset()
+    assert nox.load_settings()["person"] == "Sam" and nox.load_dashboard()[0]["type"] == "note"
+    app.ui_reset(True, True)
+    assert not nox.KNOWLEDGE.file().exists() and (nox.BASE / "vault.json").read_text() == "locked"
+    assert "reset" not in nox.Remote.ALLOWED and "unreset" not in nox.Remote.ALLOWED
+
+
+def test_a_new_verse_every_hour(bible):
+    every, start = nox.verses(), 1_800_000_000 // 3600 * 3600
+    assert len(every) > 250 and all(v["where"] and 10 < len(v["text"]) < 252 for v in every)
+    seen = [nox.verse_now(start + h * 3600)["where"] for h in range(len(every))]
+    assert len(set(seen)) == len(every)                                   # no repeats until they've all had a turn
+    assert nox.verse_now(start + 5)["where"] == nox.verse_now(start + 3590)["where"]
+    assert not any(v["where"].startswith("Sirach") for v in every)
+    nox.save_settings({"faith": "Catholic"})
+    assert any(v["where"].startswith("Sirach") for v in nox.verses())
+    assert next(v for v in every if v["where"] == "Philippians 4:13")["text"] == "I can do all things through Christ who strengthens me."
+
+
+@pytest.mark.parametrize("said, yes", [("read me the verse", 1), ("give me another verse", 1), ("bible verse", 1), ("verse of the hour", 1), ("play the second verse", 0), ("universe", 0)])
+def test_asking_for_a_verse(bible, said, yes):
+    assert bool(nox.verse_talk(said)) == bool(yes)
+
+
+def test_about_you_can_stay_private():
+    nox.save_settings({"age": "private", "gender": "private", "faith": "private"})
+    assert nox.ABOUT.told() == []
+    nox.save_settings({"gender": "boy", "faith": "Catholic"})
+    assert nox.ABOUT.told() == ["You're a boy", "You're Catholic"]
+
+
+def test_an_app_you_dont_have(ran, monkeypatch):
+    monkeypatch.setattr(nox, "online", lambda: True)
+    assert nox.handle("open FL Studio") == "You don't have FL Studio. Want to get it?"
+    assert not any("image-line" in str(x) for x in ran)                   # nothing opens before the yes
+    assert nox.handle("yes") == "Here's where to get FL Studio"
+    assert ran[-1][-1] == "https://www.image-line.com/fl-studio-download"
+    with pytest.raises(nox.NoxError, match="don't have an app called"):
+        nox.missing_app("Blorpo Deluxe")
+
+
+def test_old_puzzles_turn_into_the_chess_button():
+    nox.write_json(nox.DASHBOARD, [{"id": "a", "type": "puzzle", "size": "l", "config": {}}, {"id": "b", "type": "note", "size": "s", "config": {}}])
+    assert [(w["type"], w["size"]) for w in nox.load_dashboard()] == [("chess", "s"), ("note", "s")]

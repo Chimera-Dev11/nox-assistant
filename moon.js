@@ -1,4 +1,5 @@
-// The little moon. Craters, face and arms sit on a real ball that turns, so he can look at you, spin and show his back.
+// The little moon. He's a real 3D model: a ball with craters, 25 faces, and arms with joints (the parts are in moon3d.js).
+// This file is his brain and his muscles. If the computer can't do 3D, he's drawn flat instead, with the same moves.
 // Used by the window, the tab that slides down, and the hello screen. makeMoon(canvas) -> {mood(name, seconds), rest(name), level(n), poke(), stop()}
 const makeMoon=(()=>{       // opt: {face: true} is just the ball and his face, no arms or feet
 const INK="#23204a",PLUM="#5a2547",CORAL="#f2808a",LIMB="#f6e5b0",EDGE="#c79f6c",GOLD="#ffd84d",HAZE="#8f95d8";
@@ -51,9 +52,63 @@ for(const k in M)M[k]={...open,...M[k]};
 const NAMES=Object.keys(M);
 const SPAN={winking:2.2,cheeky:2.6,hi:2.8,surprised:1.8,laughing:2.8,dizzy:3.6,jumping:1.8,eclipse:3.6};
 
-return function makeMoon(cv,opt={}){
+// ---- 3D: one hidden picture all the moons share. Each one draws there, then copies it to its own spot on the page
+const G3=(()=>{const me={ready:false,failed:false};if(typeof MOON_DATA==="undefined"){me.failed=true;return me}
+ const VS=`attribute vec3 P,N;attribute vec4 C;attribute vec2 U;uniform mat3 R,Q;uniform vec3 S,T,O;uniform vec4 V;uniform vec4 E;uniform vec4 L;uniform float ps,K,face,t;varying vec3 n,c;varying vec2 u;varying float h;
+ void main(){vec3 p=P*ps;float part=floor(C.x*255.+.5);c=C.yzw;h=0.;
+  if(face>.5){float r=length(p);vec3 d=p/r;
+   if(part<2.5){if(part>1.5)d.xy+=E.yz;d.y=.03+(d.y-.03)*E.x;}
+   else if(part<3.5)d.y+=E.w;
+   else if(part<4.5){d.y=.26+(d.y-.26)*L.x;d.x*=L.y;}
+   else if(part>6.5)d.y-=L.z;
+   else if(part>5.5)h=.5+.5*sin(p.y*22.-t*9.);
+   p=normalize(d)*r;}
+  vec3 w=R*(p*S);n=R*(N/S);w+=T;n=Q*n;w=Q*w;w.y=1.+(w.y-1.)*K;w.xz*=2.-K;w+=O;
+  float D=8.,z=D-w.z;gl_Position=vec4(w.x*V.x*D+V.z*z,-w.y*V.y*D+V.w*z,(z*(D+3.+D-3.)-2.*(D+3.)*(D-3.))/6.,z);u=U;}`;
+ const FS=`precision mediump float;varying vec3 n,c;varying vec2 u;varying float h;uniform sampler2D skin;uniform float tex;uniform vec4 tint;
+ vec3 lin(vec3 a){return pow(a,vec3(2.2));}
+ void main(){vec3 N=normalize(n);N.y=-N.y;vec3 a=lin(tex>.5?texture2D(skin,u).rgb:c);a=tex>.5?a*lin(tint.rgb):mix(a,lin(tint.rgb),tint.a);a=mix(a,vec3(.86,.95,1.),h*.45);
+  float k=max(dot(N,normalize(vec3(-3.,5.,5.))),0.),b=max(dot(N,normalize(vec3(4.,1.,-4.))),0.);
+  vec3 light=mix(vec3(.145,.102,.392),vec3(1.,.922,.745),.5+.5*N.y)*.62+vec3(1.,.887,.686)*.70*k+vec3(.275,.301,1.)*.55*b;
+  float dark=1.-smoothstep(.02,.12,max(a.r,max(a.g,a.b)));float gl=pow(max(dot(N,normalize(vec3(-.35,.5,1.))),0.),48.);
+  gl_FragColor=vec4(pow(a*light+gl*(dark*.3+(1.-tex)*.04),vec3(1./2.2)),1.);}`;
+ const build=(data,img)=>{const cv=document.createElement("canvas"),gl=cv.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)throw Error("no 3D here");
+  const sh=(k,src)=>{const o=gl.createShader(k);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(o));return o},pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));["P","N","C","U"].forEach((k,i)=>gl.bindAttribLocation(pr,i,k));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error("link");gl.useProgram(pr);
+  const at={};["R","Q","S","T","O","V","E","L","ps","K","face","t","skin","tex","tint"].forEach(k=>at[k]=gl.getUniformLocation(pr,k));
+  const all=gl.createBuffer(),idx=gl.createBuffer(),soft=gl.createBuffer(),softI=gl.createBuffer(),ball=gl.createBuffer(),ballI=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,all);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  const v=[],f=[];for(let i=0;i<=14;i++)for(let j=0;j<=22;j++){const a=PI*i/14,b=TAU*j/22;v.push(sin(a)*cos(b),cos(a),sin(a)*sin(b))}for(let i=0;i<14;i++)for(let j=0;j<22;j++){const a=i*23+j;f.push(a,a+23,a+1,a+1,a+23,a+24)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,ball);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ballI);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(f),gl.STATIC_DRAW);
+  const RING=12,LONG=17,ti=[];for(let i=0;i<LONG-1;i++)for(let j=0;j<RING;j++){const a=i*RING+j,b=i*RING+(j+1)%RING;ti.push(a,b,a+RING,b,b+RING,a+RING)}gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,softI);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(ti),gl.STATIC_DRAW);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.uniform1i(at.skin,0);
+  gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);cv.addEventListener("webglcontextlost",()=>{me.ready=false;me.failed=true});
+  const I=[1,0,0,0,1,0,0,0,1],hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);let now=null;
+  const use=m=>{if(now===m)return;now=m;gl.bindBuffer(gl.ARRAY_BUFFER,all);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(0,3,gl.SHORT,false,6,m.p);gl.vertexAttribPointer(1,3,gl.BYTE,true,3,m.m);gl.uniform1f(at.ps,1/16000);
+   if(m.c!==undefined){gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,4,m.c)}else gl.disableVertexAttribArray(2);if(m.u!==undefined){gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,2,gl.UNSIGNED_SHORT,true,4,m.u)}else gl.disableVertexAttribArray(3)};
+  const flat=(buf,ib,c)=>{now=null;gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.disableVertexAttribArray(3);gl.vertexAttrib4f(2,0,...hex(c));gl.uniform1f(at.ps,1)};
+  const spot=(R,S,T,O)=>{gl.uniformMatrix3fv(at.R,false,R);gl.uniform3f(at.S,...S);gl.uniform3f(at.T,...T);gl.uniform3f(at.O,...O)};
+  Object.assign(me,{I,cv,gl,
+   start(w,h,d,k,down,time){const pw=Math.ceil(w*d),ph=Math.ceil(h*d);if(cv.width<pw||cv.height<ph){cv.width=max(cv.width,pw);cv.height=max(cv.height,ph)}me.pw=pw;me.ph=ph;gl.viewport(0,0,pw,ph);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,pw,ph);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform4f(at.V,200*k/w,200*k/h,0,-2*down/h);gl.uniform1f(at.t,time%1000);gl.uniform1f(at.face,0);gl.uniform1f(at.tex,0);gl.uniform4f(at.tint,1,1,1,0);gl.uniform1f(at.K,1);gl.uniformMatrix3fv(at.Q,false,I)},
+   squash(k){gl.uniform1f(at.K,k)},
+   body(R,O,red){use(MOON_PARTS.body);gl.uniform1f(at.tex,1);const m=min(1,red/.3);gl.uniform4f(at.tint,1,1-.28*m,1-.35*m,1);spot(R,[1,1,1],[0,0,0],O);gl.drawElements(gl.TRIANGLES,MOON_PARTS.body.k,gl.UNSIGNED_SHORT,MOON_PARTS.body.i);gl.uniform1f(at.tex,0);gl.uniform4f(at.tint,1,1,1,0)},
+   face(R,O,from,e,l){gl.uniform1f(at.face,1);gl.uniform4f(at.E,...e);gl.uniform4f(at.L,...l);spot(R,[1,1,1],[0,0,0],O);for(const[parts,name]of from){const m=MOON_PARTS.faces[name];if(!m)continue;use(m);for(const q of parts)if(m.s[q])gl.drawElements(gl.TRIANGLES,m.s[q][1],gl.UNSIGNED_SHORT,m.i+m.s[q][0]*2)}gl.uniform1f(at.face,0)},
+   ball(c,x,y,z,a,b,d,R,O){flat(ball,ballI,c);spot(R||I,[a,b??a,d??a],[x,y,z],O||[0,0,0]);gl.drawElements(gl.TRIANGLES,f.length,gl.UNSIGNED_SHORT,0)},
+   thing(name,x,y,z,s,rz=0,ry=0,color){const m=MOON_PARTS.props[name];if(!m||s<=.01)return;use(m);const a=cos(rz),b=sin(rz),c=cos(ry),d=sin(ry);if(color)gl.uniform4f(at.tint,...hex(color),1);spot([a*c,b*c,-d,-b,a,0,a*d,b*d,c],Array.isArray(s)?s:[s,s,s],[x,y,z],[0,0,0]);gl.drawElements(gl.TRIANGLES,m.s[0][1],gl.UNSIGNED_SHORT,m.i);if(color)gl.uniform4f(at.tint,1,1,1,0)},
+   arm(pts,O,thin=.095,hand=.115){const P=pts.slice(0,LONG),o=new Float32Array(LONG*RING*6);let n=[0,0,1];
+    for(let i=0;i<LONG;i++){const a=P[max(0,i-1)],b=P[min(LONG-1,i+1)];let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=hypot(...d)||1;d=d.map(q=>q/l);let k=n[0]*d[0]+n[1]*d[1]+n[2]*d[2];n=n.map((q,j)=>q-d[j]*k);l=hypot(...n);if(l<.05){n=[d[1],-d[0],0];l=hypot(...n)||1}n=n.map(q=>q/l);const m=[d[1]*n[2]-d[2]*n[1],d[2]*n[0]-d[0]*n[2],d[0]*n[1]-d[1]*n[0]];
+     for(let j=0;j<RING;j++){const q=TAU*j/RING,c=cos(q),s=sin(q),x=(i*RING+j)*6;for(let e=0;e<3;e++){const u=n[e]*c+m[e]*s;o[x+e]=P[i][e]+u*thin;o[x+3+e]=u}}}
+    flat(soft,softI,LIMB);gl.bufferData(gl.ARRAY_BUFFER,o,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);spot(I,[1,1,1],[0,0,0],O);gl.drawElements(gl.TRIANGLES,ti.length,gl.UNSIGNED_SHORT,0);me.ball(LIMB,...P[0],thin,thin,thin,I,O);me.ball(LIMB,...P[LONG-1],hand,hand,hand,I,O)}});
+  const flat0=flat;me.ball=(c,x,y,z,a,b,d,Rm,O)=>{flat0(ball,ballI,c);gl.vertexAttribPointer(0,3,gl.FLOAT,false,12,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,12,0);spot(Rm||I,[a,b??a,d??a],[x,y,z],O||[0,0,0]);gl.drawElements(gl.TRIANGLES,f.length,gl.UNSIGNED_SHORT,0)};
+  me.ready=true};
+ const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+ me.load=()=>me.wait||(me.wait=(async()=>{try{const s=new Blob([bytes(MOON_DATA)]).stream().pipeThrough(new DecompressionStream("deflate")),data=new Uint8Array(await new Response(s).arrayBuffer()),img=await createImageBitmap(new Blob([bytes(MOON_SKIN.split(",")[1])],{type:"image/jpeg"}));build(data,img)}catch(e){console.warn("moon:",e.message);me.failed=true}})());
+ return me})();
+// moods made by mixing the parts of others: [parts, whose]. 1 eyes, 2 shine, 3 brows, 4 mouth, 5 cheeks, 6 tears, 7 glasses
+const MIX={listening:[[[1,2],"staring"],[[3,4],"surprised"],[[5],"idle"]],asking:[[[1,2,4,5],"idle"],[[3],"hi"]],dancing:[[[1,2,5],"happy"],[[4],"hi"]],jumping:[[[1,2,5],"happy"],[[4],"hi"]],eclipse:[[[1,2,4,5],"staring"]]};
+const WRAP={shy:1.07,hug:1.07,cross2:1.07,cross:1.24,chin:1.07};       // arms that lie on his tummy, and how far out
+
+return function makeMoon(cv,opt={}){G3.load();
  const g=cv.getContext("2d"),say=opt.say||(()=>{}),talk=(...l)=>say(l[Math.floor(random()*l.length)]);
- let W=0,H=0,K=1,dead=false,raf=0,t=0,then=0,shown="idle",rest=opt.rest||"idle",until=0,since=0,face=M.idle,swap=-1,next=null,wink=0,blinkAt=2.5,level=0,lvl=0,lastTouch=0,actAt=5,idle=null;
+ let W=0,H=0,K=1,dead=false,raf=0,t=0,then=0,shown="idle",worn="idle",rest=opt.rest||"idle",until=0,since=0,face=M.idle,swap=-1,next=null,wink=0,blinkAt=2.5,level=0,lvl=0,lastTouch=0,actAt=5,idle=null;
  let spin=0,spinV=0,home=true,drag=null,look={x:0,y:0},moved=0,pets=0,petDir=0,pokes=[],hopV=0,hop=0,sq=0,sqV=0,trick=0;
  const s={},v={};                                         // springs: where it is, how fast it's going
  const to=(k,x,dt,stiff=150,damp=17)=>{if(!(k in s)){s[k]=x;v[k]=0}if(still.matches){s[k]=x;return x}v[k]+=((x-s[k])*stiff-v[k]*damp)*dt;return s[k]+=v[k]*dt};
@@ -113,8 +168,40 @@ return function makeMoon(cv,opt={}){
   if(m==="jumping")for(let i=0;i<16;i++){const n=(e*.7+i*.37)%1,q=i*2.4;g.save();g.globalAlpha=a*(1-n);g.translate(cos(q)*(60+n*95),sin(q)*(50+n*50)-40+n*n*90);g.rotate(q+t*6);g.fillStyle=[LIMB,"#ff8d7d","#93dcbc","#9ecbf7","#c9b5f5"][i%5];g.fillRect(-5,-4,10,8);g.restore()}
   if(m==="hi"){g.strokeStyle=LIMB;g.lineWidth=5;g.globalAlpha=a*(.5+.5*sin(t*9));for(const q of[[150,-84,164,-70,162,-50],[112,-100,126,-108,140,-102]]){g.beginPath();g.moveTo(q[0]-8,q[1]);g.quadraticCurveTo(q[2]-8,q[3],q[4]-8,q[5]);g.stroke()}g.globalAlpha=1}};
 
- const draw=dt=>{const m=M[shown],e=t-since;g.save();g.clearRect(0,0,W,H);g.translate(W/2,H/2+(opt.drop??9)*K);g.scale(K,K);g.lineCap=g.lineJoin="round";
-  if(swap>=0){swap+=dt;if(swap>.08&&next){face=next;next=null}if(swap>.17)swap=-1}
+ const three=(m,e,px,py,k,peek,red,fade,yaw,pitch,roll,dt)=>{const d=cv.width/W,O=[px/100,py/100,0],q=still.matches?0:1;G3.start(W,H,d,K*1.0,(opt.drop??9)*K,t);
+  aim(yaw,pitch,roll);const X=turn([1,0,0]),Y=turn([0,1,0]),Z=turn([0,0,1]),A3=[...X,...Y,...Z];
+  const bob=m.peek?abs(sin(t*1.1))*.24*q-.02:0,B=[O[0],O[1]+peek*bob,0];
+  if(!opt.face)for(const f of[-1,1]){const p=turn([f*.36,1,.1]),tap=q&&shown==="grumpy"&&f>0?max(0,sin(t*9))*.08:0,step=q&&shown==="dancing"?max(0,sin(t*7+(f>0?PI:0)))*.1:0;G3.ball("#eed59a",p[0],p[1]-min(0,py)*.0018-tap-step,p[2],.22,.135,.27,A3,B)}
+  G3.squash(k);G3.body(A3,B,red);
+  const gl=to("cool",m.cool||0,dt,110,15),talk=shown==="listening"?lvl*.9:shown==="laughing"?.18*sin(t*22)*q:shown==="asleep"?.5*sin(t*1.7)*q:shown==="sleepy"?-.35+.45*sin(t*1.4)*q:shown==="crying"?.15*sin(t*12)*q:0,shut=swap>=0?max(.05,abs(swap-.08)/.09):1;
+  const from=MIX[worn]||[[[1,2,3,4,5,6,7],worn]];G3.face(A3,B,from,[lid,look.x*.022,look.y*.02,q&&["surprised","amazed","thinking"].includes(shown)?-.02+.02*sin(t*3):0],[max(.05,shut*(1+talk)),1-max(0,talk)*.15,(1-gl)*(m.cool?1.1:0),0]);
+  if(!opt.face){aim(spin,0,0);[-1,1].forEach((f,i)=>{const name=m.peek?"wall":m.arms[i],p=(m.peek?[[62,24,106],[62,17,122],[62,36,133]]:A[name]).map((c,j)=>c.map((n,a)=>to("a"+i+j+a,n,dt,130,15))),on=to("w"+i,WRAP[name]?1:0,dt,120,16),far=to("r"+i,WRAP[name]||1.07,dt);let hand=0,lift=0;
+   if(q){if(shown==="hi"&&f>0)hand=sin(t*11)*17;if(shown==="dancing"||shown==="laughing")lift=sin(t*(shown==="dancing"?14:20)+i*PI)*9;if(shown==="idle"||shown==="happy")lift=sin(t*2+i)*2.5;if(shown==="furious")lift=sin(t*30+i*2)*3;if(shown==="amazed"||shown==="jumping")lift=sin(t*10+i)*6}
+   const pts=quad(...p.map((c,j)=>[(f*c[0]+hand*j/2)/100,(c[1]+lift*j/2)/100,c[2]/100])).map(([x,y,z])=>[x,y,z+(Math.sqrt(max(.0004,far*far-x*x-y*y))-z)*on]).map(turn).map(([x,y,z])=>m.peek?[x,y,z]:[x*cos(roll)-y*sin(roll),x*sin(roll)+y*cos(roll),z]);G3.arm(pts,m.peek?[0,(1-peek)*1.4,0]:B)})}
+  if(shown==="eclipse"){const n=min(1,e/3.4),x=n<.42?2.3*(1-n/.42):n<.56?0:-2.3*((n-.56)/.44);G3.ball("#10142e",x,-.02,.9,1.03,1.03,.2)}
+  G3.squash(1);const T=G3.thing,a=fade,up=(n,h=.12)=>min(1,n/h,(1-n)/h);
+  const lean=to("lean",shown==="leaning"?1:0,dt,120,16);if(lean>.02&&!opt.face)T("post",0,(1-lean)*2.6,0,1);
+  if(peek>.02&&!opt.face)T("wall",0,(1-peek)*1.4-.13,0,[1,1.6,1]);
+  const s=shown;
+  if(s==="love")for(const[x,y,z,c,w]of[[1.12,-.55,.36,0,0],[-1.16,-.36,.25,"#f58fa5",.4],[.86,-.92,.2,"#f58fa5",.7]]){const n=(t*.5+w)%1;T("heart",x+sin(t*3+w*9)*.05,y-n*.36,.1,z*up(n,.25)*a,sin(t*2+w)*.2,sin(t*2.4+w*5)*.6,c||undefined)}
+  if(s==="amazed")for(const[x,y,z,w]of[[1.16,-.74,.32,0],[-1.16,-.66,.23,2],[1.24,-.16,.17,4]])T("star",x,y+sin(t*3+w)*.04,.1,z*a*(.85+.2*sin(t*5+w)),0,t*2.4+w);
+  if(s==="surprised")T("bang",1.1,-.98+.05*sin(t*18)*max(0,1-e),.1,.44*a,0,sin(t*3)*.3);
+  if(s==="confused")T("what",1.12,-.86+.03*sin(t*2),.1,.44*a,sin(t*3)*.16,sin(t*2)*.5);
+  if(s==="thinking")(opt.face?[[.8,-.7,.05],[.92,-.8,.07],[1.03,-.92,.1]]:[[.92,-.74,.05],[1.08,-.9,.08],[1.3,-1.06,.12]]).forEach(([x,y,b],i)=>{const n=max(0,min(1,(e*1.4%2.6)*2-i*.8));if(n)G3.ball(LIMB,x,y+sin(t*2+i)*.02,.1,b*n*a)});
+  if(s==="asleep")for(let i=0;i<3;i++){const n=(t*.32+i/3)%1;T("zed",.86+n*.52+sin(n*9)*.05,-.62-n*.58,.25,(.2+.2*n)*up(n,.2)*a,sin(n*7)*.25,sin(t*2+i)*.5)}
+  if(s==="dizzy"){T("ring",px/100,py/100,0,a);for(let i=0;i<5;i++){const w=t*3.4+i*TAU/5;T("star",px/100+.1+.66*cos(w),py/100-1.16+.05*cos(w),.66*sin(w),.3*a,0,-w)}}
+  if(s==="scared"){const n=(t*1.1)%1;T("drop",1.02,-.7+n*.3,.1,.27*up(n)*a);T("shake",sin(t*30)*.03,0,0,a)}
+  if(s==="crying")for(const f of[-1,1])for(let i=0;i<2;i++){const n=(t*1.1+i/2+(f>0?.25:0))%1;T("drop",f*(1.02+n*.32),-.24-sin(n*PI)*.28+n*.5,.15,.22*up(n)*a,-f*.5)}
+  if(s==="sad"){const n=(t*.45)%1,x=-.36,y=.22+n*.62;T("drop",x+px/100,y+py/100,Math.sqrt(max(.02,1.1-x*x-y*y)),.17*up(n)*a)}
+  if(s==="sleepy")T("drop",-.6,.12,.86,.16*max(0,sin(t*1.4))*a);
+  if(s==="furious")for(const f of[-1,1])for(let i=0;i<3;i++){const n=(t*.9+i/3)%1;G3.ball("#dfe2ff",f*(.84+n*.4),-.82-n*.34,.05,(.07+n*.11)*up(n,.2)*a)}
+  if(s==="hi"&&(!q||sin(t*9)>-.3)&&fade>.9)T("hello",0,0,0,1);
+  if(s==="dancing")for(let i=0;i<3;i++){const n=(t*.6+i/3)%1,x=(i%2?-1:1)*(1.1+n*.18),y=-.4-n*.7,z=up(n,.2)*a,c=[LIMB,"#93dcbc","#9ecbf7"][i],w=sin(t*4+i)*.06;if(z>.05){G3.ball(c,x+w,y,.1,.085*z,.065*z,.05*z);G3.ball(c,x+w+.075*z,y-.15*z,.1,.018*z,.17*z,.018*z);G3.ball(c,x+w+.125*z,y-.27*z,.1,.07*z,.035*z,.02*z)}}
+  if(s==="jumping")for(let i=0;i<16;i++){const n=(e*.7+i*.37)%1,w=i*2.4;T("star",cos(w)*(.6+n),sin(w)*(.5+n*.5)-.4+n*n*.9,sin(i*5)*.6,.13*up(n)*a,w+t*6,t*5+i,[LIMB,"#ff8d7d","#93dcbc","#9ecbf7","#c9b5f5"][i%5])}
+  g.setTransform(1,0,0,1,0,0);g.drawImage(G3.cv,0,G3.cv.height-G3.ph,G3.pw,G3.ph,0,0,G3.pw,G3.ph)};
+
+ const draw=dt=>{if(!G3.ready&&!G3.failed)return;const m=M[shown],e=t-since;g.save();g.clearRect(0,0,W,H);g.translate(W/2,H/2+(opt.drop??9)*K);g.scale(K,K);g.lineCap=g.lineJoin="round";
+  if(swap>=0){swap+=dt;if(swap>.08&&next){face=next;worn=shown;next=null}if(swap>.17)swap=-1}
   blinkAt-=dt;if(blinkAt<0){wink=.16;blinkAt=random()<.2?.28:2+random()*4}wink=max(0,wink-dt);
   lid=swap>=0?max(.08,abs(swap-.08)/.09):wink>0?max(.08,abs(wink-.08)/.08):1;if(still.matches)lid=1;
   lvl+=(level-lvl)*min(1,dt*14);
@@ -123,6 +210,7 @@ return function makeMoon(cv,opt={}){
   const peek=to("peek",m.peek?1:0,dt,90,15),px=q.x,py=q.y+hop,k=q.k+sq,red=to("red",m.red||0,dt,40,12),fade=min(1,e*4);
   const glow=g.createRadialGradient(0,0,82,0,0,150);glow.addColorStop(0,"#f6e5b033");glow.addColorStop(1,"#f6e5b000");if(opt.glow!==false){g.fillStyle=glow;g.beginPath();g.arc(px,py,150,0,TAU);g.fill()}
   if(peek<.5&&!opt.face){g.globalAlpha=.5*(1-peek*2);g.fillStyle="#0b0d26";g.beginPath();g.ellipse(px*.6,118,70*(1+min(0,py)/160),9*(1+min(0,py)/160),0,0,TAU);g.fill();g.globalAlpha=1}
+  if(G3.ready){three(m,e,px,py,k,peek,red,fade,yaw,pitch,roll,dt);g.restore();return}
   g.save();if(peek>.02){g.beginPath();g.rect(-200,-220,400,298);g.clip()}
   const lean=to("lean",shown==="leaning"?1:0,dt,120,16);if(lean>.02&&!opt.face){g.globalAlpha=min(1,lean);g.fillStyle="#3a3f7d";g.beginPath();g.roundRect(102,-62+(1-lean)*150,46,172,12);g.fill();g.fillStyle="#4c5299";g.beginPath();g.roundRect(94,-74+(1-lean)*150,62,24,10);g.fill();g.globalAlpha=1}
   g.translate(px,py+peek*(52+(m.peek?abs(sin(t*1.1))*22-8:0)));
@@ -156,7 +244,7 @@ return function makeMoon(cv,opt={}){
   g.save();g.translate(px*.5,py*.4);if(!still.matches||e>=0)fx(shown,e,fade);g.restore();g.restore()};
 
  // ---- what he feels
- const set=(name,secs=0)=>{if(!M[name])return;until=secs?t+secs:0;if(name===shown)return;shown=name;since=t;next=M[name];swap=0;if(still.matches){face=next;next=null}opt.onMood&&opt.onMood(name);nudge()};
+ const set=(name,secs=0)=>{if(!M[name])return;until=secs?t+secs:0;if(name===shown)return;shown=name;since=t;next=M[name];swap=0;if(still.matches){face=next;worn=name;next=null}opt.onMood&&opt.onMood(name);nudge()};
  const feel=(name,secs)=>set(name,secs||SPAN[name]||3);
  const awake=()=>{const was=shown;lastTouch=t;if(was==="asleep"||was==="sleepy"&&rest!=="asleep"){feel("surprised");talk("Huh? I'm up!","I wasn't sleeping");return true}};
  const whirl=(d=1)=>{home=false;spinV=d*13;sqV-=.5};
@@ -189,6 +277,6 @@ return function makeMoon(cv,opt={}){
  const up=e=>{if(!drag)return;const d=drag;drag=null;if(e.type==="pointercancel"){home=true;return}lastTouch=t;if(d.moved<=7){home=true;if(t-d.at<.45)poke(d.ox,d.oy);return}if(shown==="asleep")awake();spinV=max(-34,min(34,d.v));if(abs(spinV)>10){feel("dizzy",4.2);talk("Everything's spinning","Whoaaa")}else home=abs(spinV)<3.4};
  if(opt.play!==false){addEventListener("pointermove",watch,{passive:true});cv.addEventListener("pointerdown",down);cv.addEventListener("pointermove",go);cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.style.touchAction="pan-y";cv.style.cursor="grab"}
  function stop(){dead=true;cancelAnimationFrame(raf);eyeOn.disconnect();removeEventListener("pointermove",watch);document.removeEventListener("visibilitychange",vis)}
- size();if(rest!=="idle"){shown=rest;face=M[rest]}draw(.016);then=performance.now();nudge();
+ size();if(rest!=="idle"){shown=worn=rest;face=M[rest]}draw(.016);then=performance.now();nudge();
  return{whole:on=>{if(!!opt.face===!on)return;opt.face=!on;opt.wide=on?318:270;opt.tall=on?286:250;opt.drop=on?9:0;size()},mood:(n,secs)=>{if(n==="spin"){whirl(1);spinV=20;feel("happy",3);return}feel(n,secs);lastTouch=t},rest:n=>{if(!M[n]||n===rest)return;const was=rest;rest=n;if(!until||shown===was){until=0;set(n)}},level:x=>{level=x},poke,stop,names:NAMES,get now(){return shown}}}
 })();

@@ -1,6 +1,19 @@
 # Version log
 
-All versions so far were made on December 22, 2026.
+All versions so far were made on December 22 and 23, 2026.
+
+## 0.22.0
+
+**New**
+- The little moon is a real 3D model now, made from 25 little statues of him. He turns all the way around, his arms bend, he blinks, and his mouth moves. If a computer can't do 3D, he's drawn flat like before
+- A Bible verse that changes every hour. Say you're Catholic or Christian in "About you" and it goes on your home screen, or add it from "Add a widget". Say "read me the verse" to hear it
+- About you asks if you're a girl or a boy, and if you're religious. Every question has "Prefer not to say". Change your answers any time in Settings
+- Ask for an app you don't have, like "open FL Studio", and Nox tells you and offers its real download page
+- Reset Nox, at the bottom of Settings. It says what goes and what stays, and you can undo it
+
+**Changed**
+- Chess is one button that opens chess.com. The puzzles are gone
+- On an iPad held upright, nothing is cut off anymore and the widgets fill the screen
 
 ## 0.21.0
 

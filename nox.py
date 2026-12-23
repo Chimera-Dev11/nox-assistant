@@ -45,7 +45,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.21.0"
+VERSION = "0.22.0"
 
 
 class NoxError(Exception):
@@ -62,10 +62,12 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "chess": "", "long": False}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
-           "claude": ("ask", "auto", "off"), "age": ("", "under 13", "13 to 17", "18 or older")}
+           "claude": ("ask", "auto", "off"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
+           "gender": ("", "girl", "boy", "private"),
+           "faith": ("", "Catholic", "Christian", "Jewish", "Muslim", "Hindu", "Buddhist", "not religious", "private")}
 FILE_LOCK = threading.RLock()
 
 
@@ -105,7 +107,7 @@ def save_settings(changes):
         elif key == "person":
             value = clean_name(value)
         else:
-            value = str(value)[:1200 if key == "chess" else 300]
+            value = str(value)[:300]
         new[key] = value
     write_json(SETTINGS, new)
     return new
@@ -216,9 +218,9 @@ def find_app(name, apps):
 def page(name):
     """One of Nox's pages, with the little moon and the widgets put in where it asks for them."""
     text = (BASE / name).read_text()
-    for mark, part in (("/*MOON*/", "moon.js"), ("/*WIDGETS*/", "widgets.js")):
+    for mark, part in (("/*MOON*/", "moon3d.js"), ("/*WIDGETS*/", "widgets.js")):
         if mark in text:
-            text = text.replace(mark, (BASE / part).read_text())
+            text = text.replace(mark, (BASE / part).read_text() + ((BASE / "moon.js").read_text() if part == "moon3d.js" else ""))
     return text
 
 
@@ -1090,6 +1092,8 @@ def parse_one(cmd, apps):
                 actions.append({"type": verb, "target": find_app(target, apps)})
             elif verb == "open_app" and site_url(target):
                 actions.append({"type": "open_site", "target": target})
+            elif verb == "open_app" and can_get(target):
+                actions.append({"type": verb, "target": can_get(target)[0]})
             elif verb == "open_app" and bare in FOLDERS:
                 actions.append({"type": "open_file", "target": bare})
             elif target == clean(m[2]) and not actions:
@@ -2018,8 +2022,10 @@ class About:
 
     def told(self):
         s = load_settings()
+        told = lambda key: s[key] if s[key] != "private" else ""
         return [x for x in (f"Your name is {s['person']}" if s["person"] else "", f"You like {s['hobbies']}" if s["hobbies"] else "",
-                            f"You're {s['age']}" if s["age"] else "", "You're in school" if s["school"] else "") if x]
+                            f"You're {s['age']}" if told("age") else "", f"You're a {s['gender']}" if told("gender") else "",
+                            f"You're {s['faith']}" if told("faith") else "", "You're in school" if s["school"] else "") if x]
 
     def text(self):
         """For the language model."""
@@ -2031,6 +2037,65 @@ class About:
 
 
 ABOUT = About()
+
+
+# ---- a Bible verse for every hour, from the World English Bible (public domain), in verses.txt
+def verses():
+    """[{"where": "John 3:16", "text": "..."}]. Some books are only in Catholic Bibles, so only Catholics get those."""
+    rows = [x.split("|") for x in (BASE / "verses.txt").read_text().splitlines() if x]
+    catholic = load_settings()["faith"] == "Catholic"
+    return [{"where": w, "text": t} for w, t, only in rows if catholic or not only]
+
+
+def verse_now(now=None):
+    """The same one all hour long, on the Mac and the iPad. It takes over 11 days to see one twice."""
+    now, every = now or time.time(), verses()
+    hour = int(now + time.localtime(now).tm_gmtoff) // 3600
+    return every[hour * 89 % len(every)]
+
+
+def verse_talk(text):
+    t = re.sub(r"^(?:please |can you |could you )+", "", clean(text).lower()).strip(" ?.")
+    if m := re.fullmatch(r"(?:(?:read|tell|give|show) (?:me )?)?(another |a |the |my |today's |a new |a random )?(?:bible )?verse(?: of the (?:hour|day)| please| from the bible)?", t):
+        v = random.choice(verses()) if (m[1] or "").strip() in ("another", "a new", "a random") else verse_now()
+        return f"{v['text']} {v['where']}"
+    return None
+
+
+# ---- apps you asked for and don't have: their own websites, so nobody lands on a fake download
+GET_APPS = {n: (n.replace("+", " "), "https://" + u) for n, u in (x.split("=", 1) for x in """
+FL+Studio=www.image-line.com/fl-studio-download Discord=discord.com/download Spotify=www.spotify.com/download Blender=www.blender.org/download/ Google+Chrome=www.google.com/chrome/
+Firefox=www.mozilla.org/firefox/ Visual+Studio+Code=code.visualstudio.com/download Steam=store.steampowered.com/about/ Roblox=www.roblox.com/download Roblox+Studio=create.roblox.com
+Minecraft=www.minecraft.net/download Prism+Launcher=prismlauncher.org/download/ OBS=obsproject.com/download BambuStudio=bambulab.com/download/studio Autodesk+Fusion=www.autodesk.com/products/fusion-360
+Claude=claude.ai/download Zoom=zoom.us/download VLC=www.videolan.org/vlc/ Audacity=www.audacityteam.org/download/ GIMP=www.gimp.org/downloads/ Notion=www.notion.com/download Slack=slack.com/downloads
+Telegram=desktop.telegram.org WhatsApp=www.whatsapp.com/download Epic+Games=store.epicgames.com/download GarageBand=apps.apple.com/app/id682658836 Ableton+Live=www.ableton.com/trial/ Docker=www.docker.com/products/docker-desktop/
+Arduino+IDE=www.arduino.cc/en/software Cursor=cursor.com/download Figma=www.figma.com/downloads/ Unity=unity.com/download DaVinci+Resolve=www.blackmagicdesign.com/products/davinciresolve Ollama=ollama.com/download
+Krita=krita.org/en/download/ FreeCAD=www.freecad.org/downloads.php KiCad=www.kicad.org/download/ Inkscape=inkscape.org/release/ Python=www.python.org/downloads/""".split())}
+GET_APPS = {name.lower(): (name, url) for name, url in GET_APPS.values()}
+GET_ALSO = {"fl": "fl studio", "fruity loops": "fl studio", "fruityloops": "fl studio", "chrome": "google chrome", "vs code": "visual studio code", "vscode": "visual studio code", "fusion": "autodesk fusion",
+            "fusion 360": "autodesk fusion", "bambu studio": "bambustudio", "obs studio": "obs", "ableton": "ableton live", "arduino": "arduino ide", "davinci": "davinci resolve", "garage band": "garageband"}
+
+
+def can_get(name):
+    """'fl studio' -> ("FL Studio", its download page), or None."""
+    t = re.sub(r"^(?:the|my)\s+|\s+app$", "", str(name).lower().strip(" .!?,"))
+    return GET_APPS.get(GET_ALSO.get(t, t))
+
+
+def missing_app(name):
+    """You asked for an app that isn't on this Mac. Offer its real download page, if Nox knows it."""
+    found = can_get(name)
+    if not found:
+        raise NoxError(f"You don't have an app called {str(name)[:30]}")
+    if getattr(JOB, "depth", 0):                            # in the middle of a sequence, just say so
+        raise NoxError(f"You don't have {found[0]}")
+
+    def go():
+        if not online():
+            raise NoxError("You're not on the internet")
+        run(["open", found[1]])
+        return f"Here's where to get {found[0]}"
+    return PENDING.ask(f"You don't have {found[0]}. Want to get it?", f"I'll open its page: {Sites.host(found[1])}. You pick if you download it.", go, always=True)
 
 
 def about_talk(text):
@@ -2523,6 +2588,7 @@ def every_command():
             "Timers": ["set a pizza timer for 10 minutes", "how much time is left"],
             "Save a video": ["save this video to my usb", "save this video to my mac"],
             "About you": ["what do you know about me", "my hobbies are chess and music"],
+            "Bible": ["read me the verse", "give me another verse", "add the bible verse widget"],
             **({"School": ["school mode", "stop school mode", "what's due", "add homework math page 12 due Friday"]} if load_settings()["school"] else {}),
             "Capitals": [f"what is the capital of {n}" for n in dict.fromkeys((*WORDS.capitals, *WORDS.states))],
             "Elements": [f"what is the symbol for {n}" for n in WORDS.elements],
@@ -3371,7 +3437,7 @@ def bring(app, apps, seconds=10):
     """Open an app and wait until it's in front. Returns its process id."""
     name = find_app(app, apps)
     if not name:
-        raise NoxError(f"No app called {app[:30]}")
+        raise NoxError(f"You don't have an app called {app[:30]}")
     run(["open", apps[name]])
     end = time.time() + seconds
     while time.time() < end:
@@ -4643,7 +4709,7 @@ WIDGETS = {
     "reminders": ("m", "reminders"), "button": ("s", "sequence button"), "modes": ("m", "modes"),
     "mac": ("m", "mac stats"), "minecraft": ("m", "autopilot"), "server": ("s", "minecraft server"),
     "music": ("m", "music"), "note": ("s", "note"), "history": ("s", "hey nox count"), "homework": ("m", "homework"), "convert": ("m", "unit converter"),
-    "chess": ("m", "chess"), "puzzle": ("l", "chess puzzle"), "app": ("s", "app"), "folder": ("m", "app folder"), "website": ("s", "website"),
+    "chess": ("s", "chess"), "verse": ("m", "bible verse"), "app": ("s", "app"), "folder": ("m", "app folder"), "website": ("s", "website"),
     "file": ("s", "file"), "search": ("m", "search"), "stopwatch": ("s", "stopwatch"),
     "countdown": ("s", "countdown"), "world": ("m", "world clock"), "moonphase": ("s", "moon phase"),
     "progress": ("s", "year progress"), "focus": ("s", "focus timer"), "todo": ("l", "to do list"),
@@ -4660,16 +4726,19 @@ WALLPAPERS = ("night", "sunset", "ocean", "forest", "aurora", "city", "desert", 
 
 
 def default_dashboard():
-    # starts simple: hello, your buttons, the moon, puzzles and timers. The rest is one tap on "Add a widget"
-    plan = [("buddy", "l", {}), ("puzzle", "l", {}), ("timer", "m", {}), *([("homework", "m", {})] if load_settings()["school"] else []), ("convert", "m", {})]
+    # starts simple: hello, your buttons, the moon, chess.com and timers. The rest is one tap on "Add a widget"
+    plan = [("buddy", "l", {}), ("timer", "m", {}), *([("homework", "m", {})] if load_settings()["school"] else []), ("convert", "m", {}), ("chess", "s", {})]
     return [{"id": f"w{i}", "type": t, "size": z, "config": c} for i, (t, z, c) in enumerate(plan)]
 
 
 def load_dashboard():
     try:
-        return json.loads(DASHBOARD.read_text())
+        saved = json.loads(DASHBOARD.read_text())
     except (OSError, ValueError):
         return default_dashboard()
+    has = any(w.get("type") == "chess" for w in saved)      # the old puzzles turn into the chess.com button
+    return [{"id": w["id"], "type": "chess", "size": "s", "config": {}} if w.get("type") == "puzzle" else w
+            for w in saved if w.get("type") in WIDGETS or w.get("type") == "puzzle" and not has]
 
 
 def store_dashboard(items):
@@ -4686,7 +4755,7 @@ def store_dashboard(items):
 def add_widget(name):
     """'chess' or 'to do list' -> that widget at the end of the dashboard."""
     names = {n: t for t, (_, n) in WIDGETS.items()} | {t: t for t in WIDGETS}
-    names |= {"chess.com": "chess", "todo list": "todo", "tasks": "todo", "pomodoro": "focus", "pet": "buddy", "moon": "buddy", "chess puzzles": "puzzle", "puzzles": "puzzle", "timers": "timer", "converter": "convert"}
+    names |= {"chess.com": "chess", "todo list": "todo", "tasks": "todo", "pomodoro": "focus", "pet": "buddy", "moon": "buddy", "verse": "verse", "bible verses": "verse", "bible": "verse", "timers": "timer", "converter": "convert"}
     hit = difflib.get_close_matches(name.lower().strip(), names, n=1, cutoff=0.75)
     if not hit:
         raise NoxError(f"There's no {name[:20]} widget")
@@ -4763,6 +4832,8 @@ def widget_data(w):
         return minecraft_server(config["address"])
     if kind == "chess" and config.get("user"):
         return chess_stats(config["user"])
+    if kind == "verse":
+        return {**verse_now(), "next": 3600 - int(time.time() + time.localtime().tm_gmtoff) % 3600}
     if kind == "music":
         return now_playing()
     if kind == "mac":
@@ -5318,8 +5389,10 @@ def do(action, apps):
             run(["osascript", "-e", "on run argv", "-e",
                  "if application (item 1 of argv) is running then tell application (item 1 of argv) to quit", "-e", "end run", app])
             return f"Closed {app}"
-        if kind == "close_app" or not site_url(target):
-            raise NoxError(f"No app called {target[:30]}")
+        if kind == "close_app":
+            raise NoxError(f"You don't have an app called {target[:30]}")
+        if not site_url(target):
+            return missing_app(target)
         kind = "open_site"
     if kind == "open_site":
         url = site_url(target)
@@ -5372,7 +5445,7 @@ def handle(text, early=()):
             raise NoxError("I don't keep card numbers or codes like that. Don't say them out loud")
         HOOKS["passwords"](do="save", name=whose_password(text))
         return "Type it up top, so it's exactly right. I didn't keep what you said"
-    if answer := secret_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text) or video_talk(text) or about_talk(text) or school_talk(text, installed_apps()) or quick_tool(text) or just_knows(text):
+    if answer := secret_talk(text) or pose_talk(text) or length_talk(text) or claude_shot(text) or timer_talk(text) or language_talk(text) or whisper_talk(text) or video_talk(text) or about_talk(text) or verse_talk(text) or school_talk(text, installed_apps()) or quick_tool(text) or just_knows(text):
         return answer
     if answer := password_talk(text) or knowledge_talk(text) or quick_answer(text) or (
             KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None):
@@ -6612,9 +6685,12 @@ class Nox:
             items.append({"due": time.time() + seconds, "label": name, "timer": seconds})
             self.waiting = sorted(items, key=lambda i: i["due"])
 
-    def ui_puzzles(self):
-        """1,500 chess puzzles from lichess.org, which gives them to everyone (public domain)."""
-        return (BASE / "puzzles.txt").read_text()
+    def ui_verse(self, aloud=False):
+        """Another one, or this hour's read out loud."""
+        if not aloud:
+            return random.choice(verses())
+        v = verse_now()
+        self.voice.speak(f"{v['text']} {v['where']}")
 
     def ui_cancel_reminder(self, due, label):
         with reminders() as items:
@@ -6649,6 +6725,32 @@ class Nox:
         if before["language"] != after["language"]:
             self.engine.order("language " + after["language"])
         return after
+
+    def ui_reset(self, sequences=False, memory=False):
+        """Back to how Nox came. Passwords, the privacy code, reminders, files and connected devices are never touched."""
+        files = [SETTINGS, DASHBOARD, BASE / "apps.json", *([SEQUENCES, BASE / "modes.json"] if sequences else [])]
+        with FILE_LOCK:
+            self.before_reset = {p: p.read_text() for p in files if p.exists()}
+            keep = load_settings()["remote"]
+            self.ui_settings({**DEFAULTS, "remote": keep})
+            for p in files[1:]:
+                p.unlink(missing_ok=True)
+        if memory:
+            self.ui_forget()
+            KNOWLEDGE.file().unlink(missing_ok=True)
+            remove_history()
+        return load_settings()
+
+    def ui_unreset(self):
+        """Undo, right after a reset. What Nox remembered can't come back."""
+        saved, self.before_reset = getattr(self, "before_reset", None), None
+        if not saved:
+            raise NoxError("There's nothing to undo")
+        with FILE_LOCK:
+            old = json.loads(saved.pop(SETTINGS, "{}"))
+            for p, text in saved.items():
+                p.write_text(text)
+            return self.ui_settings({**DEFAULTS, **old})
 
     def ui_open_folder(self, which):
         game = game_folder()
@@ -7079,7 +7181,7 @@ class Remote:
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
-               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "puzzles"}
+               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()

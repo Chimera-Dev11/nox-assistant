@@ -13,7 +13,7 @@
 
 </div>
 
-![The Nox home screen: the little moon, a chess puzzle, two timers and a converter](docs/dashboard.png)
+![The Nox home screen: the little moon, a Bible verse, two timers, a converter and a chess.com button](docs/dashboard.png)
 
 Nox is a voice assistant that runs on your own Mac. No account and no subscription. It opens apps while you're still talking, handles 20 steps in one breath, and what you say stays on the computer unless you ask for something that needs the internet.
 
@@ -27,7 +27,7 @@ Say "get surprised" or "be cool" and he does it.
 
 ![Nox jumping in surprise, then riding the volume slider up](docs/tricks.gif)
 
-He lives on your home screen too. Click him, spin him, throw him or pet him. He has 30 moods, watches your cursor, and gets grumpy if you poke him too much.
+He's a real 3D model, and he lives on your home screen too. Click him, spin him, throw him or pet him. He has 30 moods, watches your cursor, and gets grumpy if you poke him too much.
 
 ![All the moods of the little moon](docs/faces.png)
 
@@ -41,7 +41,7 @@ cd nox-assistant
 ./install.sh
 ```
 
-Allow the microphone when it asks. To update, run `git pull` and `./install.sh` again. Your settings stay, because Nox keeps its own things in `~/Nox`.
+Allow the microphone when it asks. To update, run `git pull` and `./install.sh` again. To start over, use Reset Nox at the bottom of Settings. Your settings stay, because Nox keeps its own things in `~/Nox`.
 
 ## What it does
 
@@ -71,6 +71,7 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 | "Mining trip" | Runs a sequence of steps. Make your own in Sequences |
 | "Put the volume up", "brightness 70" | He rides a slider, and where he is on it is the real volume or brightness |
 | "Put the screen on 144 hertz" | Changes it, or tells you the most your screen can do |
+| "Open FL Studio" when you don't have it | Tells you, and offers the app's real download page |
 | "New tab", "dark mode", "open wifi settings" | Controls the Mac and presses shortcuts for you |
 | "Click share in Notes" | Presses buttons in your apps |
 | "Save this video to my USB" | Shows the title, asks, then saves it. Only for videos you made or are allowed to keep |
@@ -88,7 +89,8 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 
 | Say or do | What happens |
 | --- | --- |
-| Open Puzzles | 1,500 chess puzzles from 600 to 2800, with no internet. They get harder as you get better |
+| Tap Chess.com | Opens chess.com |
+| "Read me the verse" | A Bible verse that changes every hour. Say you're Catholic or Christian in About you, or add the widget |
 | "Mine 20 iron" | Plays Minecraft for you with the [Baritone](https://github.com/cabaletta/baritone) mod |
 | "Add school mode" | An extra: shows what's due and helps when you're stuck. You do the work |
 | Say something weird | There are 18 secret commands |
@@ -104,10 +106,6 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 | Click the moon by the fireplace | Turns Nox off and frees its RAM |
 
 ## Pictures
-
-### Real chess puzzles
-
-![A chess puzzle with dots showing where the queen can go](docs/puzzles.png)
 
 ### 57 widgets
 
@@ -149,7 +147,13 @@ Every icon is drawn for Nox. You can switch to emojis or the Mac's own app icons
 
 ### On a phone
 
-![Nox on a phone: home, a puzzle, an answer and the widget shop](docs/phone.png)
+![Nox on a phone: home, the hourly verse, an answer and the widget shop](docs/phone.png)
+
+### On an iPad
+
+Turn on the remote in Settings, scan the code with your iPad, then pick Add to Home Screen.
+
+![Nox on an iPad, sideways and upright](docs/ipad.png)
 
 ### Wallpapers
 
@@ -211,4 +215,4 @@ Copyright © 2026 Chimera-Dev11. All rights reserved. See [COPYRIGHT.md](COPYRIG
 
 ## Thanks
 
-The chess puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles), which is public domain.
+The Bible verses come from the [World English Bible](https://ebible.org), which is public domain.
