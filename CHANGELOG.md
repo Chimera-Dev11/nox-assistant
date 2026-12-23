@@ -2,6 +2,21 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.15.0
+
+**New**
+- Much better at hearing "hey Nox" with noise, high voices and accents. Tested on 632 recordings: 29 made-up voices with fans, music, typing, echo and people talking
+- Teach Nox your voice: say "hey Nox" 5 times at the start or in Settings, and it learns how you say it. Only the spelling is kept, never the sound
+- Choose how long your passwords stay open: 1 minute to 1 hour. It starts at 5 minutes
+- A friendlier hello
+
+**Fixed**
+- With the Passwords tab open, the vault never locked by itself. Now it does
+- "Hey, knock it off" doesn't wake Nox anymore
+
+**Gone**
+- Changing Nox's name. It's Nox
+
 ## 0.14.0
 
 **New**

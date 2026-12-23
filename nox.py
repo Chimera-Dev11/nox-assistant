@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.14.0"
+VERSION = "0.15.0"
 
 
 class NoxError(Exception):
@@ -60,8 +60,8 @@ DEFAULTS = {"language": "en", "hotkey": "option", "max_ram": 8, "max_storage": 2
             "save_audio": False, "minecraft_instance": "", "servers": "",
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
-            "claude": "ask", "live": True, "name": "Nox", "person": "", "welcomed": False, "danger": False, "look": "", "spot": False}
-LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32)}
+            "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5}
+LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off")}
 FILE_LOCK = threading.RLock()
@@ -82,18 +82,9 @@ def load_settings():
     return {**DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS}}
 
 
-def clean_name(value, key):
-    """A name to call the assistant, or the person. Letters only, so it can be said out loud."""
-    value = re.sub(r"\s+", " ", re.sub(r"[^\w' -]|[\d_]", "", str(value))).strip(" '-")[:20]
-    if key == "person":
-        return value
-    if not value:
-        return "Nox"
-    if len(value) < 2:
-        raise NoxError("Pick a name with at least 2 letters")
-    if value.lower() in ("you", "there", "guys", "siri", "google", "mom", "dad", "bro", "man", "dude", "everyone"):
-        raise NoxError(f"People say “hey {value.lower()}” a lot, so I'd wake up by accident. Pick another one")
-    return value
+def clean_name(value):
+    """What to call the person."""
+    return re.sub(r"\s+", " ", re.sub(r"[^\w' -]|[\d_]", "", str(value))).strip(" '-")[:20]
 
 
 def save_settings(changes):
@@ -109,8 +100,8 @@ def save_settings(changes):
                 continue
         elif isinstance(DEFAULTS[key], bool):
             value = bool(value)
-        elif key in ("name", "person"):
-            value = clean_name(value, key)
+        elif key == "person":
+            value = clean_name(value)
         else:
             value = str(value)[:300]
         new[key] = value
@@ -748,13 +739,21 @@ def nice_time(ts):
 
 
 # ================================================================ understanding
-WAKE = re.compile(
-    r"\b(?:hey|hay|ey|hi|yo|oye|ok|okay)[\s,.!]+"
-    r"(?:nox|knox|nocks|knocks|noks|nocs|nux|knock|nock|noxs|knots)\b[\s,.!?:;-]*(.*)", re.I | re.S)
-WAKE_START = re.compile(r"^\W*(?:oh[\s,]+)?(?:yeah[\s,]+)?k?nox\b[\s,.!?:;-]*(.*)", re.I | re.S)
-
-
-HEY = re.compile(r"\b(?:hey|hay|ey|hi|yo|oye|ok|okay)[\s,.!]+", re.I)
+# How the speech model writes "hey Nox" when it's noisy, the voice is high, or there's an accent. From 464 test
+# recordings: 29 voices, with fans, music, typing, echo and other people talking.
+GREET = r"(?:hey|hay|ey|hi|yo|oye|ok|okay)"
+NOX = r"(?:(?:k[- ]?)?nox\w{0,2}|knox\w{0,2}|noks|nocs|nux|nocks|noct|noss|nautz)"                     # can't be anything else
+DO = (r"(?:please|can|could|would|will|open|launch|start|close|quit|make|create|set|remind|save|switch|find|search|play|put|turn|"
+      r"cancel|show|add|change|lock|unlock|skip|tell|click|type|read|message|text|write|ask|look|get|pull|bring|hit|next|press|tap|turned|"
+      r"mine|chop|farm|follow|explore|run|stop|pause|copy|remember|forget|take|empty|volume|mute|unmute|dark|light|what|what's|who|"
+      r"when|where|how|why|is|are|am|do|does|did|i|i'm|my|good|yes|no|let's|abre|cierra|pon|busca|qu[eé]|c[oó]mo|sube|baja)")
+WAKE = [re.compile(x + r"[\s,.!?:;-]*(.*)", re.I | re.S) for x in (
+    rf"\b{GREET}[\s,.!-]+{NOX}\b",                                                   # hey Nox, hey Knox
+    rf"^\W*(?:oh[\s,]+|yeah[\s,]+)*(?:(?:[hp]a?e?y?|hai|[ae]|ai|ay|en)[\s.,-]*)?{NOX}\b",   # Haynox, A. Knox, Enox, Nox
+    rf"\b{GREET}[\s,.!]+knocks\b(?!\s+(?:on|at|it|over|out|down|off|him|her|them|the|me)\b)",
+    rf"\b{GREET}[\s,.!-]+(?:knock|nock|knots)\b(?=\W*(?:$|{DO}\b))",                   # but not "hey, knock it off"
+    rf"^\W*(?:(?:he|a|hey)[\s,]+(?:knocks|knots)|enoch'?s)\b(?=\W*(?:$|{DO}\b))",                         # He knocks open Discord
+    r"^\W*hey[\s,]+(?:nos|nob|not)(?=\W*$)")]                                         # the whole thing, nothing after
 
 
 def letters(text):
@@ -762,32 +761,74 @@ def letters(text):
     return "".join(c for c in flat if c.isalpha())
 
 
-def sounds_like(heard, name):
-    """'Leila' for 'Layla': the speech model spells names its own way."""
-    a, b = letters(heard), letters(name)
-    if not a or a == b:
-        return bool(a)
-    def bones(x):
-        x = re.sub(r"ck|c|q", "k", x).replace("x", "ks").replace("z", "s")
-        return re.sub(r"[aeiouyh]", "", re.sub(r"(.)\1+", r"\1", x))
-    return (a[0] == b[0] and len(bones(a)) > 1 and bones(a) == bones(b) and abs(len(a) - len(b)) < 3
-            or len(b) > 3 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.8)
+class Ears:
+    """How the speech model writes "hey Nox" when it's you saying it. Learned from the five times you say it at the
+    start. Only those spellings are kept, in ears.json, never the sound."""
+    TIMES = 5
+    # said by accident all the time, so they only count when there's nothing else in the sentence
+    COMMON = {"heyno", "heynot", "heynow", "heynext", "heynice", "heynick", "heynicks", "heynora", "heynah", "heynope", "okayno",
+              "okaynow", "okaynext", "okaynot", "heymax", "hinora", "heymom", "heythere", "heyyou", "heyman", "heyknock", "heyknow",
+              "ohno", "hello", "heylook", "heyrocks", "heylocks", "heybox", "heyfox"}
+
+    def __init__(self):
+        self.on, self.count, self.heard, self.note, self.until = False, 0, [], "", 0
+
+    @staticmethod
+    def file():
+        return BASE / "ears.json"
+
+    def known(self):
+        try:
+            return {str(x) for x in json.loads(self.file().read_text())}
+        except (OSError, ValueError, TypeError):
+            return set()
+
+    def match(self, text):
+        """The words after a spelling it learned, or None."""
+        known = self.known()
+        if not known:
+            return None
+        words = list(re.finditer(r"[^\W\d_][\w'’]*", text))[:3]
+        for n in range(len(words), 0, -1):
+            start = letters("".join(w[0] for w in words[:n]))
+            rest = text[words[n - 1].end():].strip(" ,.!?:;-\n")
+            if start in known and (start not in self.COMMON or not rest):
+                return rest
+        return None
+
+    def begin(self):
+        self.on, self.count, self.heard, self.note, self.until = True, 0, [], "", time.time() + 120
+
+    def hear(self, text):
+        """One try. Counts it if it could be "hey Nox"."""
+        if not self.on:
+            return
+        said = letters(text)
+        self.until = time.time() + 120
+        if not said:
+            self.note = "I didn't catch that. A bit louder?"
+            return
+        if after_wake(text) != "":
+            close = max(difflib.SequenceMatcher(None, said, x).ratio() for x in ("heynox", "heyknox", "heyknocks", "enox"))
+            if len(said) > 11 or close < 0.55:
+                self.note = f"I heard “{text.strip()[:40]}”. Just say “hey Nox”"
+                return
+            self.heard.append(said)
+        self.count, self.note = self.count + 1, ""
+        if self.count >= self.TIMES:
+            write_json(self.file(), sorted(self.known() | set(self.heard)))
+            self.on = False
 
 
-def after_wake(text, name=None):
+EARS = Ears()
+
+
+def after_wake(text):
     """None if Nox wasn't called, otherwise the words after 'hey Nox' (may be empty)."""
-    name = name or load_settings()["name"]
-    if name.lower() != "nox":
-        count = len(name.split())
-        for hey in HEY.finditer(text):
-            words = list(re.finditer(r"[^\W\d_][\w'’-]*", text[hey.end():]))
-            for n in (count, count + 1):
-                if len(words) >= n and sounds_like(" ".join(w[0] for w in words[:n]), name):
-                    return text[hey.end() + words[n - 1].end():].strip(" ,.!?:;-\n")
-        m = re.match(rf"\W*{re.escape(name)}\s*[,.!?:]+\s*(.*)", text, re.I | re.S)
-        return m[1].strip() if m else None
-    m = WAKE.search(text) or WAKE_START.match(text)
-    return m.group(1).strip() if m else None
+    for pattern in WAKE:
+        if m := pattern.search(text):
+            return m[1].strip()
+    return EARS.match(text)
 
 
 POLITE = re.compile(
@@ -1439,7 +1480,7 @@ class Vault:
     A 6-digit PIN is the quick way: weaker, so it's mixed with a random key from this Mac's Keychain.
     Passwords never go to the language model, the voice, History, Memory or the iPad remote."""
     COST = 2 ** 17                         # about 128 MB and a third of a second for each guess
-    OPEN_FOR, CLEAR_AFTER = 300, 30
+    CLEAR_AFTER = 30
 
     def __init__(self):
         self.key, self.items, self.until, self.kind = None, None, 0, "master"
@@ -1557,7 +1598,7 @@ class Vault:
 
     def touch(self):
         self.known = [{"name": x["name"], "host": site_host(x["site"])} for x in self.items]
-        self.until = time.time() + self.OPEN_FOR
+        self.until = time.time() + load_settings()["vault_minutes"] * 60
 
     def lock(self):
         with self.lock_:
@@ -1567,16 +1608,18 @@ class Vault:
         if self.key and time.time() > self.until:
             self.lock()
 
-    def open_items(self):
+    def open_items(self, using=True):
+        """using: you did something, so the clock starts over. The window checking the list doesn't count."""
         self.tick()
         if not self.key:
             raise NoxError("Your passwords are locked")
-        self.touch()
+        if using:
+            self.touch()
         return self.items
 
     def names(self):
         return [{k: x[k] for k in ("id", "name", "user", "site")} for x in
-                sorted(self.open_items(), key=lambda x: x["name"].lower())]
+                sorted(self.open_items(using=False), key=lambda x: x["name"].lower())]
 
     def get(self, item):
         with self.lock_:
@@ -1608,12 +1651,12 @@ class Vault:
 
     def for_page(self, host, app=""):
         """Passwords that belong on this exact site, or in this app."""
-        return [x for x in self.open_items() if (same_site(host, site_host(x["site"])) if host
+        return [x for x in self.open_items(using=False) if (same_site(host, site_host(x["site"])) if host
                                                  else app and plain(x["name"]) == plain(app))]
 
     def find(self, said):
         names = {}
-        for x in self.open_items():
+        for x in self.open_items(using=False):
             names |= {plain(x["name"]): x, plain(x["site"].split(".")[0]) or plain(x["name"]): x}
         hit = difflib.get_close_matches(plain(said), names, n=1, cutoff=0.72)
         return names[hit[0]] if hit else None
@@ -2931,7 +2974,7 @@ def chat(text):
     past = [f'{time.strftime("%B %d", time.localtime(x["ts"]))}: "{x["heard"][:120]}" and Nox: {x["did"][:80]}'
             for x in (read_history(limit=2000)["rows"] if before and PAST.search(text) else ())
             if x["how"] in ("voice", "typed") and before & KNOWLEDGE.words(x["heard"])][:6]
-    system = (f"You are {load_settings()['name']}, a friendly voice assistant living on this Mac. "
+    system = (f"You are Nox, a friendly voice assistant living on this Mac. "
               + (f"The person's name is {load_settings()['person']}. " if load_settings()["person"] else "") +
               f"It is {now:%A %B %d %Y, %I:%M %p}. "
               "Your answer is read out loud: one to three short plain sentences, no lists, symbols or emoji. "
@@ -4021,7 +4064,7 @@ def listener():
         r = mlx_whisper.transcribe(audio, path_or_hf_repo=str(WHISPER), temperature=0.0,
                                    language=None if settings["language"] == "auto" else settings["language"],
                                    condition_on_previous_text=False,
-                                   initial_prompt=f"The assistant is named {load_settings()['name']}.")
+                                   initial_prompt="The assistant is named Nox. Hey Nox, open Discord.")
         return " ".join(s["text"] for s in r["segments"] if s["no_speech_prob"] < 0.6).strip()
 
     def keep_clip(audio):
@@ -4038,6 +4081,7 @@ def listener():
 
     armed = [0.0]                      # until when a phrase counts without "hey Nox"
     muted = [False]                    # while Nox is talking, or privacy mode is on
+    teaching = [False]                 # while you're showing it how you say "hey Nox"
 
     def orders():
         for line in sys.stdin:
@@ -4046,6 +4090,8 @@ def listener():
                 muted[0] = True
             elif word == "unmute":
                 muted[0] = False
+            elif word in ("teach", "teach off"):
+                teaching[0] = word == "teach"
             elif word == "stop":
                 armed[0] = 0
                 say(state="on")
@@ -4086,7 +4132,7 @@ def listener():
             if phrase is None:
                 if seg.buf is None:
                     looked, cost, tries = 0, 0.1, 0
-                elif settings["live"] and blocks.qsize() < 6 and tries < 5 \
+                elif settings["live"] and not teaching[0] and blocks.qsize() < 6 and tries < 5 \
                         and len(seg.buf) - looked >= max(12, cost * 2 / 0.03) and len(seg.buf) >= 20:
                     looked, t0 = len(seg.buf), time.time()       # peek at the sentence so far
                     text = hear(np.concatenate(seg.buf))
@@ -4104,6 +4150,9 @@ def listener():
             looked, cost, tries = 0, 0.1, 0
             began = time.time() - len(phrase) / RATE
             text = hear(phrase)
+            if teaching[0]:
+                say(taught=text)
+                continue
             command = after_wake(text)
             called = command is not None
             if command is None and began < armed[0]:
@@ -4573,6 +4622,10 @@ class Nox:
                     self.voice.blocked = False
             if ("partial" in e or e.get("state") == "armed") and load_settings()["heavy"]:
                 self.voice.warm()
+            if "taught" in e and EARS.on:
+                EARS.hear(e["taught"])
+                if not EARS.on:
+                    self.engine.order("teach off")
             if "partial" in e:
                 self.hear_live(e["partial"])
             if e.get("heard"):
@@ -4583,6 +4636,8 @@ class Nox:
                         t.join(4)
                     return handle(text, live.done if live else ())
                 self.start(work, "voice", text, e.get("clip"), e.get("ts"))
+        if EARS.on and (time.time() > EARS.until or self.lock_screen.on):
+            self.ui_teach(False)
         if self.state == "off" and self.voice.ram() and not self.voice.talking:
             self.voice.close()
         if self.total_ram() > load_settings()["max_ram"] * 1024 ** 3 and self.engine.wanted:
@@ -4724,11 +4779,31 @@ class Nox:
         set_app_look(str(app), name, emoji)
         return app_list()
 
+    def ui_teach(self, on=None):
+        """Showing Nox how you say its name."""
+        if on:
+            EARS.begin()
+            if not self.engine.wanted:
+                self.engine.on()
+            self.engine.order("teach")
+        elif on is not None:
+            EARS.on = False
+            self.engine.order("teach off")
+        elif EARS.on:
+            self.engine.order("teach")                # again, in case the microphone was still waking up
+        return {"on": EARS.on, "count": EARS.count, "times": EARS.TIMES, "note": EARS.note, "ready": self.state in ("on", "armed"),
+                "problem": self.problem, "learned": len(EARS.known())}
+
     # ---- passwords. None of these are in Remote.ALLOWED, so they only work in the window on this Mac.
     def ui_vault(self):
         VAULT.tick()
         return {"made": VAULT.made(), "open": bool(VAULT.key), "kind": VAULT.lock_kind(),
-                "items": VAULT.names() if VAULT.key else []}
+                "minutes": load_settings()["vault_minutes"], "items": VAULT.names() if VAULT.key else []}
+
+    def ui_vault_minutes(self, minutes):
+        save_settings({"vault_minutes": minutes})
+        if VAULT.key:
+            VAULT.touch()
 
     def ui_vault_make(self, master, kind="master"):
         VAULT.create(str(master), "pin" if kind == "pin" else "master")
@@ -4858,7 +4933,7 @@ class Nox:
         return voices()
 
     def ui_test_voice(self):
-        self.voice.speak(f"Hey, I'm {load_settings()['name']}. This is what I sound like.")
+        self.voice.speak("Hi, I'm Nox, your helper. What should we do first?")
 
     def ui_talk(self):
         if self.lock_screen.on:

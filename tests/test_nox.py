@@ -34,6 +34,7 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.setattr(nox, "IMAGES", tmp_path / "images")
     monkeypatch.setattr(nox, "FILES", tmp_path / "Nox Files")
     nox.PENDING.clear()
+    nox.EARS.__init__()
     monkeypatch.setattr(nox, "HOME", tmp_path)
     monkeypatch.setattr(nox, "VANILLA", tmp_path / "mc")
     monkeypatch.setattr(nox, "PRISM_APP", tmp_path / "none")
@@ -915,27 +916,63 @@ def test_ram_limit_drops_the_natural_voice_before_nox(talker, monkeypatch):
 
 
 # ---------------------------------------------------------------- names, apps and folders
-@pytest.mark.parametrize("name,said,want", [
-    ("Layla", "Hey Layla, open Discord", "open Discord"), ("Layla", "hey Leila open Discord.", "open Discord"),
-    ("Layla", "Hey Laura, how are you", None), ("Layla", "I told Layla about it", None),
-    ("Layla", "Layla, open Notes", "open Notes"), ("Layla", "Layla is my friend", None),
-    ("Layla", "hey Nox, open Discord", None), ("Layla", "Hey Layla.", ""),
-    ("Nyx", "Hey Nicks, play music", "play music"), ("Nyx", "hey, next song please", None),
-    ("Sofía", "hey sofia abre Discord", "abre Discord"), ("Mr Fox", "Hey Mr. Fox, open Notes", "open Notes"),
-    ("Nox", "hey knocks open Notes", "open Notes")])
-def test_any_name_can_wake_it(name, said, want):
-    nox.save_settings({"name": name})
-    got = nox.after_wake(said)
-    assert (got and got.strip(" .")) == want if want else got == want
+@pytest.mark.parametrize("said,want", [
+    ("Haynox Open Discord", "Open Discord"), ("Hanox open Notes", "open Notes"), ("A. Knox.", ""), ("Enox", ""),
+    ("He knocks open Discord.", "open Discord."), ("Enoch's open discord.", "open discord."), ("K-Nox open discord", "open discord"),
+    ("Hey Noxa.", ""), ("Hey, not", ""), ("hey knocks mining trip", "mining trip"), ("Hey Knock, what time is it", "what time is it"),
+    ("A knocks turned the volume down.", "turned the volume down."), ("Pay Nox what time is it?", "what time is it?"),
+    ("A knock on the door", None), ("A knocks-out punch", None), ("Hey, knock it off", None), ("Hey, not so fast", None), ("Hey, not now.", None), ("He knocks on the door", None),
+    ("hey knocks on wood", None), ("She knocked twice", None), ("I put it in a box", None), ("noxious gas", None),
+    ("Yo-Nix won the game", None), ("Hey Rocks is a funny name", None), ("Okay, next question", None), ("Hey, no.", None)])
+def test_what_noise_does_to_hey_nox(said, want):
+    assert nox.after_wake(said) == want
 
 
-def test_names_are_checked():
-    assert nox.save_settings({"name": " <b>Luz 5 "})["name"] == "bLuz"
-    assert nox.save_settings({"name": "  "})["name"] == "Nox"
-    assert nox.save_settings({"person": "Ana"})["person"] == "Ana"
-    for bad in ("X", "there", "Siri"):
-        with pytest.raises(nox.NoxError):
-            nox.save_settings({"name": bad})
+def test_the_name_is_nox():
+    assert "name" not in nox.save_settings({"name": "Air Fryer"}) and nox.after_wake("hey air fryer open Discord") is None
+    assert nox.save_settings({"person": " <b>Ana 5 "})["person"] == "bAna"
+
+
+def test_teaching_it_your_voice():
+    app = nox.Nox()
+    app.engine.wanted, app.state = True, "on"
+    app.ui_teach(True)
+    assert nox.after_wake("Heinrichs open Discord") is None
+    for said in ("Hey Nox.", "I went to the store yesterday with my mom", "", "Hey Nuts.", "Hey Nox", "Hey no.", "Hey Nuts"):
+        app.engine.events.put({"taught": said})
+        app.pump()
+    got = app.ui_teach()
+    assert got["count"] == 5 and not got["on"] and got["learned"] == 2
+    assert nox.after_wake("hey nuts, open Discord") == "open Discord" and nox.after_wake("Hey nuts!") == ""
+    assert nox.after_wake("hey no") == "" and nox.after_wake("hey no, that's wrong") is None      # too common to trust
+    assert not [r for r in nox.read_history()["rows"]]                 # practice isn't a command
+
+
+def test_teaching_gives_up_by_itself():
+    app = nox.Nox()
+    app.engine.wanted = True
+    app.ui_teach(True)
+    nox.EARS.until = 0
+    app.pump()
+    assert not app.ui_teach()["on"]
+
+
+def test_the_vault_locks_on_time_even_with_its_tab_open(vault, monkeypatch):
+    app, start = nox.Nox(), time.time()
+    now = [start]
+    monkeypatch.setattr(nox.time, "time", lambda: now[0])
+    vault.touch()
+    for minute in range(5):
+        now[0] = start + minute * 60 + 30
+        assert app.ui_vault()["open"], minute                          # the tab keeps looking at the list
+    now[0] = start + 301
+    assert not app.ui_vault()["open"]
+    vault.unlock(MASTER)
+    app.ui_vault_minutes(30)
+    now[0] += 29 * 60
+    assert app.ui_vault()["open"]
+    now[0] += 61
+    assert not app.ui_vault()["open"]
 
 
 def test_apps_can_have_your_own_names(opened):
@@ -1266,10 +1303,10 @@ def test_do_it_again_widget_lists_real_commands():
 
 
 def test_what_you_pick_at_the_start_is_still_there_next_time():
-    nox.Nox().ui_settings({"name": "Luna", "person": "Ana", "voice": "am_puck", "heavy": True, "welcomed": True,
+    nox.Nox().ui_settings({"person": "Ana", "voice": "am_puck", "heavy": True, "welcomed": True,
                            "look": '{"accent":"#ffb3d1"}'})
     again = nox.Nox().ui_state()["settings"]
-    assert (again["name"], again["person"], again["voice"], again["heavy"], again["welcomed"]) == ("Luna", "Ana", "am_puck", True, True)
+    assert (again["person"], again["voice"], again["heavy"], again["welcomed"]) == ("Ana", "am_puck", True, True)
     assert json.loads(again["look"]) == {"accent": "#ffb3d1"}
 
 
