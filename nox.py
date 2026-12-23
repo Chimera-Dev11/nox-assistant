@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.13.0"
+VERSION = "0.14.0"
 
 
 class NoxError(Exception):
@@ -60,7 +60,7 @@ DEFAULTS = {"language": "en", "hotkey": "option", "max_ram": 8, "max_storage": 2
             "save_audio": False, "minecraft_instance": "", "servers": "",
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
-            "claude": "ask", "live": True, "name": "Nox", "person": "", "welcomed": False, "danger": False, "look": ""}
+            "claude": "ask", "live": True, "name": "Nox", "person": "", "welcomed": False, "danger": False, "look": "", "spot": False}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off")}
@@ -121,7 +121,7 @@ def save_settings(changes):
 # ================================================================ jobs
 JOB = threading.local()          # .cancel: an Event that Stop sets; .depth: sequences in sequences
 HOOKS = {"stop": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
-         "remote": lambda: None, "passwords": lambda **want: None,
+         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None,
          "step": lambda text: None, "speak": lambda text: None}
 
 
@@ -1385,6 +1385,53 @@ def mac_key(make=False):
         return None
 
 
+def site_host(text):
+    """'https://www.roblox.com/login' or 'roblox.com' -> 'roblox.com'. '' if it isn't a website."""
+    text = str(text).strip().lower()
+    try:
+        host = urllib.parse.urlsplit(text if "://" in text else "https://" + text).hostname or ""
+    except ValueError:
+        return ""
+    host = host.removeprefix("www.").strip(".")
+    return host if re.fullmatch(r"(?:[a-z0-9-]+\.)+[a-z]{2,}", host) else ""
+
+
+# Anyone can put a page on these, so a password saved for one must match it exactly.
+SHARED = {"github.io", "co.uk", "com.mx", "com.br", "com.au", "co.jp", "vercel.app", "netlify.app", "pages.dev", "web.app",
+          "herokuapp.com", "blogspot.com", "wixsite.com", "weebly.com", "glitch.me", "repl.co", "replit.app", "firebaseapp.com"}
+
+
+def same_site(page, saved):
+    """Is this page really the site the password is for? roblox.com and www.roblox.com yes, roblox.com.evil.com no."""
+    return bool(page and saved) and (page == saved or saved not in SHARED and page.endswith("." + saved))
+
+
+def looks_like(page, saved):
+    """A page that isn't the saved site but seems to want you to think so: rob1ox.com, roblox-login.com."""
+    if not page or not saved or same_site(page, saved) or same_site(saved, page):
+        return False
+    brand = saved.split(".")[-2]
+    swap = str.maketrans("013457", "oleast")
+    parts = [x.translate(swap).replace("rn", "m").replace("vv", "w") for x in re.split(r"[.-]", page)[:-1]]
+    brand_ = brand.translate(swap).replace("rn", "m").replace("vv", "w")
+    return len(brand) > 3 and any(x == brand_ or len(brand) > 4 and (brand_ in x or difflib.SequenceMatcher(None, x, brand_).ratio() > 0.83)
+                                  for x in parts)
+
+
+HOME_OF = {"minecraft": "minecraft.net", "roblox": "roblox.com", "discord": "discord.com", "netflix": "netflix.com",
+           "spotify": "spotify.com", "instagram": "instagram.com", "tiktok": "tiktok.com", "steam": "steampowered.com",
+           "epic games": "epicgames.com", "fortnite": "epicgames.com", "amazon": "amazon.com", "microsoft": "live.com",
+           "xbox": "live.com", "google": "google.com", "gmail": "google.com", "youtube": "google.com", "chess": "chess.com",
+           "scratch": "scratch.mit.edu", "snapchat": "snapchat.com", "playstation": "sony.com", "apple": "apple.com",
+           "claude": "claude.ai", "chatgpt": "openai.com", "duolingo": "duolingo.com", "canva": "canva.com"}
+
+
+def home_of(name):
+    """Where this account signs in, if that's well known. It's filled in for you to check, never trusted by itself."""
+    key = plain(name)
+    return HOME_OF.get(key) or Sites.host(SITES.get(key) or SITE_BOOK.named(key) or "")
+
+
 class Vault:
     """Your passwords, in vault.json. The whole list, names included, is one encrypted block:
     AES-256-GCM, with a key made from your master password by scrypt. The master password isn't saved anywhere,
@@ -1396,6 +1443,7 @@ class Vault:
 
     def __init__(self):
         self.key, self.items, self.until, self.kind = None, None, 0, "master"
+        self.known = None                  # after the first unlock: which sites have a password. Only in RAM
         self.lock_ = threading.RLock()
 
     @staticmethod
@@ -1508,6 +1556,7 @@ class Vault:
             self.write(*self.new_key(new, kind), kind)
 
     def touch(self):
+        self.known = [{"name": x["name"], "host": site_host(x["site"])} for x in self.items]
         self.until = time.time() + self.OPEN_FOR
 
     def lock(self):
@@ -1548,12 +1597,19 @@ class Vault:
             new |= {"id": old["id"] if old else secrets.token_hex(6), "changed": time.time()}
             self.items = [*(x for x in items if x is not old), new]
             self.write()
+            self.touch()
             return new["id"]
 
     def delete(self, item):
         with self.lock_:
             self.items = [x for x in self.open_items() if x["id"] != item]
             self.write()
+            self.touch()
+
+    def for_page(self, host, app=""):
+        """Passwords that belong on this exact site, or in this app."""
+        return [x for x in self.open_items() if (same_site(host, site_host(x["site"])) if host
+                                                 else app and plain(x["name"]) == plain(app))]
 
     def find(self, said):
         names = {}
@@ -1574,6 +1630,102 @@ class Vault:
 
 
 VAULT = Vault()
+
+
+class Spotter:
+    """Notices when you're in a password box and offers the right password. Off until you turn it on.
+    It asks macOS two things: is this a password box, and what's the page's address. No screenshots,
+    nothing you type is read, and nothing is written down."""
+    REST = 1800                            # seconds before it brings up the same site again
+
+    def __init__(self, nox):
+        self.nox, self.rest, self.ready = nox, {}, set()
+
+    @staticmethod
+    def file():
+        return BASE / "spot-never.json"
+
+    def never(self):
+        try:
+            return json.loads(self.file().read_text())
+        except (OSError, ValueError):
+            return []
+
+    def look(self):
+        """{"host", "app"} for a password box, "us" if you're typing in Nox, or None."""
+        import ApplicationServices as AX
+        if not AX.AXIsProcessTrusted():
+            return None
+        name, pid = front_app()
+        if pid and pid != os.getpid() and pid not in self.ready:
+            self.ready.add(pid)            # web-style apps keep their contents hidden until something asks
+            AX.AXUIElementSetAttributeValue(AX.AXUIElementCreateApplication(pid), "AXManualAccessibility", True)
+        everything = AX.AXUIElementCreateSystemWide()
+        AX.AXUIElementSetMessagingTimeout(everything, 0.5)
+
+        def get(item, what):
+            error, value = AX.AXUIElementCopyAttributeValue(item, what, None)
+            return None if error else value
+        box = get(everything, "AXFocusedUIElement")
+        if box is None:
+            return None
+        error, owner = AX.AXUIElementGetPid(box, None)
+        if not error and owner == os.getpid():
+            return "us"
+        if str(get(box, "AXSubrole") or "") != "AXSecureTextField":
+            return None
+        item = box
+        for _ in range(60):                # up to the page that really gets the password, even inside a frame
+            item = get(item, "AXParent")
+            if item is None:
+                break
+            if str(get(item, "AXRole") or "") == "AXWebArea":
+                url = get(item, "AXURL")
+                url = str(url.absoluteString()) if hasattr(url, "absoluteString") else str(url or "")
+                return {"host": site_host(url) if url.startswith("https://") else "", "app": "", "page": True}
+        return {"host": "", "app": name, "page": False}
+
+    def decide(self, seen, now):
+        """What to say about this password box: a wish for the panel, or None."""
+        host, app = seen["host"], seen["app"]
+        where = host or plain(app)
+        if not where or seen["page"] and not host or not VAULT.made() or where in self.never() \
+                or app in BROWSERS or self.rest.get(where, 0) > now:
+            return None
+        known = VAULT.known
+        if known is None:                  # not unlocked since Nox started, so it can't know yet
+            return {"do": "offer", "name": "", "host": host, "app": app}
+        hit = next((k for k in known if (same_site(host, k["host"]) if host else plain(k["name"]) == plain(app))), None)
+        if hit:
+            return {"do": "offer", "name": hit["name"], "host": host, "app": app}
+        fake = next((k for k in known if host and looks_like(host, k["host"])), None)
+        return {"do": "warn", "name": fake["name"], "host": host, "real": fake["host"], "app": app} if fake else None
+
+    def tick(self):
+        nox, drop = self.nox, self.nox.drop
+        mine = drop and drop["do"] in ("offer", "warn")
+        if not load_settings()["spot"] or nox.lock_screen.on:
+            if mine:
+                nox.drop = None
+            return
+        seen = self.look()
+        if seen == "us":
+            return
+        if seen is None or mine and (drop["host"], drop["app"]) != (seen["host"], seen["app"]):
+            if mine and not drop.get("yes"):
+                nox.drop = None            # they left the box
+            return
+        if drop is None and (want := self.decide(seen, time.time())):
+            self.rest[want["host"] or plain(want["app"])] = time.time() + self.REST
+            nox.drop = {**want, "at": time.time()}
+
+    def run(self):
+        while True:
+            try:
+                self.tick()
+            except Exception as e:
+                print("spotter:", type(e).__name__, file=sys.stderr, flush=True)
+            time.sleep(1 if load_settings()["spot"] else 5)
 
 
 def copy_secret(text):
@@ -3738,6 +3890,10 @@ def handle(text, early=()):
     """early: what real time already opened from this same sentence."""
     if reply := answer_pending(text):
         return reply
+    short = text.strip(" .!?,")
+    if (yes := bool(YES.fullmatch(short))) or NO.fullmatch(short):
+        if reply := HOOKS["offer"](yes):
+            return reply
     if private(text) != text:                            # not to notes, messages, Claude or the language model
         if not re.search(PASSWORD_WORD, text, re.I):
             raise NoxError("I don't keep card numbers or codes like that. Don't say them out loud")
@@ -4222,13 +4378,31 @@ class Nox:
         self.stops, self.rain = 0, False             # rain: the main thread should draw it now
         HOOKS["remote"] = lambda: setattr(self, "remote_asked", time.time())
         self.vault_asked, self.drop = 0, None
-        HOOKS["passwords"] = self.want_passwords
+        HOOKS["passwords"], HOOKS["offer"] = self.want_passwords, self.answer_offer
+        self.spotter = Spotter(self)
         self.glow = ("", 0)                          # the last thing done and when, for the glow
         HOOKS["step"] = self.set_step
         HOOKS["speak"] = self.voice.speak_and_wait
         HOOKS["privacy"] = self.privacy
         HOOKS["stop"] = lambda: self.stop(True)
         HOOKS["nox_off"] = lambda: self.engine.off()
+
+    def answer_offer(self, yes):
+        """"hey Nox, yes" while it's offering a password."""
+        drop = self.drop
+        if not drop or drop["do"] != "offer":
+            return None
+        if not yes:
+            self.drop = None
+            return "Okay"
+        VAULT.tick()
+        fits = VAULT.for_page(drop["host"], drop["app"]) if VAULT.key else []
+        if len(fits) == 1:
+            self.drop = None
+            copy_secret(fits[0]["password"])
+            return f"Copied. Press Command V. It clears in {Vault.CLEAR_AFTER} seconds"
+        self.drop = {**drop, "yes": True, "at": time.time()}
+        return "Pick it up top" if VAULT.key else "Unlock it up top"
 
     def want_passwords(self, do="open", name=""):
         """"open" shows the Passwords tab. "save" and "copy" slide the little panel down from the top."""
@@ -4560,15 +4734,56 @@ class Nox:
         VAULT.create(str(master), "pin" if kind == "pin" else "master")
 
     def ui_drop(self):
-        """What the panel at the top should ask for."""
+        """What the panel at the top should ask for. Never has a password in it."""
         VAULT.tick()
         want = self.drop or {"do": "save", "name": ""}
-        old = VAULT.find(want["name"]) if VAULT.key and want["name"] else None
-        return {"do": want["do"], "name": old["name"] if old else want["name"], "id": old["id"] if old else None,
-                "made": VAULT.made(), "open": bool(VAULT.key), "kind": VAULT.lock_kind()}
+        host, app, name = want.get("host", ""), want.get("app", ""), want["name"]
+        old = VAULT.find(name) if VAULT.key and name and want["do"] != "offer" else None
+        fits = VAULT.for_page(host, app) if VAULT.key and want["do"] == "offer" else []
+        return {"do": want["do"], "name": old["name"] if old else name, "id": old["id"] if old else None,
+                "made": VAULT.made(), "open": bool(VAULT.key), "kind": VAULT.lock_kind(),
+                "where": host or app, "real": want.get("real", ""), "yes": bool(want.get("yes")),
+                "site": old["site"] if old and old["site"] else host or home_of(name),
+                "fits": [{"id": x["id"], "name": x["name"], "user": x["user"]} for x in fits]}
 
-    def ui_drop_copy(self):
-        return copy_named((self.drop or {}).get("name", ""))
+    def ui_drop_copy(self, item=None):
+        drop = self.drop or {}
+        if drop.get("do") != "offer":
+            return copy_named(drop.get("name", ""))
+        # checked again here: only what belongs on the page you're on
+        hit = next((x for x in VAULT.for_page(drop["host"], drop["app"]) if x["id"] == item), None)
+        if not hit:
+            raise NoxError("That one isn't for this page")
+        copy_secret(hit["password"])
+        return "Copied"
+
+    def ui_drop_focus(self):
+        """They said yes, so the panel may take the keyboard for the PIN."""
+        if self.drop:
+            self.drop["focus"] = self.drop["yes"] = True
+
+    def ui_drop_never(self):
+        if self.drop and self.drop.get("do") == "offer":
+            where = self.drop["host"] or plain(self.drop["app"])
+            write_json(self.spotter.file(), sorted({*self.spotter.never(), where}))
+
+    def ui_drop_name(self, name):
+        """"Save one for this page" after an offer had nothing."""
+        self.drop = {"do": "save", "name": str(name)[:60], "host": (self.drop or {}).get("host", ""), "at": time.time()}
+
+    def ui_spot(self, on=None):
+        """Turns password spotting on or off, and says whether macOS lets it work."""
+        if on is not None:
+            save_settings({"spot": bool(on)})
+        try:
+            import ApplicationServices as AX
+            ok = bool(AX.AXIsProcessTrustedWithOptions({AX.kAXTrustedCheckOptionPrompt: bool(on)}))
+        except ImportError:
+            ok = False
+        return {"on": load_settings()["spot"], "allowed": ok, "never": self.spotter.never()}
+
+    def ui_spot_again(self, where):
+        write_json(self.spotter.file(), [x for x in self.spotter.never() if x != where])
 
     def ui_drop_close(self):
         self.drop = None
@@ -4934,12 +5149,15 @@ def make_drop(nox):
 
         def show(self):
             self.hide()
+            # an unasked offer doesn't take the keyboard, so you can keep typing
+            quiet = nox.drop["do"] in ("offer", "warn") and not nox.drop.get("yes")
             screen = A.NSScreen.mainScreen() or A.NSScreen.screens()[0]
             f = screen.visibleFrame()
             frame = A.NSMakeRect(f.origin.x + (f.size.width - WIDTH) / 2, f.origin.y + f.size.height - HEIGHT, WIDTH, HEIGHT)
             config = WebKit.WKWebViewConfiguration.alloc().init()
             config.userContentController().addScriptMessageHandler_name_(self.bridge, "nox")
-            self.panel = NoxDropWindow.alloc().initWithContentRect_styleMask_backing_defer_(frame, 0, 2, False)
+            self.panel = NoxDropWindow.alloc().initWithContentRect_styleMask_backing_defer_(
+                frame, 128, 2, False)                      # 128: doesn't switch you away from your app
             self.panel.setReleasedWhenClosed_(False)
             self.panel.setLevel_(25)                       # above windows and the menu bar
             self.panel.setOpaque_(False)
@@ -4952,6 +5170,12 @@ def make_drop(nox):
             self.view.setValue_forKey_(False, "drawsBackground")
             self.view.loadHTMLString_baseURL_((BASE / "drop.html").read_text(), None)
             self.panel.setContentView_(self.view)
+            if quiet:
+                self.panel.orderFrontRegardless()
+                return
+            self.focus()
+
+        def focus(self):
             self.before = A.NSWorkspace.sharedWorkspace().frontmostApplication()
             A.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
             self.panel.makeKeyAndOrderFront_(None)
@@ -4977,6 +5201,8 @@ def make_drop(nox):
                     print("drop:", repr(e), file=sys.stderr, flush=True)
                     self.panel = self.view = None
                     nox.drop, nox.vault_asked = None, time.time()
+            if self.panel and nox.drop and nox.drop.pop("focus", False):
+                self.focus()
             while not self.replies.empty():
                 reply = self.replies.get_nowait()
                 if self.view:
@@ -5403,6 +5629,7 @@ def main():
 
     quit_item.set_callback(leave)
     threading.Thread(target=nox.watch, daemon=True).start()
+    threading.Thread(target=nox.spotter.run, daemon=True).start()
     threading.Thread(target=watch_keys, args=(nox.ui_talk, nox.stop), daemon=True).start()
     if load_settings()["remote"]:
         try:

@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.14.0
+
+**New**
+- Nox can notice when you're in a password box and slide down: "Want your Roblox password?" Say or tap yes and it's copied. Turn it on in the Passwords tab
+- It only offers on the exact site the password is for, and only on secure pages
+- "Careful, this isn't roblox.com": a warning when a page looks like a copy of one of your sites
+- More than one account on a site? It asks which one. "Never here" turns it off for a site
+
+**How it looks**
+- It asks macOS if the box you're in is a password box, and the page's address. No screenshots, nothing you type is read, nothing is saved
+
 ## 0.13.0
 
 **New**

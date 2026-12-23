@@ -1513,3 +1513,123 @@ def test_the_panel_copies_after_unlocking(vault):
     assert vault.copied == ["Xk9!secret-value"]
     for method in ("drop", "drop_copy", "drop_close"):
         assert method not in app.remote.ALLOWED
+
+
+# ---------------------------------------------------------------- noticing password boxes
+@pytest.mark.parametrize("page,saved,same", [
+    ("roblox.com", "roblox.com", True), ("web.roblox.com", "roblox.com", True), ("roblox.com.evil.com", "roblox.com", False),
+    ("notroblox.com", "roblox.com", False), ("roblox.xyz", "roblox.com", False), ("bad.github.io", "github.io", False),
+    ("", "roblox.com", False), ("roblox.com", "", False)])
+def test_only_the_real_site_counts(page, saved, same):
+    assert nox.same_site(page, saved) == same
+
+
+@pytest.mark.parametrize("page,fake", [
+    ("rob1ox.com", True), ("roblox-login.com", True), ("roblox.com.evil.net", True), ("robIox.com".lower(), True), ("rolbox.com", True),
+    ("roblox.xyz", True), ("www.roblox.com", False), ("wikipedia.org", False), ("google.com", False), ("robots.com", False)])
+def test_copies_of_real_sites_are_noticed(page, fake):
+    assert nox.looks_like(nox.site_host(page), "roblox.com") == fake
+
+
+def test_addresses():
+    assert nox.site_host("https://www.Roblox.com/login?x=1") == "roblox.com" == nox.site_host("roblox.com")
+    assert nox.site_host("https://roblox.com@evil.com/") == "evil.com"
+    assert nox.site_host("wifi") == nox.site_host("") == nox.site_host("javascript:alert(1)") == ""
+
+
+def web(host):
+    return {"host": host, "app": "", "page": True}
+
+
+@pytest.fixture
+def spotting(vault, monkeypatch):
+    app = nox.Nox()
+    nox.save_settings({"spot": True})
+    app.seeing = None
+    monkeypatch.setattr(app.spotter, "look", lambda: app.seeing)
+    return app
+
+
+def test_it_offers_and_copies(spotting, vault):
+    app = spotting
+    app.seeing = web("roblox.com")
+    app.spotter.tick()
+    got = app.ui_drop()
+    assert (got["do"], got["name"], got["where"]) == ("offer", "Roblox", "roblox.com") and len(got["fits"]) == 1
+    assert "Xk9" not in json.dumps(got) and vault.copied == []         # nothing is copied until you say so
+    assert "Copied" in nox.handle("yes") and vault.copied == ["Xk9!secret-value"] and app.drop is None
+    app.spotter.tick()
+    assert app.drop is None                                             # doesn't nag
+
+
+def test_it_goes_away_when_you_leave_the_box(spotting):
+    app = spotting
+    app.seeing = web("roblox.com")
+    app.spotter.tick()
+    app.seeing = "us"                                                   # typing the PIN in the panel
+    app.spotter.tick()
+    assert app.drop
+    app.seeing = None
+    app.spotter.tick()
+    assert app.drop is None
+
+
+def test_locked_vaults_ask_for_the_pin_first(spotting, vault):
+    app = spotting
+    vault.lock()
+    app.seeing = web("roblox.com")
+    app.spotter.tick()
+    assert app.drop["name"] == "Roblox" and not app.ui_drop()["open"]
+    assert "Unlock" in nox.handle("yes") and app.ui_drop()["yes"] and vault.copied == []
+    app.ui_vault_open(MASTER)
+    app.ui_drop_copy(app.ui_drop()["fits"][0]["id"])
+    assert vault.copied == ["Xk9!secret-value"]
+
+
+def test_fake_sites_get_a_warning_and_never_a_password(spotting, vault):
+    app = spotting
+    app.seeing = web("rob1ox.com")
+    app.spotter.tick()
+    got = app.ui_drop()
+    assert got["do"] == "warn" and got["real"] == "roblox.com" and got["fits"] == []
+    app.drop = {"do": "offer", "name": "Roblox", "host": "rob1ox.com", "app": "", "at": 1}
+    with pytest.raises(nox.NoxError):
+        app.ui_drop_copy(vault.items[0]["id"])
+    assert vault.copied == []
+
+
+@pytest.mark.parametrize("seen", [web(""), web("wikipedia.org"), {"host": "", "app": "Google Chrome", "page": False},
+                                  {"host": "", "app": "Some Game", "page": False}])
+def test_it_stays_quiet_when_it_should(spotting, seen):
+    spotting.seeing = seen
+    spotting.spotter.tick()
+    assert spotting.drop is None
+
+
+def test_off_by_default_never_here_and_never_over_something_else(spotting, vault):
+    assert nox.DEFAULTS["spot"] is False
+    app = spotting
+    app.seeing = web("roblox.com")
+    nox.save_settings({"spot": False})
+    app.spotter.tick()
+    assert app.drop is None
+    nox.save_settings({"spot": True})
+    app.drop = {"do": "save", "name": "Discord", "at": 1}
+    app.spotter.tick()
+    assert app.drop["do"] == "save"
+    app.drop = None
+    app.spotter.tick()
+    app.ui_drop_never()
+    app.drop, app.spotter.rest = None, {}
+    app.spotter.tick()
+    assert app.drop is None and app.ui_spot()["never"] == ["roblox.com"]
+    for method in [m[3:] for m in dir(app) if m.startswith(("ui_drop", "ui_spot"))]:
+        assert method not in app.remote.ALLOWED
+
+
+def test_saving_by_voice_fills_in_the_website(vault):
+    app = nox.Nox()
+    nox.handle("my minecraft password is hunter22")
+    assert app.ui_drop()["site"] == "minecraft.net"
+    nox.handle("my wifi password is hunter22")
+    assert app.ui_drop()["site"] == ""
