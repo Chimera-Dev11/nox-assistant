@@ -45,7 +45,11 @@ Allow the microphone when it asks. To update, run `git pull` and `./install.sh` 
 | "My Roblox password is…" | A panel slides down so you can type it. What you said isn't kept |
 | Click a password box | Slides down: "Want your Roblox password?" Only on the real site, and it warns you about copies. Turn it on in Passwords |
 | "Copy my Roblox password" | Copies it from the locked Passwords tab, never says it, and clears it after 30 seconds |
-| "Let's do my homework" | School mode: opens Schoology, shows what's due, and helps when you're stuck. You do the work |
+| "Whisper mode" | You talk, it writes, in any app. Say "done" and the words go where your cursor is. It never presses send |
+| "Save this video to my USB" | Shows the title, asks, then saves it. Only for videos you made or are allowed to keep |
+| "Abre Discord y pon música" | Spanish and English at the same time. Pick it in Settings |
+| "What do you know about me?" | What you told it and what it noticed. See it and delete it in Memory |
+| "Let's do my homework" | School mode, an extra you can add: opens Schoology, shows what's due, and helps when you're stuck. You do the work |
 | "Convert 5 feet to centimeters", "spell necessary" | Answers right away |
 | "Volume 30", "dark mode", "take a screenshot" | Controls the Mac |
 | "Hey Nox, open YouTube on Chrome" | Does it, and uses Chrome for YouTube from then on |

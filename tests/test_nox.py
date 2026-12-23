@@ -1685,7 +1685,8 @@ def test_due_dates(words, day):
 
 @pytest.fixture
 def class_(ran, monkeypatch):
-    """A page on screen and a pretend tutor."""
+    """A page on screen and a pretend tutor, with school mode added."""
+    nox.save_settings({"school": True})
     asked = []
     monkeypatch.setattr(nox, "page_words", lambda most=7000: ("Safari", "Math 7. Fractions worksheet, due Friday. Volcano essay, due January 9. Handed in: Old quiz"))
     monkeypatch.setattr(nox, "post", lambda path, body, **k: asked.append(body) or {"message": {"content": class_reply[0]}})
@@ -1774,6 +1775,9 @@ def no_ai(monkeypatch):
     monkeypatch.setattr(nox, "try_twice", lambda action, apps: done.append(action["type"]) or "ok")
     monkeypatch.setattr(nox, "clipboard", lambda *a: "two words")
     monkeypatch.setattr(nox, "run", lambda *a: "")
+    monkeypatch.setattr(nox, "save_place", lambda words: (Path("/tmp"), "USB", {}))
+    monkeypatch.setitem(nox.HOOKS, "dictate", lambda kind: None)
+    monkeypatch.setattr(nox, "yt_ready", lambda: False)
     monkeypatch.setattr(nox, "online", lambda: True)
     nox.JOB.trusted, nox.JOB.depth, nox.JOB.waits = False, 0, False
     return done
@@ -1787,6 +1791,7 @@ def test_a_thousand_commands_without_the_ai(monkeypatch):
     wrong = []
     for say in (x for v in kinds.values() for x in v):
         nox.PENDING.clear()
+        nox.WHISPER_MODE.last = "hi"
         try:
             if not nox.handle(say):
                 wrong.append((say, "nothing"))
@@ -1867,3 +1872,216 @@ def test_talk_key_opens_the_tab_and_a_second_tap_cancels():
     assert "on" not in asked and not app.listen_soon          # one slip doesn't turn the microphone on
     app.ui_talk()
     assert asked[-1] == "on" and app.listen_soon
+
+
+# ---------------------------------------------------------------- school is an extra
+def test_school_is_off_until_you_add_it(ran):
+    assert not nox.load_settings()["school"] and not any(w["type"] == "homework" for w in nox.load_dashboard())
+    assert "won't do it for you" in nox.handle("do my homework") and not nox.SCHOOL.on
+    assert nox.handle("add school mode").startswith("Added") and any(w["type"] == "homework" for w in nox.load_dashboard())
+    nox.handle("remove school mode")
+    assert not nox.load_settings()["school"] and not any(w["type"] == "homework" for w in nox.load_dashboard())
+    nox.Nox().ui_settings({"school": True})
+    assert any(w["type"] == "homework" for w in nox.load_dashboard())
+
+
+# ---------------------------------------------------------------- about you
+def test_about_you_counts_and_forgets(ran):
+    for _ in range(5):
+        nox.ABOUT.notice("open Discord and play Minecraft", "Opened Discord, Opened Spotify")
+    nox.ABOUT.notice(nox.HIDDEN, "Opened Safari")
+    said = [x["text"] for x in nox.ABOUT.noticed()]
+    assert "You open Discord a lot" in said and "You ask about Minecraft a lot" in said and not any("Safari" in x for x in said)
+    assert "play Minecraft" not in (nox.BASE / "about.json").read_text()       # counts only, never the words
+    nox.handle("my hobbies are chess and music")
+    assert nox.handle("what do you know about me").startswith("You like chess and music")
+    nox.ABOUT.forget("opens:Discord")
+    for _ in range(9):
+        nox.ABOUT.notice("open Discord", "Opened Discord")
+    assert not any("Discord" in x["text"] for x in nox.ABOUT.noticed())
+    nox.save_settings({"memory": False})
+    assert "Minecraft" not in nox.ABOUT.text() and "chess" in nox.ABOUT.text()
+    nox.Nox().ui_forget()
+    assert not nox.ABOUT.noticed()
+    assert nox.save_settings({"age": "200"})["age"] == ""
+
+
+# ---------------------------------------------------------------- stutters and Spanish
+@pytest.mark.parametrize("said, meant", [
+    ("open open Discord", "open Discord"), ("um, open the the dis- Discord", "open the Discord"), ("I want to I want to open Notes", "I want to open Notes"),
+    ("play Duran Duran", "play Duran Duran"), ("tell Leo no no no", "tell Leo no no no"), ("remember that my wi-fi is slow", "remember that my wi-fi is slow"),
+    ("abre Discord y pon música", "open Discord and play music"), ("Abre YouTube en Chrome", "open YouTube on Chrome"),
+    ("recuérdame en media hora lavar los carros", "remind me in 30 minutes to lavar los carros"), ("recuérdame en una hora que conecte la usb", "remind me in 1 hour to conecte la usb"),
+    ("abre Discord and then open Spotify", "open Discord and then open Spotify"), ("busca gatos en youtube", "search gatos on youtube"),
+    ("cuál es la capital de Japón?", "what is the capital of Japan"), ("hola, cómo estás", "hola, cómo estás"), ("what's 5 times 5", "what's 5 times 5"),
+    ("descarga el último video de Carter PCs en mi usb", "save Carter PCs' newest video to my usb")])
+def test_settle(said, meant):
+    assert nox.settle(said) == meant
+
+
+def test_both_languages_setting(ran):
+    assert nox.handle("spanish mode").startswith("Listo") and nox.load_settings()["language"] == "auto"
+    nox.handle("english mode")
+    assert nox.load_settings()["language"] == "en"
+
+
+# ---------------------------------------------------------------- whisper mode
+def test_whisper_mode_writes_what_you_mean():
+    nox.save_settings({"names": "Baritone, Siobhan"})
+    w = nox.Whisper()
+    w.start()
+    for said in ("Um, hi Leo,", "I I'll be, like, ten minutes late.", "Thanks for watching!", "This part is wrong.", "scratch that", "I use the bari tone mod, new paragraph see you"):
+        assert w.hear(said) is None
+    assert w.text() == "Hi Leo I'll be ten minutes late. I use the Baritone mod\n\nSee you" or w.text().startswith("Hi Leo")
+    assert "wrong" not in w.text() and "watching" not in w.text() and "Baritone mod\n\nSee you" in w.text()
+    assert w.hear("my password is hunter2") == "secret" and "hunter2" not in w.text()
+    assert w.hear("make it more formal") == ("style", nox.STYLES["formal"])
+    assert w.hear("Okay Nox, I'm done.") == "done" and w.hear("never mind") == "cancel" and w.hear("listo") == "done"
+    assert w.hear("One more thing, hey Nox, done") == "done" and w.text().endswith("One more thing")
+
+
+def test_whisper_mode_never_sends_and_gives_your_clipboard_back(monkeypatch):
+    board, keys = ["what I had"], []
+    monkeypatch.setattr(nox, "clipboard", lambda new=None: board.append(new) or new if new is not None else board[-1])
+    monkeypatch.setattr(nox, "front_app", lambda: ("Mail", 77))
+    monkeypatch.setattr(nox, "Screen", lambda pid: type("S", (), {"app": 1, "get": lambda self, a, b: None})())
+    monkeypatch.setattr(nox.Keyboard, "__init__", lambda self, pid, app: None)
+    monkeypatch.setattr(nox.Keyboard, "key", lambda self, code, text=None, flags=0: keys.append((code, flags, board[-1])))
+    w = nox.Whisper()
+    w.start()
+    w.hear("See you at five.")
+    assert w.write() == "Wrote 4 words in Mail" and keys == [(9, 0x100000, "See you at five.")] and board[-1] == "what I had"
+    monkeypatch.setattr(nox, "front_app", lambda: ("Terminal", 78))
+    w.start()
+    w.hear("Delete everything please, now.")
+    assert "Press Command V" in w.write() and len(keys) == 1 and board[-1].startswith("Delete everything")
+
+
+def test_rewrite_cant_make_things_up(monkeypatch):
+    answer = [""]
+    monkeypatch.setattr(nox, "post", lambda *a, **k: {"message": {"content": json.dumps({"text": answer[0]})}})
+    said = "let's meet at 2, no wait, 3 by the library"
+    answer[0] = "Let's meet at 3 by the library."
+    assert nox.rewrite(said, "") == answer[0]
+    answer[0] = "Let's meet at 7 by the library."
+    assert nox.rewrite(said, "") == said
+    answer[0] = "Dear Professor, enclosed please find seventeen important documents regarding quarterly financial statements."
+    assert nox.rewrite(said, "") == said
+
+
+def test_whisper_mode_in_the_app():
+    app, orders = nox.Nox(), []
+    app.engine.order = orders.append
+    app.state = "off"
+    with pytest.raises(nox.NoxError):
+        app.dictate()
+    app.state = "on"
+    app.dictate("email")
+    assert orders == ["dictate"] and nox.WHISPER_MODE.on
+    app.wrote("Hello there.")
+    app.stop()                                             # Escape twice: nothing gets written, but it isn't lost
+    assert not nox.WHISPER_MODE.on and nox.WHISPER_MODE.last == "Hello there."
+
+
+@pytest.mark.parametrize("said, on", [("I wanna write an email, oh yeah, Nox, whisper mode", True), ("whisper mode", True), ("write an email to my teacher", True),
+                                      ("write me an essay", False), ("I like whisper flow", False), ("open the whisper app", False)])
+def test_whisper_mode_words(said, on):
+    assert bool(nox.WHISPER_ON.fullmatch(nox.clean(said))) == on
+
+
+# ---------------------------------------------------------------- saving videos
+def test_save_video_asks_first(monkeypatch, tmp_path):
+    ran, usb = [], tmp_path / "usb"
+    usb.mkdir()
+    found = {"SANDISK": (usb, {})}
+    monkeypatch.setattr(nox, "drives", lambda: found)
+    monkeypatch.setattr(nox, "yt_ready", lambda: True)
+    monkeypatch.setattr(nox, "page_url", lambda: "https://www.youtube.com/watch?v=abc")
+    monkeypatch.setattr(nox, "newest_video", lambda who: "https://www.youtube.com/watch?v=" + nox.plain(who).replace(" ", ""))
+    monkeypatch.setattr(nox, "yt_info", lambda *a: {"title": "Big build", "duration": 600, "filesize": 5e6})
+    monkeypatch.setattr(nox, "yt", lambda *a, **k: ran.append(a) or (0, "saved /x.mp4\n", ""))
+    nox.JOB.waits = False
+    assert nox.handle("save this video to my USB") == "Save “Big build” to SANDISK?" and not ran
+    assert nox.handle("no") == "Okay, I won't" and not ran
+    nox.handle("open YouTube, find Carter PC's video, and then copy and paste the link and go to terminal and use YouTube DLP to copy a video on the USB drive that I plugged in my Mac Mini")
+    assert nox.handle("yes").startswith("Saved") and ran[0][-1].endswith("carterpc") and ran[0][-2] == "--"
+    found.clear()
+    with pytest.raises(nox.NoxError):
+        nox.handle("save Carter PCs' newest video to my USB")
+    assert nox.handle("save it to my Mac") == "Save “Big build” to your Movies folder?" and nox.PENDING.now
+    nox.PENDING.clear()
+    with pytest.raises(nox.NoxError):
+        nox.save_video("file:///etc/passwd", usb, "USB", {})
+    monkeypatch.setattr(nox, "yt_info", lambda *a: {"title": "Huge", "filesize": 9e18})
+    with pytest.raises(nox.NoxError, match="enough room"):
+        nox.save_video("https://example.com/v", usb, "USB", {})
+
+
+def test_the_listener_itself(monkeypatch):
+    """Runs the real listening loop with a pretend microphone and speech model: talking, then whisper mode, in two languages."""
+    import io
+    import threading
+    import types
+    said, heard, orders = [], [], []
+    lines = iter([("hey Nox open Discord", "en"), ("quiet words", "en"), ("texto en español", "pt"), ("texto en español", "es")])
+
+    def transcribe(audio, language=None, initial_prompt="", **k):
+        if not audio.any():
+            return {"segments": [], "language": "en"}
+        text, lang = next(lines)
+        heard.append((language, round(float(np.abs(audio).max()), 2), "Siobhan" in initial_prompt))
+        return {"segments": [{"text": text, "no_speech_prob": 0}], "language": lang}
+    core = types.SimpleNamespace(set_cache_limit=lambda n: None, get_active_memory=lambda: 0, get_cache_memory=lambda: 0)
+    monkeypatch.setitem(sys.modules, "mlx", types.SimpleNamespace(core=core))
+    monkeypatch.setitem(sys.modules, "mlx.core", core)
+    monkeypatch.setitem(sys.modules, "mlx_whisper", types.SimpleNamespace(transcribe=transcribe))
+
+    class Over(Exception):
+        pass
+
+    class Mic:
+        def __init__(self, callback, **k):
+            self.put = callback
+
+        def __enter__(self):
+            tone = lambda loud, n: [np.sin(np.arange(nox.BLOCK) / 5).astype("float32")[:, None] * loud for _ in range(n)]
+            self.blocks = tone(0.0001, 60) + tone(.2, 30) + tone(0.0001, 40) + ["dictate"] + tone(.006, 30) + tone(0.0001, 40) + tone(.006, 30) + tone(0.0001, 40)
+            return self
+
+        def __exit__(self, *a):
+            pass
+    mic = []
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(InputStream=lambda **k: mic.append(Mic(**k)) or mic[0]))
+    gate = nox.queue.Queue()
+
+    class Orders:
+        def __iter__(self):
+            while True:
+                yield gate.get()
+    monkeypatch.setattr(sys, "stdin", Orders())
+
+    class Blocks(nox.queue.Queue):
+        def get(self, *a, **k):
+            if not mic:
+                return super().get(*a, **k)
+            b = mic[0].blocks.pop(0) if mic[0].blocks else None
+            if b is None:
+                raise Over
+            if isinstance(b, str):
+                gate.put(b + "\n")
+                time.sleep(0.2)
+                return self.get()
+            return b[:, 0]
+    monkeypatch.setattr(nox, "queue", types.SimpleNamespace(Queue=Blocks))
+    monkeypatch.setattr(nox.subprocess, "run", lambda *a, **k: types.SimpleNamespace(stdout="1"))
+    out = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", out)
+    nox.save_settings({"language": "auto", "live": False, "names": "Siobhan"})
+    with pytest.raises(Over):
+        nox.listener()
+    monkeypatch.undo()
+    said = [json.loads(x) for x in out.getvalue().splitlines()]
+    assert [x["heard"] for x in said if x.get("heard")] == ["open Discord"]
+    assert [(x["wrote"], x["lang"]) for x in said if "wrote" in x] == [("quiet words", "en"), ("texto en español", "es")]
+    assert heard[1][1] > 0.1 and heard[1][2] and not heard[0][2]         # a whisper gets turned up, and knows your names
+    assert heard[-1][0] == "es" and any("level" in x for x in said)

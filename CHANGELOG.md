@@ -2,6 +2,22 @@
 
 All versions so far were made on December 22, 2026.
 
+## 0.18.0
+
+**New**
+- Whisper mode: say "whisper mode", tap the Whisper button, or say "write an email". Talk like normal, even quietly. Nox takes out the "um"s and repeats, and when you say "done" or tap Command twice it puts the words where your cursor is. It never presses send. "Scratch that", "new paragraph", "make it more formal" and "make it shorter" work too
+- Save a video: "save this video to my USB", or "save Carter PCs' newest video to my USB". Nox shows the title and asks first. It never uses Terminal. The first time, it asks to get the tools it needs. Only save videos you made or are allowed to keep
+- English and Spanish at the same time. "Abre Discord y pon música" works without the AI. Pick it in the hello or Settings, or say "Spanish mode"
+- Stutters are okay: "open the, the dis- Discord" opens Discord
+- A new hello: a smiling text-art moon, your hobbies, your age, what you speak, if you're in school, and your top 5 apps. Skip anything
+- About you, in Memory: what you told Nox, plus what it notices, like "You open Discord a lot". It only counts, and you can delete each one
+
+**Changed**
+- School mode is an extra now. Say "add school mode" or turn it on in Settings. If you had homework saved, it stays on
+
+**Fixed**
+- Accents were lost when Nox copied something
+
 ## 0.17.0
 
 **New**
