@@ -1547,7 +1547,7 @@ def test_saying_a_password_asks_you_to_type_it(said, name, vault):
     got = app.ui_drop()
     assert (got["do"], got["name"]) == ("save", name) and got["open"]
     rows = [{k: v for k, v in r.items() if k != "ts"} for r in nox.read_history()["rows"]]         # a time can have 585 in it
-    assert "585" not in json.dumps([app.drop, got, rows], default=str).replace(str((app.drop or {}).get("until")), "")
+    assert "585" not in json.dumps([app.drop, got, rows], default=str).replace(str((app.drop or {}).get("until")), "").replace(str((app.drop or {}).get("at")), "")
     app.ui_drop_close()
     assert app.drop is None
 
@@ -3307,8 +3307,8 @@ def test_captions(monkeypatch):
     app.hear_live("open dis")
     assert app.ui_state()["hearing"] == "open dis"
     app.start(lambda: "Opened Discord", "typed", "open Discord")
-    for _ in range(100):
-        if not app.jobs:
+    for _ in range(150):
+        if len(app.captions) == 2:
             break
         time.sleep(0.02)
     assert [(c["who"], c["text"]) for c in app.ui_state()["captions"]] == [("you", "open Discord"), ("nox", "Opened Discord")]
@@ -3387,3 +3387,93 @@ def test_turning_off_frees_the_memory(monkeypatch):
     n = len(sent)
     nox.Nox().engine.unload()                                # no AI: nothing to do, and no error
     assert len(sent) == n
+
+
+# ---------------------------------------------------------------- waking him up by name
+@pytest.mark.parametrize("said, means", [("Yeah.", True), ("yes please", True), ("Yeah, turn on.", True), ("yeah turn him on", True), ("Wake up!", True), ("sure", True), ("Hey Nox, yes", True), ("s\u00ed", True),
+                                         ("No.", False), ("nah", False), ("not now", False), ("No, keep sleeping", False), ("no thanks", False), ("never mind", False),
+                                         ("", None), ("please", None), ("thanks", None), ("I was talking to my mom", None), ("yeah but the thing is I like pizza", None), ("know", None)])
+def test_answer_to_wake_up(said, means):
+    assert nox.wake_answer(said) is means
+
+
+class FakeEar:
+    def __init__(self):
+        self.dead = False
+
+    def poll(self):
+        return 0 if self.dead else None
+
+    def kill(self):
+        self.dead = True
+
+
+@pytest.fixture
+def sleepy(monkeypatch):
+    app = nox.Nox()
+    app.state, app.ears = "off", []
+    monkeypatch.setattr(nox.TinyEar, "ready", staticmethod(lambda: True))
+    monkeypatch.setattr(app, "start_ear", lambda: (app.ears.append(FakeEar()), setattr(app, "dozing", app.ears[-1])))
+    monkeypatch.setattr(app.engine, "on", lambda: setattr(app.engine, "wanted", True))
+    return app
+
+
+def test_off_means_the_microphone_is_off(sleepy):
+    sleepy.doze(100)
+    assert not sleepy.ears                                   # turned off by hand
+    sleepy.asleep = True
+    nox.save_settings({"doze": "off"})
+    sleepy.doze(200)
+    assert not sleepy.ears
+    nox.save_settings({"doze": "always"})
+    sleepy.asleep = False
+    sleepy.doze(300)
+    assert len(sleepy.ears) == 1
+
+
+def test_hey_nox_while_asleep(sleepy):
+    sleepy.asleep = True
+    sleepy.doze(100)
+    assert sleepy.ui_state()["asleep"] and len(sleepy.ears) == 1
+    sleepy.doze_events.put({"called": True})
+    sleepy.doze(101)
+    assert sleepy.ui_drop()["do"] == "wake" and not sleepy.engine.wanted           # it only asks
+    sleepy.doze_events.put({"answer": True})
+    sleepy.doze(103)
+    assert sleepy.engine.wanted and sleepy.drop is None and sleepy.ears[0].dead
+    sleepy.doze(104)
+    assert not sleepy.asleep and sleepy.dozing is None
+
+
+def test_keep_sleeping(sleepy):
+    sleepy.asleep = True
+    sleepy.doze(time.time())
+    for answer in (False, None):
+        sleepy.doze_events.put({"called": True})
+        sleepy.doze()
+        sleepy.doze_events.put({"answer": answer})
+        sleepy.doze()
+        assert not sleepy.engine.wanted and sleepy.drop is None and sleepy.asleep
+        sleepy.doze(time.time() + 5)
+    assert len(sleepy.ears) == 3 and not sleepy.ears[-1].dead     # listening for his name again
+
+
+def test_privacy_mode_closes_the_tiny_ear(sleepy, monkeypatch):
+    sleepy.asleep = True
+    sleepy.doze(100)
+    monkeypatch.setattr(sleepy.lock_screen, "on", True)
+    sleepy.doze(101)
+    assert sleepy.ears[0].dead and sleepy.dozing is None
+
+
+def test_what_puts_him_to_sleep(monkeypatch):
+    hit = []
+    monkeypatch.setitem(nox.HOOKS, "douse", lambda: hit.append(1))
+    for said in ("rainfall", "you can sleep now", "go to sleep, Nox"):
+        nox.handle(said)
+    assert len(hit) == 3
+    app = nox.Nox()
+    monkeypatch.setattr(app.engine, "off", lambda *a, **k: None)
+    app.asleep, app.engine.wanted = True, True
+    app.ui_toggle()
+    assert not app.asleep

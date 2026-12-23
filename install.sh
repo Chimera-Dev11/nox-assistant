@@ -21,7 +21,7 @@ cd "$HOME/Nox"
 echo "== Installing Python packages"
 [ -x venv/bin/python ] || "$(brew --prefix python@3.12)/bin/python3.12" -m venv venv
 venv/bin/pip install -q --upgrade pip
-venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices pyobjc-framework-AVFoundation psutil segno "nbtlib==2.0.4" "kokoro-onnx==0.6.1" cryptography
+venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices pyobjc-framework-AVFoundation psutil segno "nbtlib==2.0.4" "kokoro-onnx==0.6.1" "sherpa-onnx>=1.12" cryptography
 
 echo "== Downloading the speech model"
 venv/bin/python -c 'from huggingface_hub import snapshot_download as d; d("mlx-community/whisper-small-mlx", local_dir="whisper")'
@@ -36,6 +36,16 @@ voice_file() {   # name, sha256: skips what's already there, and never keeps a b
 voice_file kokoro-v1.0.int8.onnx 6e742170d309016e5891a994e1ce1559c702a2ccd0075e67ef7157974f6406cb \
   && voice_file voices-v1.0.bin bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d \
   || { rm -f voice/*.part; echo "The voices didn't download. Nox will use the Mac's voice. Run this again later to get them."; }
+
+echo "== Downloading the tiny ear that knows his name (17 MB)"
+if [ ! -f wake/tokens.txt ]; then
+  EAR=sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01
+  curl -fL --retry 3 -sS -o wake.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/$EAR.tar.bz2" \
+    && echo "f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a  wake.tar.bz2" | shasum -a 256 -c - >/dev/null \
+    && tar xjf wake.tar.bz2 && mkdir -p wake && mv "$EAR"/*.int8.onnx wake/ && mv "$EAR/tokens.txt" wake/ \
+    || echo "The tiny ear didn't download. Nox works, but you can't wake him by name. Run this again later to get it."
+  rm -rf wake.tar.bz2 "$EAR"
+fi
 
 # The AI is picked in the hello screen, and Nox downloads it there with a bar that shows how far it is
 

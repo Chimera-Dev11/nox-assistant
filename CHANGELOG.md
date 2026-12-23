@@ -2,6 +2,13 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.37.0
+
+**New**
+- When he's asleep, say "hey Nox" and a little panel asks if he should wake up. Say "yeah" or tap it
+- He's asleep after "rainfall", after "you can sleep now", or when he's resting to give your Mac its memory back. If you turn him off by clicking the moon, the microphone is off too, like before. You can change that in Settings
+- While he sleeps, only a tiny ear is on. It takes about 50 MB and knows nothing but his name
+
 ## 0.36.0
 
 **New**

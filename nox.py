@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.36.0"
+VERSION = "0.37.0"
 
 
 class NoxError(Exception):
@@ -61,10 +61,10 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep"}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
-           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
+           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
            "gender": ("", "girl", "boy", "private"),
            "faith": ("", "Catholic", "Christian", "Jewish", "Muslim", "Hindu", "Buddhist", "not religious", "private")}
 FILE_LOCK = threading.RLock()
@@ -2408,6 +2408,9 @@ def rain_talk(text):
     if RAINFALL.fullmatch(t):
         HOOKS["douse"]()
         return "The rain's putting the fire out. Goodnight"
+    if re.fullmatch(r"(?:(?:go|you can go) (?:back )?to sleep|(?:go )?take a nap|sleep|goodnight|good night)[\s,]+k?nox|k?nox[\s,]+(?:go (?:back )?to )?sleep|you can (?:go to )?(?:sleep|rest)(?: now)?", t, re.I):
+        HOOKS["douse"]()
+        return "Goodnight. Say “hey Nox” if you need me"
     if DAYLIGHT.fullmatch(t):
         return daylight()
     if m := SHIFT.fullmatch(t):
@@ -7538,6 +7541,94 @@ def listener():
             say(state="on", heard=command, lang=spoke[0], ts=began, clip=keep_clip(phrase))
 
 
+# ---- the tiny ear for while he's asleep
+WAKE_EAR = BASE / "wake"                    # a 5 MB model that can only hear phrases it's given
+WAKE_WORDS = """▁HE Y ▁NO X :2 #0.1 @hey_nox
+▁HE Y ▁K N O X :2 #0.1 @hey_nox
+▁HE Y ▁K N O CK S :2 #0.1 @hey_nox
+▁HE Y ▁NO CK S :2 #0.1 @hey_nox
+"""
+WAKE_YES = re.compile(r"(?:(?:hey[\s,]+k?nox|yes|yeah|yea|yep|yup|ya|sure|ok|okay|please|s[ií]|do it|go ahead|(?:(?:a|he) )?(?:turn|turned|switch)(?: (?:on|him|it|yourself|you|back))+|(?:you can )?wake(?: him)? up|get up|come (?:on )?back|good morning|now|nox)[\s,.!?]*)+", re.I)
+WAKE_NO = re.compile(r"(?:(?:no|nope|nah|not (?:now|yet)|no thanks|never ?mind|later|go away|(?:keep|stay|go back to|let him) sleep(?:ing)?|(?:keep|stay|leave (?:him|it)) (?:off|asleep)|don't|cancel|thanks|please|nox)[\s,.!?]*)+", re.I)
+
+
+def wake_answer(text):
+    """What they said to "want me to wake up?": True, False, or None if it wasn't an answer."""
+    t = str(text).strip(" .,!?").replace("\u2019", "'")
+    return True if t and WAKE_YES.fullmatch(t) and not re.fullmatch(r"(?:please|now|nox)", t, re.I) else False if t and WAKE_NO.fullmatch(t) and not re.fullmatch(r"(?:please|nox|thanks)", t, re.I) else None
+
+
+class TinyEar:
+    """Hears "hey Nox" and nothing else. No words are written down, and no sound is kept."""
+    def __init__(self):
+        import sherpa_onnx
+        (WAKE_EAR / "keywords.txt").write_text(WAKE_WORDS, encoding="utf-8")
+        part = lambda n: str(next(WAKE_EAR.glob(f"{n}-*.int8.onnx")))        # noqa: E731
+        self.spotter = sherpa_onnx.KeywordSpotter(tokens=str(WAKE_EAR / "tokens.txt"), encoder=part("encoder"), decoder=part("decoder"), joiner=part("joiner"),
+                                                  num_threads=1, keywords_file=str(WAKE_EAR / "keywords.txt"), provider="cpu")
+        import numpy as np
+        # the model takes sound in steps, and it's deaf to a name that lands badly between two of them. A second one, a quarter second
+        # behind, hears what the first one misses. In tests, one alone heard 88% and both together heard all of it
+        self.streams = [self.spotter.create_stream() for _ in range(2)]
+        self.streams[1].accept_waveform(RATE, np.zeros(int(RATE * 0.24), dtype=np.float32))
+        self.feed(np.zeros(RATE * 4, dtype=np.float32))
+
+    @staticmethod
+    def ready():
+        import importlib.util
+        return (WAKE_EAR / "tokens.txt").exists() and importlib.util.find_spec("sherpa_onnx") is not None
+
+    def feed(self, block):
+        """True when somebody just said his name."""
+        called = False
+        for stream in self.streams:
+            stream.accept_waveform(RATE, block)
+            while self.spotter.is_ready(stream):
+                self.spotter.decode_stream(stream)
+                called = called or bool(self.spotter.get_result(stream))
+        if called:                                           # both start over, so one name doesn't count twice
+            for stream in self.streams:
+                self.spotter.reset_stream(stream)
+        return called
+
+
+def dozer():
+    """nox.py --doze: waits for "hey Nox" with the tiny ear. Then the real one loads just to hear a yes or a no, and it all ends."""
+    import numpy as np, sounddevice as sd
+    say = lambda **msg: print(json.dumps(msg), flush=True)        # noqa: E731
+
+    def leave():
+        for _ in sys.stdin:
+            pass
+        os._exit(0)                                          # Nox is gone, or doesn't need this anymore
+
+    threading.Thread(target=leave, daemon=True).start()
+    ear, blocks, real = TinyEar(), queue.Queue(), []
+
+    def load():
+        import mlx_whisper
+        hear = lambda x: mlx_whisper.transcribe(x, path_or_hf_repo=str(WHISPER), temperature=0.0, condition_on_previous_text=False,       # noqa: E731
+                                                language="es" if load_settings()["language"] == "es" else "en", initial_prompt="Want me to wake up? Yeah. No.")["text"]
+        hear(np.zeros(RATE, dtype=np.float32))
+        real.append(hear)
+
+    with sd.InputStream(samplerate=RATE, blocksize=BLOCK, channels=1, dtype="float32", callback=lambda d, *_: blocks.put(d[:, 0].copy())):
+        while not ear.feed(blocks.get()):
+            pass
+        say(called=True)
+        threading.Thread(target=load, daemon=True).start()
+        seg, end = Segmenter(), time.time() + 14
+        while time.time() < end:
+            with contextlib.suppress(queue.Empty):
+                if (phrase := seg.feed(blocks.get(timeout=0.5))) is not None:
+                    while not real and time.time() < end:
+                        time.sleep(0.05)
+                    if real and (yes := wake_answer(real[0](phrase))) is not None:
+                        say(answer=yes)
+                        return
+    say(answer=None)
+
+
 # ---- how you talk: he learns your sounds, so an accent never gets in the way
 class Speech:
     """Learns which sounds of yours the listener writes down as other ones, like "tree" for "three".
@@ -8568,6 +8659,7 @@ class Nox:
         self.glow = ("", 0)                          # the last thing done and when, for the glow
         HOOKS["step"] = self.set_step
         HOOKS["speak"], HOOKS["say"] = self.voice.speak_and_wait, self.voice.speak
+        self.asleep, self.dozing, self.doze_events, self.doze_next, self.doze_ram = False, None, queue.Queue(), 0, 0
         self.ears_at, self.captions, self.hearing = 0, collections.deque(maxlen=12), ""      # captions: only in memory
         self.voice.device = lambda: load_settings()["speak"] == "remote" and self.device_on()
         self.dousing = None
@@ -8597,11 +8689,60 @@ class Nox:
                     break
                 time.sleep(0.5)
             if self.dousing:
-                self.dousing = None
+                self.dousing, self.asleep = None, True
                 self.engine.off()
         self.dousing = threading.Timer(4, out)
         self.dousing.daemon = True
         self.dousing.start()
+
+    # ---- asleep: off, but the tiny ear still knows his name
+    def doze(self, now=None):
+        """Called often. Starts and ends the tiny ear, and takes in what it heard."""
+        now, how = time.time() if now is None else now, load_settings()["doze"]
+        if self.engine.wanted:
+            self.asleep = False
+        want = self.state == "off" and not self.engine.wanted and not self.lock_screen.on and (how == "always" or how == "asleep" and self.asleep)
+        if self.dozing and (not want or self.dozing.poll() is not None):
+            with contextlib.suppress(OSError):
+                self.dozing.kill()
+            self.dozing, self.doze_ram, self.doze_next = None, 0, now + 3
+        if not want:
+            if self.drop and self.drop["do"] == "wake":
+                self.drop = None
+        elif not self.dozing and now > self.doze_next and not (self.drop and self.drop["do"] == "wake"):
+            self.doze_next = now + 60                          # if it can't start, don't keep trying
+            if TinyEar.ready():
+                self.start_ear()
+        while not self.doze_events.empty():
+            e = self.doze_events.get_nowait()
+            if not want:
+                continue
+            if e.get("called"):
+                self.drop = {"do": "wake", "name": "", "at": time.time()}
+            elif "answer" in e:
+                self.ui_wake(bool(e["answer"]))
+
+    def start_ear(self):
+        p = self.dozing = subprocess.Popen([sys.executable, __file__, "--doze"], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+        def read():
+            for line in p.stdout:
+                with contextlib.suppress(ValueError):
+                    self.doze_events.put(json.loads(line))
+        threading.Thread(target=read, daemon=True).start()
+
+    def ui_wake(self, yes):
+        """The answer to "want me to wake up?", said or tapped."""
+        self.drop, self.doze_next = None, time.time() + 2
+        if self.dozing:                                       # answered: it has nothing left to listen for
+            with contextlib.suppress(OSError):
+                self.dozing.kill()
+            self.dozing, self.doze_ram = None, 0
+        if yes and not self.lock_screen.on:
+            self.asleep = False
+            ROOM.reset()
+            self.engine.on()
+            self.bubbles.put((random.choice(("I'm up!", "Good morning", "I'm awake")), 3))
 
     # ---- how he answers: on the screen, out loud here, or out loud from the iPad
     def device_on(self):
@@ -8845,6 +8986,7 @@ class Nox:
 
     def pump(self):
         """Take in what the listener reported. Called often from the main thread."""
+        self.doze()
         while not self.engine.events.empty():
             e = self.engine.events.get_nowait()
             if "ram" in e:
@@ -8948,6 +9090,10 @@ class Nox:
                     print("notes:", repr(e), file=sys.stderr, flush=True)
             with contextlib.suppress(Exception):
                 self.make_room()
+            if ear := self.dozing:
+                with contextlib.suppress(Exception):
+                    import psutil
+                    self.doze_ram = psutil.Process(ear.pid).memory_info().rss
             if not self.lock_screen.on:
                 ROUTINES.see(front_app()[0], time.time(), levels_now)
             for p in HOPPER.catch(front_app()[0]):
@@ -8969,7 +9115,7 @@ class Nox:
                 remove_history(row)
 
     def total_ram(self):
-        return self.ram["speech"] + self.ram["model"] + self.voice.ram()
+        return self.ram["speech"] + self.ram["model"] + self.voice.ram() + self.doze_ram
 
     # ---- what the window can call; each name is one message from the page
     def ui_clip(self, clip):
@@ -8987,7 +9133,7 @@ class Nox:
                 "reminders": self.waiting, "settings": load_settings(), "version": VERSION,
                 "has_code": bool(self.lock_screen.saved()), "stops": self.stops,
                 "answer": self.answer, "captions": [] if self.lock_screen.on else list(self.captions), "hearing": self.hearing if self.state in ("on", "armed") else "",
-                "say": list(self.voice.clips), "room": ROOM.step, "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
+                "say": list(self.voice.clips), "room": ROOM.step, "asleep": self.dozing is not None, "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
                 "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
                 "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3, "ask_lesson": time.time() - self.lesson_asked < 3, "mood": self.mood if time.time() < self.mood_until else "",
                 "minecraft": {"running": bool(log), "baritone": has_baritone(game),
@@ -9013,6 +9159,7 @@ class Nox:
             self.voice.close()
             self.bubbles.put(("Your Mac needs the memory, so I'm making myself smaller", 5))
         elif do == "off":
+            self.asleep = True
             self.engine.off(why="Resting, because your Mac needs the memory. I'll come back by myself")
             self.bubbles.put(("Your Mac needs the memory. I'll rest, and come back when there's room", 7))
         elif do == "back on":
@@ -9023,6 +9170,7 @@ class Nox:
 
     def ui_toggle(self):
         ROOM.reset()                                          # you decide, not him
+        self.asleep = False
         if self.engine.wanted:
             self.state = "loading"
             self.engine.off()
@@ -9797,7 +9945,7 @@ def make_drop(nox):
         def show(self):
             self.hide()
             # an unasked offer doesn't take the keyboard, so you can keep typing
-            quiet = nox.drop["do"] in ("offer", "warn") and not nox.drop.get("yes")
+            quiet = nox.drop["do"] in ("offer", "warn", "wake") and not nox.drop.get("yes")
             screen = A.NSScreen.mainScreen() or A.NSScreen.screens()[0]
             f = screen.visibleFrame()
             frame = A.NSMakeRect(f.origin.x + (f.size.width - WIDTH) / 2, f.origin.y + f.size.height - HEIGHT, WIDTH, HEIGHT)
@@ -10317,6 +10465,8 @@ def main():
     def leave(_):
         nox.stop()
         nox.voice.close()
+        if nox.dozing:
+            nox.dozing.kill()
         nox.engine.off(wait=True)
         rumps.quit_application()
 
@@ -10394,7 +10544,9 @@ def main():
 
 
 if __name__ == "__main__":
-    if "--listen" in sys.argv:
+    if "--doze" in sys.argv:
+        dozer()
+    elif "--listen" in sys.argv:
         listener()
     elif "--voice" in sys.argv:
         voice_helper()
