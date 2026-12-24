@@ -1,6 +1,6 @@
 """A pretend Mac to practice normal tasks in: real folders in a temporary place, and pretend windows with buttons, boxes and pop-ups.
 python3 tests/mac.py          the score, for the practice tasks and for the final test he isn't tuned on"""
-import collections, os, sys, tempfile, zipfile
+import collections, os, shutil, sys, tempfile, zipfile
 from pathlib import Path
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
@@ -19,7 +19,7 @@ class Mac:
                 patch(nox, name, self.home / "nox" / value.relative_to(ROOT))
         (self.home / "nox").mkdir()
         for f in ("words.json", "premade.json", "verses.txt", "guard.bin", "guard2.bin", "taught.json"):
-            (self.home / "nox" / f).symlink_to(ROOT / f)
+            shutil.copy(ROOT / f, self.home / "nox" / f)
         patch(nox, "HOME", self.home)
         patch(nox, "FOLDERS", {k: self.home / k.title() for k in nox.FOLDERS})
         at = 1000

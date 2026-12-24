@@ -201,3 +201,27 @@ def test_everything_he_needs_gets_installed():
             if (root / used).exists() and used not in ("settings.json", "sequences.json", "memory.json"):
                 assert f"$SRC/{used}" in install, used
         assert f"$SRC/{f}" in install
+
+
+def test_a_damaged_file_cant_stop_him(m):
+    for name, bad in (("settings.json", "null"), ("dashboard.json", '[1, {"type": "clock"}]'), ("sequences.json", "[{}]"), ("sites.json", "[]"), ("apps.json", '{"a": null}'), ("knowledge.json", "{"), ("history.db", "not a database")):
+        (nox.BASE / name).write_text(bad)
+    broken = nox.heal()
+    assert set(broken) == {"settings.json", "dashboard.json", "sequences.json", "sites.json", "apps.json", "knowledge.json", "history"}
+    assert "Opened" in m.tell("open spotify") and nox.heal() == []
+    (nox.BASE / "settings.json").write_text('{"heavy": "yes", "max_ram": 6, "wallpaper": null}')
+    s = nox.load_settings()
+    assert s["heavy"] is False and s["max_ram"] == 6 and s["wallpaper"] == "night"
+
+
+def test_good_files_are_left_alone(m):
+    m.tell("remind me in 5 minutes to eat", "yes")
+    before = {p.name: p.read_bytes() for p in nox.BASE.glob("*.json")}
+    assert nox.heal() == [] and before == {p.name: p.read_bytes() for p in nox.BASE.glob("*.json")}
+
+
+def test_clear_memory_forgets_what_he_learned_too(m):
+    for f in ("practice.json", "songs.json"):
+        (nox.BASE / f).write_text("{}")
+    nox.Nox().ui_clear(memory=True)
+    assert not (nox.BASE / "practice.json").exists() and not (nox.BASE / "songs.json").exists()
