@@ -3,7 +3,7 @@ import json, sys, time, zipfile
 from pathlib import Path
 import pytest
 sys.path.insert(0, str(Path(__file__).parent))
-import mac, nox
+import coach, mac, nox
 
 
 @pytest.fixture
@@ -103,3 +103,56 @@ def test_lots_of_files_are_still_quick(m):
     t = time.time()
     m.tell("move the volcano photo to my desktop")
     assert "Desktop/volcano photo.png" in m.files() and time.time() - t < 3
+
+
+# ---- training himself
+def test_your_yes_and_no_teach_him(m):
+    said = "the old essay would look great over in pictures"
+    ws = m.home and nox.SHELF.masked(said)[0]
+    nox.SHELF.remember(ws, "move")
+    assert m.tell(said) == "Move old essay.docx to my pictures?" and "Downloads/old essay.docx" in m.files()
+    assert "I'll learn" in m.tell("no") and "Downloads/old essay.docx" in m.files()
+    m.tell("copy the old essay to pictures")                   # that's what he meant
+    assert nox.SHELF.lessons()[-1][1] == "copy"
+
+
+def test_what_he_learns_has_no_names_in_it(m):
+    m.tell("the volcano photo needs to go on my desktop for zanzibar", "yes")
+    nox.SHELF.remember(nox.SHELF.masked("the volcano photo zorbles on my desktop for zanzibar")[0], "move")
+    kept = (m.home / "nox/practice.json").read_text()
+    assert "volcano" not in kept and "zanzibar" not in kept and "zorbles" not in kept and "FILE" in kept
+    assert (m.home / "nox/practice.json").stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize("say", ["should i delete the setup file", "never delete my science report", "did you already delete the song", "don't move the song to my desktop", "remind me to move the math worksheet to my desktop tomorrow", "how do i move a file to my desktop",
+                                 "my mom loves the volcano photo", "the song is so good", "i made the science report at school"])
+def test_talking_about_a_file_changes_nothing(m, say):
+    before = m.files()
+    m.tell(say, "yes")
+    assert m.files() == before
+
+
+def test_other_talk_never_becomes_a_file_task():
+    c = coach.Coach(json.loads((Path(coach.__file__).parent / "taught.json").read_text()))
+    wrong = [s for s in json.loads((Path(__file__).parent / "other_talk.json").read_text()) if c.guess(coach.marks(s))]
+    assert len(wrong) <= 6, wrong
+
+
+def test_he_trains_himself(m, monkeypatch):
+    with pytest.raises(nox.NoxError, match="heavy mode"):
+        nox.handle("train yourself")
+    real, r = nox.load_settings, __import__("random").Random(3)
+    monkeypatch.setattr(nox, "load_settings", lambda: {**real(), "heavy": True})
+
+    def post(path, body, **k):                                 # a pretend AI: the same meaning in odd words
+        task = next(t for t, ways in coach.SAY.items() if t != "none" and any(coach.spin(w, __import__("random").Random(0)) for w in ways) and t == post.todo[0])
+        post.todo.pop(0)
+        odd = {"FILE": "yonder FILE", "PLACE": "PLACE"}
+        slots = " ".join(odd[s] for s in coach.SLOTTED[task])
+        return {"message": {"content": json.dumps({"say": [f"{w} {task}ify {slots} pronto" for w in "kindly quickly swiftly gently boldly calmly neatly gladly".split()]})}}
+    post.todo = [t for t in coach.SAY if t != "none"]
+    monkeypatch.setattr(nox, "post", post)
+    before = m.files()
+    said = m.tell("train yourself")
+    a, b = map(int, __import__("re").search(r"from (\d+) right to (\d+)", said).groups())
+    assert b > a and m.files() == before and nox.SHELF.lessons()

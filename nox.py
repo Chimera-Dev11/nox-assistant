@@ -10,6 +10,7 @@ import sqlite3, struct, subprocess, sys, threading, time, unicodedata, urllib.er
 from pathlib import Path
 
 import builds as BUILDS
+import coach as COACHING
 
 CONTEXT = 8192                   # how much the model can read at once
 TEMPLATE_WORLD = "NoxTemplate"   # the world Nox copies to make new ones
@@ -47,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.47.0"
+VERSION = "0.48.0"
 
 
 class NoxError(Exception):
@@ -4377,13 +4378,13 @@ class Pending:
     def now(self):
         return self.items[0] if self.items else None
 
-    def ask(self, title, body, go, say=None, change=None, always=False):
+    def ask(self, title, body, go, say=None, change=None, always=False, no=None):
         """Asks first and returns what to say. In danger mode it just does it, unless always is set."""
         if load_settings()["danger"] and not always:
             return go()
         if not self.items:
             JOB.waits = True
-        self.items.append({"title": title, "body": body, "go": go, "change": change, "until": time.time() + 60})
+        self.items.append({"title": title, "body": body, "go": go, "change": change, "no": no, "until": time.time() + 60})
         return say or title
 
     def get(self):
@@ -4417,7 +4418,7 @@ def answer_pending(text):
         return None
     if YES.fullmatch(t) or NO.fullmatch(t):
         PENDING.take()
-        said = item["go"]() if YES.fullmatch(t) else "Okay, I won't"
+        said = item["go"]() if YES.fullmatch(t) else (item.get("no") or (lambda: None))() or "Okay, I won't"
         return f'{said}. Next: {PENDING.now["title"]}' if PENDING.now else said
     if item["change"] and (m := re.match(r"(?:no[\s,]+)?(?:change it to|make it|say|instead say|tell (?:him|her|them)|add)\b.*", t, re.I)):
         PENDING.take()
@@ -4814,6 +4815,7 @@ class Shelf:
 
     def __init__(self):
         self.last, self.at = [], 0                             # [(where it is now, where it was)], for undo
+        self.taught, self.missed = None, None                  # what he learned, and the last thing he didn't get
         self.it, self.when = None, 0                           # the last file or folder we talked about
 
     # How people really say it, turned into the plain way. Checked top to bottom, each one once.
@@ -4821,7 +4823,7 @@ class Shelf:
           ("(?:crea|haz|hazme)(?: una)? carpeta(?: llamada)?", "make a folder called"), ("d[oó]nde est[aá]", "where is"), ("busca", "find"))
     PLAIN = [(re.compile(a, re.I), b) for a, b in (
         (r"^(?:(?:um+|uh+|like|so|ok|okay|hey|yo|and|well|alright|please|just|now|also|nox|real quick|go ahead and|(?:can|could|will|would) (?:you|u)|i (?:want|need|would like) (?:you )?to|i'd like (?:you )?to|help me|let's|try to)[\s,]+)+", ""),
-        (r",? (?:um+|uh+|like|you know|real quick)(?=[ ,])", ""), (r"[\s,]+(?:please|for me|thanks|thank you|nox|real quick|right now|instead)$", ""), (r"\b(?:over|back) (to|in|into|on|onto) ", r"\1 "),
+        (r",? (?:um+|uh+|like|you know|real quick)(?=[ ,])", ""), (r"[\s,]+(?:please|for me|thanks|thank you|nox|real quick|real fast|really fast|right now|instead)$", ""), (r"\b(?:over|back) (to|in|into|on|onto) ", r"\1 "),
         (r"^(?:take|grab|get) (.+?),? and (?:put|move|stick|drag|throw|drop) (?:it|them|that) ((?:in|to|into|on|onto|inside) .+)$", r"move \1 \2"), (r"^(?:i (?:want|need)(?! an? (?:new )?folder)|(?:it'?d|it would) be nice to have) (.+?) ((?:in|on|inside) (?:my |the ).+)$", r"move \1 \2"),
         (r"^i (?:don'?t|do not) (?:need|want) (.+?)(?: anymore| any more| no more)?(?:[,.]? (?:so |and |just |you can )*(?:delete|trash|remove|get rid of|throw away|throw out)(?: (?:it|that|them))?(?: away| out)?)$", r"delete \1"),
         (r"^(?:my |the )?(downloads?|desktop|documents?|pictures?) (?:folder )?(?:is|are|looks?)(?: (?:so|really|super|a|kinda|very|such a))* (?:messy|mess|dirty|full|cluttered|disorgani[sz]ed)[,.]? (?:so |and |can you |please )*(?:clean|sort|organi[sz]e|tidy|fix)(?: (?:it|that))?(?: up| out)?$", r"sort my \1"),
@@ -5191,6 +5193,8 @@ class Shelf:
         t = re.sub(r"^(?:(?:no+|wait|oh|oops|actually|sorry|never ?mind|hold on|my bad)[\s,]+)+(?=\S)", "", t, flags=re.I)
         if self.UNDO.fullmatch(t):
             return self.back()
+        if self.TRAIN.fullmatch(t):
+            return self.practice()
         if "{" in t or len(t) > 200:
             return None
         parts = self.NEXT.split(self.simply(t))
@@ -5217,6 +5221,9 @@ class Shelf:
         t = self.simply(t)
         for do, words_ in self.DO:
             if (m := words_.fullmatch(t)) and (did := self.work(do, m)) is not None:
+                if self.missed and time.time() - self.missed[1] < 60:      # what he should have understood a moment ago
+                    self.remember(self.missed[0], ("biggest" if m["a"].lower() in ("biggest", "largest") else "newest") if do == "which" else self.TASK.get(do, do))
+                    self.missed = None
                 return did
         return self.loose(t)
 
@@ -5241,8 +5248,161 @@ class Shelf:
             return self.work(*m)
         return PENDING.ask(f"{said[0].upper() + said[1:]}?", "That's what I think you mean", lambda: self.work(*m) or "I couldn't do that", always=True)
 
+    TRAIN = re.compile(r"(?:(?:can|could|go|please) (?:you )?)?(?:and )?(?:train|teach|practice|improve)(?: yourself)?(?: (?:by yourself|on your own|now|some more|more|again))*|practice (?:understanding|listening)(?: to)?(?: me)?", re.I)
+    TASK = {"trash": "trash", "last": "newest", "find": "find"}
+    ASKS = {"move": "Move", "copy": "Copy", "zip": "Zip", "unzip": "Unzip", "rename": "Rename", "folder": "Make"}
+
+    # ---- guessing, and learning from it. coach.py has the learning part
+    def coach(self):
+        """What he was taught, plus what he learned on this Mac."""
+        if self.taught is None:
+            try:
+                self.taught = COACHING.Coach(json.loads((Path(__file__).resolve().parent / "taught.json").read_text()))
+            except (OSError, ValueError):
+                self.taught = COACHING.Coach()
+            for ws, task in self.lessons():
+                for _ in range(3):
+                    self.taught.learn(ws.split(), task)
+        return self.taught
+
+    @staticmethod
+    def lessons():
+        try:
+            return [(str(a), str(b)) for a, b in json.loads((BASE / "practice.json").read_text()) if b in COACHING.SAY]
+        except (OSError, ValueError, TypeError):
+            return []
+
+    def remember(self, ws, task):
+        """Learns it now and keeps it for next time. Words he doesn't know aren't written down, so names and private things stay out."""
+        c = self.coach()
+        kept = " ".join(w if w.isupper() or f"w:{w}" in c.w else "?" for w in ws)
+        for _ in range(3):
+            c.learn(ws, task)
+        if load_settings()["memory"]:
+            with FILE_LOCK:
+                write_json(BASE / "practice.json", [*(x for x in self.lessons() if x[0] != kept), (kept, task)][-1000:])
+                (BASE / "practice.json").chmod(0o600)
+
+    def masked(self, text):
+        """(his words with FILE and PLACE in them, the file, [(place, came right after "from" or "out of")]). None when no file or folder of yours is in it."""
+        t = f" {re.sub(r'[^a-z0-9]+', ' ', text.lower().replace(chr(8217), chr(39)).replace(chr(39), '_q_')).strip()} ".replace(" q ", "'")
+        file, words = None, ""
+        things = [p for p in self.every() if not (p.is_dir() and re.fullmatch(self.PLACES, p.name, re.I))]
+        for p in things:
+            for n in {re.sub(r"[^a-z0-9]+", " ", p.name.lower()).strip(), re.sub(r"[^a-z0-9]+", " ", p.stem.lower()).strip()}:
+                if len(n) > max(2, len(words)) and f" {n} " in t and not re.fullmatch(self.PLACES, n):
+                    file, words = p, n
+        if not file:
+            for m in re.finditer(r" (?:the|my|that|this) ((?:[a-z0-9]+ ){1,3})", t):
+                ws = m[1].split()
+                for i in range(len(ws), 0, -1):
+                    said = " ".join(ws[:i])
+                    if re.search(rf"\b(?:{self.PLACES}|files?|folder|thing|stuff|everything)\b", said) or re.search(r"s$", said) and self.kind(said):
+                        continue
+                    try:
+                        found, many = self.pick(said)
+                    except NoxError:
+                        continue
+                    if found and not many:
+                        file, words = found[0], said
+                        break
+                if file:
+                    break
+        if file:
+            t = re.sub(rf" {re.escape(words)}(?: (?:file|pdf|doc|document|picture|photo|image))?(?= )", " FILE", t, count=1)
+        places = [(m[2], bool(re.search(r"\b(?:out of|off|off of|from)(?: my| the)? $", t[:m.start(2)]))) for m in re.finditer(rf"( )({self.PLACES})(?= )", t)]
+        t = re.sub(rf" (?:{self.PLACES})(?= )", " PLACE", t)
+        if not places and not file and not re.search(r"\b(?:folder|file|download(?:ed)?|storage|space)\b", t):
+            return None
+        return COACHING.marks(t), file, places
+
+    def guess(self, text):
+        """Said in a way he has no rule for. He guesses from what he practiced, and asks before he changes anything."""
+        if len(text) > 160 or re.search(r"\b(?:reminder|note|timer|alarm|app|tab|message|email|playlist|widget|password|window|world|mod|schedule|list)s?\b", re.sub(r"\blists?(?= of| my| the)|to ?do list", "", text), re.I) or not (got := self.masked(text)):
+            return None
+        ws, file, places = got
+        task = self.coach().guess(ws)
+        if not task:
+            self.missed = (ws, time.time()) if file and not COACHING.NOT_NOW.search(" ".join(ws)) else None
+            return None
+        said, name = " ".join(ws), file.name if file else ""
+        spot = next((p for p, off in reversed(places) if not off), None)
+        new = ""
+        if task == "rename":
+            new = re.sub(r"^(?:'s name|to|into|as|should|be|needs?|is|now|a|new|called|named|name|call|it|has|the|wrong|it's|with|,| )+(?= )", "", said.split("FILE", 1)[1]).strip()
+        elif task == "folder":
+            m = re.search(r"\b(?:called|named|call it|name it|the name|for) (.+?)(?: (?:on|in|inside)(?: my| the)? PLACE.*)?$", said) or re.search(r"\b(?:a|new|me|another|an|empty|start|make|create|my) (?!new |a )([a-z0-9 ]+?) folder\b", said) or re.search(r"\bfolder (.+?)(?: (?:on|in)(?: my| the)? PLACE.*)?$", said)
+            new = m[1].strip() if m else ""
+        new = re.sub(r" (?:instead|from now on)$", "", new)
+        if task in ("rename", "folder") and not new or task == "move" and not spot:
+            return None
+        many = re.search(r"how many (\w+)", said)
+        plain_ = {"move": f"move {name} to my {spot}", "copy": f"copy {name}" + (f" to my {spot}" if spot and FOLDERS.get(self.PLACE.get(spot, spot)) != (file and file.parent) else ""), "trash": f"delete {name}", "zip": f"zip {name}", "unzip": f"unzip {name}", "find": f"where is {name}", "size": f"size of {name}", "date": f"date of {name}",
+                  "list": f"list my {spot}", "count": f"how many {many[1] if many and self.kind(many[1]) else 'files'} are in my {spot}", "sort": f"sort my {spot}", "biggest": "what's the biggest file" + (f" in my {spot}" if spot else ""), "newest": "what's the newest file" + (f" in my {spot}" if spot else ""),
+                  "folder": f"make a folder called {new}" + (f" on my {spot}" if spot else ""), "rename": f"rename {name} to {new}", "open": ""}[task]
+        if task == "open":
+            return open_path(file)
+        m = next((x for x in ((do, w.fullmatch(plain_)) for do, w in self.DO) if x[1]), None)
+        if not m:
+            return None
+        if task not in self.ASKS:
+            did = self.work(*m)
+            if PENDING.now and task in ("trash", "sort"):       # it asks by itself: your answer still teaches him
+                PENDING.items[-1]["no"] = lambda: self.wrong(ws)
+            return did
+
+        def yes():
+            self.remember(ws, task)
+            return self.work(*m) or "I couldn't do that"
+        return PENDING.ask(f"{plain_[0].upper() + plain_[1:]}?", "That's my guess. Your yes or no teaches me.", yes, always=True, no=lambda: self.wrong(ws))
+
+    def wrong(self, ws):
+        self.missed = (ws, time.time())
+        return "Okay, I won't. Say it another way and I'll learn what you meant"
+
+    def practice(self, each=8):
+        """He trains himself: the AI on this Mac makes up new ways to say things, he answers them, and he learns the ones he got wrong. No real files are touched."""
+        if not load_settings()["heavy"]:
+            raise NoxError("Turn on heavy mode first. I need it to make up new sentences to practice with")
+        r, new, known = random.Random(), [], {x[0] for x in self.lessons()}
+        for task, ways in COACHING.SAY.items():
+            check_stop()
+            HOOKS["step"](f"Practicing: {task}")
+            if task == "none":
+                continue
+            like = [re.sub(r"\bNEW\b", "robots", COACHING.spin(r.choice(ways), r)) for _ in range(3)]
+            reply = post("/api/chat", {"model": brain(), "stream": False, "keep_alive": -1, "options": {"temperature": .9, "num_ctx": CONTEXT, "num_predict": 500},
+                "format": {"type": "object", "properties": {"say": {"type": "array", "items": {"type": "string"}}}, "required": ["say"]},
+                "messages": [{"role": "user", "content": f"These all ask a computer helper for the same thing:\n" + "\n".join(like) + f"\nWrite {each} more ways a kid could say exactly that. Use different words. Keep FILE and PLACE in capitals exactly where a file or folder name goes."}]})
+            try:
+                said = json.loads(reply["message"]["content"])["say"]
+            except (KeyError, TypeError, ValueError):
+                continue
+            for s in said[:each]:
+                ws = COACHING.marks(str(s)[:160])
+                if 2 < len(ws) < 25 and all(x in ws for x in COACHING.SLOTTED[task]) and not COACHING.NOT_NOW.search(" ".join(ws)) and " ".join(ws) not in known:
+                    new.append((ws, task))
+        if len(new) < 20:
+            raise NoxError("The AI didn't make up enough good sentences. Try again later")
+        r.shuffle(new)
+        c, test, learn = self.coach(), new[::3], [x for i, x in enumerate(new) if i % 3]
+        score = lambda: sum(c.answer(ws)[0] == k for ws, k in test)
+        before = score()
+        missed = [x for x in learn if c.answer(x[0])[0] != x[1]]
+        for ws, k in missed:
+            self.remember(ws, k)
+        after = score()
+        if after < before:                                     # it made him worse, so he forgets it
+            with FILE_LOCK:
+                write_json(BASE / "practice.json", self.lessons()[:-len(missed)])
+            self.taught = None
+            return f"I practiced {len(new)} new sentences, but it didn't help, so I kept what I knew"
+        return f"I made up {len(new)} new sentences and learned from {len(missed)} I got wrong. On {len(test)} I didn't practice, I went from {before} right to {after}"
+
     def loose(self, t):
         """Said some way I don't know: a file's real name, a folder and a doing word are enough, but then it asks first."""
+        if COACHING.NOT_NOW.search(t):                         # "should I delete it?" and "never delete it" aren't asking for that
+            return None
         w = f" {plain(t)} "
         doing = [k for k, v in (("trash", r"delete|trash|erase|get rid of|remove"), ("copy", r"copy|duplicate"), ("move", r"move|put|throw|toss|drop|stick|shove|bring|get(?! rid)|transfer|drag|belongs?|goes?|should be|want|send"), ("other", r"rename|call|zip|unzip|open|make|create")) if re.search(rf" (?:{v}) ", w)]
         do = doing[0] if len(doing) == 1 and doing != ["other"] else None      # two doing words: it could mix up which file is for which
@@ -9814,6 +9974,8 @@ def handle(text, early=()):
             text = f"open {name} on {browser}"
     polite = re.match(r"(?:can|could|will|would) you\b", text.strip(), re.I)     # "can you open..." is an order
     asks = bool(QUESTION.search(text.strip()) or re.match(r"[¿\s]*(?:qui[eé]n|qu[eé]|cu[aá]l) (?:es|son|fue|era|significa) ", text, re.I)) and not polite
+    if quick_parse(text, apps) is None and (did := SHELF.guess(text)):
+        return did
     if heavy and Shelf.ABOUT.search(text) and quick_parse(text, apps) is None and (did := SHELF.reword(text)):
         return did
     if asks and not APP_TALK.search(text) and quick_parse(text, apps) is None:
