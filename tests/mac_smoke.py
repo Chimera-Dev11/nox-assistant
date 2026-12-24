@@ -118,8 +118,8 @@ for name in ("Overlay", "Rain", "Bubble", "DeskMoon"):
     def wrap(cls=getattr(nox, name), name=name):
         first = cls.__init__
 
-        def init(self):
-            first(self)
+        def init(self, *more):
+            first(self, *more)
             app[name] = self
         cls.__init__ = init
     wrap()
@@ -142,7 +142,11 @@ def poke():
         AppHelper.callAfter(lambda: page.evaluateJavaScript_completionHandler_("document.querySelector('#hello .foot .quiet').click()", None))
         time.sleep(2.5)
         check("the hello screen can be skipped", nox.load_settings()["welcomed"])
+        AppHelper.callAfter(lambda: page.evaluateJavaScript_completionHandler_("open('Apps')", None))      # the page with every app on it
+        time.sleep(3)
         check("icons reach the page", any('"app_icons"' in m for m in n.calls))
+        AppHelper.callAfter(lambda: page.evaluateJavaScript_completionHandler_("open('Home')", None))
+        time.sleep(1.5)
         shot("1-window")
 
         n.ui_command("open Calculator")
@@ -223,8 +227,8 @@ def poke():
         check("picture: screen edge glows", side[..., 0].mean() > side[..., 2].mean() + 15, str(side.mean(axis=(0, 1)).round()))
         check("picture: rain darkens the screen", rain.mean() < one.mean() - 8, f"{one.mean():.0f} to {rain.mean():.0f}")
         corner = lock[:40, :40].mean(axis=(0, 1)).round()
-        check("picture: lock hides everything", abs(corner - (22, 27, 64)).max() < 14, str(corner))
-        check("picture: lock keypad is drawn", near(lock, (42, 50, 105)) > 0.01 and lock.max() > 200)
+        check("picture: lock hides everything", abs(corner - (11, 13, 20)).max() < 14, str(corner))
+        check("picture: lock keypad is drawn", max(near(lock, (27, 30, 42), 5), near(lock, (38, 42, 57), 5)) > 0.01 and lock.max() > 200)
         check("picture: daytime when off", near(off, (169, 213, 247)) > 0.02)
     except Exception:
         traceback.print_exc()

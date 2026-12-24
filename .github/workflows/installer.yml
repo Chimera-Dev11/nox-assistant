@@ -12,9 +12,15 @@ jobs:
       - run: ./install.sh
       - name: Nox opened by itself
         run: sleep 15; pgrep -fl "Nox/nox.py"; cat ~/Nox/nox.log || true; pkill -f Nox/nox.py || true
-      - run: ~/Nox/venv/bin/python tests/installed_check.py
-      - name: Hard commands
+      - name: Download the AI, like the hello screen does
+        run: (ollama serve >/dev/null 2>&1 &) ; sleep 5; ollama pull qwen3:4b-instruct 2>&1 | tail -1
+      - if: github.ref == 'refs/heads/main'
+        run: ~/Nox/venv/bin/python tests/installed_check.py
+      - name: The real AI with files, and training himself
         if: always()
+        run: ~/Nox/venv/bin/python tests/real_ai.py
+      - name: Hard commands
+        if: always() && github.ref == 'refs/heads/main'
         run: ~/Nox/venv/bin/python tests/hard_commands.py
       - name: Installing again keeps working
         run: ./install.sh && test -d ~/Applications/Nox.app

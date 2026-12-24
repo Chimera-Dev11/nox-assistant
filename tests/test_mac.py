@@ -78,21 +78,35 @@ def test_closing_a_popup_never_says_yes(m):
     assert "without saying yes" in m.tell("close the popup") and not m.screen.pressed
 
 
-def test_the_ai_only_says_it_in_plain_words(m, monkeypatch):
+def test_the_ai_only_picks_and_he_asks(m, monkeypatch):
     real = nox.load_settings
     monkeypatch.setattr(nox, "load_settings", lambda: {**real(), "heavy": True})
-    say = lambda plain: monkeypatch.setattr(nox, "post", lambda *a, **k: {"message": {"content": json.dumps({"plain": plain})}})
+    asked = []
+
+    def say(do, file="none", place="none", name="none"):
+        monkeypatch.setattr(nox, "post", lambda path, body, **k: asked.append(body) or {"message": {"content": json.dumps({"do": do, "file": file, "place": place, "name": name})}})
     before = m.files()
-    say("move song.mp3 to music")
+    say("move", "song.mp3", "music")
     assert m.tell("yo that birthday track file wanna live with the other tunes") == "Move song.mp3 to music?" and m.files() == before
+    assert "song.mp3" in asked[0]["format"]["properties"]["file"]["enum"]      # it can only pick a real one
     m.tell("yes")
     assert "Music/song.mp3" in m.files()
-    say("delete old essay.docx")
+    say("delete", "old essay.docx")
     assert m.tell("that essay file is so bad ugh make it vanish").startswith("Throw away") and "Downloads/old essay.docx" in m.files()
     nox.PENDING.clear()
-    say("run rm -rf / now")
-    m.tell("do something wild with the files folder")
-    assert nox.PENDING.now is None and "Downloads/old essay.docx" in m.files()
+    for bad in (("delete", "../../etc/passwd"), ("move", "song.mp3", "none"), ("rename", "song.mp3"), ("none",), ("format the disk", "song.mp3")):
+        say(*bad)
+        m.tell("do something wild with the files folder")
+        assert nox.PENDING.now is None and "Downloads/old essay.docx" in m.files(), bad
+
+
+@pytest.mark.parametrize("error, says", [(TimeoutError("timed out"), "too long"), (nox.urllib.error.URLError(TimeoutError()), "too long"), (nox.urllib.error.URLError("refused"), "isn't running"), (ConnectionResetError(), "stopped")])
+def test_a_slow_or_stopped_ai_never_breaks_him(monkeypatch, error, says):
+    def boom(*a, **k):
+        raise error
+    monkeypatch.setattr(nox, "send", boom)
+    with pytest.raises(nox.NoxError, match=says):
+        nox.post("/api/tags", {})
 
 
 def test_lots_of_files_are_still_quick(m):
@@ -232,3 +246,10 @@ def test_he_doesnt_look_in_your_folders_for_nothing(m, monkeypatch, say):
     """macOS asks for permission the first time, so it has to be about files."""
     monkeypatch.setattr(nox.Shelf, "every", staticmethod(lambda *a: pytest.fail("looked in the folders")))
     m.tell(say)
+
+
+def test_get_rid_of_an_app_only_closes_it(m, monkeypatch):
+    closed = []
+    monkeypatch.setattr(nox, "try_twice", lambda action, apps: closed.append((action["type"], action["target"])) or "Closed it")
+    m.tell("get rid of spotify please")
+    assert closed == [("close_app", "Spotify")]

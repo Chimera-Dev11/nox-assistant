@@ -1799,6 +1799,7 @@ def no_ai(monkeypatch):
     monkeypatch.setattr(nox, "yt_ready", lambda: False)
     monkeypatch.setattr(nox, "take_picture", lambda: None)
     monkeypatch.setattr(nox, "claude_tab", lambda: "Google Chrome")
+    monkeypatch.setattr(nox, "front_app", lambda: ("Safari", 0))      # a real Mac has a real app in front
     monkeypatch.setattr(nox, "pause", lambda s: None)
     monkeypatch.setattr(nox, "Screen", lambda pid: type("S", (), {"walk": lambda self, **k: []})())
     monkeypatch.setattr(nox.Keyboard, "__init__", lambda self, pid, app: None)

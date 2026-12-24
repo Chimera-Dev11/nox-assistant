@@ -6,7 +6,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=A)
     for tag,k in (("d",dict(viewport={"width":1280,"height":800})),("p",dict(viewport={"width":390,"height":844},is_mobile=True,has_touch=True))):
         g=b.new_context(**k).new_page(); g.on("pageerror",lambda e:print(tag,"ERR",e,e.stack[:300])); g.goto("file://"+D+"index.html"); g.wait_for_timeout(1500)
-        g.screenshot(path=f"/tmp/x-{tag}0.png"); g.fill("#hello input","Sam"); g.evaluate("[...document.querySelectorAll('#hello .main')].pop().click()"); g.wait_for_timeout(400); g.click("#hello .foot .main"); g.wait_for_timeout(300); g.click("#hello .main"); g.wait_for_timeout(400)
+        g.screenshot(path=f"/tmp/x-{tag}0.png"); g.fill("#hello input","Sam"); g.evaluate("[...document.querySelectorAll('#hello .main')].pop().click()"); g.wait_for_timeout(400); g.click("#hello .foot .btn"); g.wait_for_timeout(300); g.click("#hello .foot .btn"); g.wait_for_timeout(400)
         g.click("#hello .chips >> text=Boy"); g.click("#hello .chips >> text=Catholic"); g.wait_for_timeout(300); g.click("#hello >> text=13 to 17"); g.screenshot(path=f"/tmp/x-{tag}1.png",full_page=False)
         print(tag,g.evaluate("[S.settings.gender,S.settings.faith,S.settings.age,dash.filter(w=>w.type==='verse').length]")); g.evaluate("[...document.querySelectorAll('#hello .quiet')].pop().click()"); g.wait_for_timeout(500)
         v=g.inner_text(".w.verse .vt"); g.click(".w.verse >> text=Another"); g.wait_for_timeout(200); print(v,"|",g.inner_text(".w.verse .vt"))
