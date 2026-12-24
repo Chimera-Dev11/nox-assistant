@@ -48,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.49.0"
+VERSION = "0.50.0"
 
 
 class NoxError(Exception):
@@ -63,7 +63,7 @@ class Stopped(Exception):
 DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 20,
             "save_audio": False, "minecraft_instance": "", "servers": "",
             "heavy": False, "voice": "", "glow": True, "remote": False,
-            "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
+            "wallpaper": "night", "motion": True, "memory": True, "clear_history": False, "count_songs": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
             "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "panic": True, "easy": False, "kind": ""}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
@@ -86,7 +86,8 @@ def load_settings():
         saved = json.loads(SETTINGS.read_text())
     except (OSError, ValueError):
         saved = {}
-    return {**DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS}}
+    same = lambda a, b: isinstance(a, bool) == isinstance(b, bool) and isinstance(a, (int, float) if isinstance(b, (int, float)) else type(b))      # a wrong kind of value goes back to normal
+    return {**DEFAULTS, **{k: v for k, v in (saved if isinstance(saved, dict) else {}).items() if k in DEFAULTS and same(v, DEFAULTS[k])}}
 
 
 def clean_name(value):
@@ -919,6 +920,45 @@ def private(text):
     """What may be written down. Words that seem to give a password away are never kept."""
     m = SECRET.search(text)
     return HIDDEN if m and (TELLS.search(text[m.start():]) or BLURTED.search(text)) else text
+
+
+# what each saved file has to look like: a list or a dict, and what every item in it needs
+LOOKS = {"about.json": (dict, None), "apps.json": (dict, ()), "sites.json": (dict, ()), "learned.json": (dict, ("you", "do")), "dashboard.json": (list, ("id", "type", "size", "config")), "knowledge.json": (list, ("text", "source")),
+         "reminders.json": (list, ("due", "label")), "school.json": (list, ("title", "due", "done")), "sequences.json": (list, ("id", "name", "phrase", "steps")), "settings.json": (dict, None)}
+
+
+def heal():
+    """When he starts: one damaged file can't stop everything. It's set aside as name.broken, and bad items are left out. Gives back the names. Passwords are never touched."""
+    broken = []
+    for name, (shape, needs) in LOOKS.items():
+        p = BASE / name
+        if not p.exists():
+            continue
+        good = d = None
+        try:
+            d = json.loads(p.read_text())
+        except (OSError, ValueError):
+            pass
+        if isinstance(d, shape):
+            fine = lambda x: needs is None or isinstance(x, dict) and all(k in x for k in needs)
+            good = {k: v for k, v in d.items() if fine(v)} if shape is dict else [x for x in d if fine(x)]
+        if good != d or d is None:
+            broken.append(name)
+            with contextlib.suppress(OSError):
+                p.replace(p.with_suffix(".broken"))
+                if good:
+                    write_json(p, good)
+    with contextlib.suppress(OSError):
+        if HISTORY.exists():
+            try:
+                with contextlib.closing(sqlite3.connect(HISTORY)) as db:
+                    okay = db.execute("pragma quick_check(1)").fetchone()[0] == "ok"
+            except sqlite3.DatabaseError:
+                okay = False
+            if not okay:
+                broken.append("history")
+                HISTORY.replace(HISTORY.with_suffix(".broken"))
+    return broken
 
 
 def scrub():
@@ -3562,6 +3602,7 @@ def every_command():
                                  "forget about my locker number"],
             "Write for you": ["take notes", "brainstorm mode", "whisper mode", "write an email", "copy what i wrote"],
             "Languages": ["spanish mode", "english mode"],
+            "Your music": ["play my gym playlist", "open spotify and find my most listened song", "this is my gym playlist", "what are my playlists", "play halo by beyoncé on spotify", "shuffle my gym playlist", "count my songs", "forget my gym playlist"],
             "Spanish": ["abre youtube", "cierra spotify", "pon música", "pausa la música", "siguiente canción", "súbele", "bájale", "pon el volumen en 30", "qué hora es",
                         "qué día es hoy", "nueva pestaña", "cierra la pestaña", "toma una captura", "modo oscuro", "recuérdame en 10 minutos estirarme", "pon un timer de 5 minutos",
                         "busca gatos en youtube", "cuál es la capital de japón", "cuéntame un chiste", "abre los ajustes de wifi", "mina 20 de hierro"],
@@ -7027,6 +7068,235 @@ def music(order):
     return {"toggle": "Play or pause", "pause": "Paused", "next": "Next song", "back": "Last song"}[order]
 
 
+class Beats:
+    """Your playlists and songs, in Spotify or Apple Music. Spotify doesn't tell other apps your playlists without a login, so you show Nox a playlist once, by its link.
+    He can count what you listen to, only if you ask him to. It stays on this Mac, in songs.json."""
+    LINK = re.compile(r"(?:https?://open\.spotify\.com/(?:intl-[a-z]{2}/)?|spotify:)(playlist|album|track|artist)[/:]([A-Za-z0-9]{22})\b")
+    ON = r"(?: (?:on|in|from) (?:my )?(?P<app>spotify|apple music|music))?"
+    START = r"(?:(?:can|could|will|would) you )?(?:please )?"
+    GO = r"(?:play|start|put on|put up|put|pull up|throw on|turn on|bring up|open|open up|shuffle|listen to|run)"
+    FIRST = re.compile(START + r"(?:open|open up|pull up|go to|start|launch|get on) (spotify|apple music)(?:,)? (?:and then|and|then|,)? ?(.+)", re.I)
+    LIST = re.compile(START + rf"(?P<go>{GO}) (?:on )?(?:(?:my|the|that) )?(?:(?P<name>.+?) )?playlist(?: (?:called|named) (?P<name2>.+?))?(?: on)?{ON}(?: on)?(?: (?P<mix>on shuffle|shuffled))?", re.I)
+    LIKED = re.compile(START + rf"(?P<go>{GO}) (?:my |the )?(?:liked|favou?rite|saved) (?:songs|music|tracks){ON}(?: (?P<mix>on shuffle))?", re.I)
+    TOP = re.compile(START + r"(?P<go>find|play|show|tell|what(?:'s| is| are)|put on|get|which|open)(?: me)? (?:is )?(?:my |the )?(?:(?:song|songs|music) (?:that )?i(?:'ve)? (?:listen(?:ed)? to|play(?:ed)?|hear) (?:the )?most|(?:top|most[- ](?:listened|played|heard|streamed)(?:[- ]to)?|number one) (?:songs?|tracks?|music))" + ON + r"(?: and play it| and play them)?", re.I)
+    KEEP = re.compile(START + r"(?:this is|save this as|remember this as|add this as|save this(?: link)?(?: as)?|call this) (?:my |the )?(?:(?P<name>.+?) )?playlist", re.I)
+    ALL = re.compile(START + r"(?:what(?:'s| are| is)?|which|show me|list|tell me) (?:all )?(?:my |the )?playlists?(?: do (?:i|you) have| do you know| are there)?", re.I)
+    DROP = re.compile(START + r"(?:forget|delete|remove) (?:my |the )?(?:(?P<name>.+?) )?playlist", re.I)
+    COUNT = re.compile(START + r"(?P<off>stop )?(?:count|counting|track|tracking|keep track of) (?:my |the )?(?:songs?|music)(?: i (?:listen to|play|hear))?", re.I)
+    SONG = re.compile(START + r"(?:play|put on|find|listen to|throw on)(?: me)? (?:the song |the album |something by |some |a song by |songs by |music by )?(?P<what>.+?)" + ON, re.I)
+    MIXED = re.compile(START + r"(?:turn |put )?(?P<off>stop shuffling|shuffle off|off shuffle)|" + START + r"(?:turn on shuffle|shuffle(?: on| my music| the music| my songs| it| this)?|mix it up)", re.I)
+    HOW = "In Spotify, open the playlist, press the three dots, Share, Copy link. Then say “this is my {} playlist”"
+
+    @staticmethod
+    def saved():
+        try:
+            return {str(k): v for k, v in json.loads((BASE / "playlists.json").read_text()).items() if Beats.LINK.fullmatch(str(v))}
+        except (OSError, ValueError, AttributeError):
+            return {}
+
+    @staticmethod
+    def counts():
+        try:
+            return {str(k): int(v) for k, v in json.loads((BASE / "songs.json").read_text()).items()}
+        except (OSError, ValueError, AttributeError, TypeError):
+            return {}
+
+    @staticmethod
+    def player(want=""):
+        """Spotify or Music: the one you said, the one that's playing, or the one you have."""
+        apps = installed_apps()
+        if want:
+            want = "Spotify" if want.lower() == "spotify" else "Music"
+        else:
+            want = now_playing().get("app") or (find_app("Spotify", apps) or find_app("Music", apps) or "")
+        if not (found := find_app(want, apps) if want else None):
+            raise NoxError(f"You don't have {want or 'Spotify'} on this Mac")
+        return want, apps[found]
+
+    @staticmethod
+    def tell(app, script, *words):
+        """AppleScript for the music app. What you said goes in as plain words, never as part of the script."""
+        out = subprocess.run(["osascript", "-e", f'on run argv\ntell application "{app}"\n{script}\nend tell\nend run', *words], capture_output=True, text=True, timeout=20)
+        CACHE.pop("music", None)
+        if out.returncode:
+            if "-1743" in out.stderr or "not allowed" in out.stderr.lower():
+                raise NoxError(f"Let me control {app}: System Settings, Privacy & Security, Automation, Nox")
+            return None
+        return out.stdout.strip() or "ok"
+
+    def wake(self, app, path):
+        """Opens it and waits until it answers."""
+        run(["open", "-g", path] if now_playing().get("app") == app else ["open", path])
+        for _ in range(20):
+            check_stop()
+            if self.tell(app, "return player state as text"):
+                return
+            pause(0.5)
+        raise NoxError(f"{app} is taking too long to open. Try again when it's ready")
+
+    def play_link(self, link, name, mix=None):
+        app, path = self.player("spotify")
+        self.wake(app, path)
+        kind, code = self.LINK.fullmatch(link).groups()
+        if mix is not None:
+            self.tell(app, f"set shuffling to {'true' if mix else 'false'}")
+        if not self.tell(app, "play track (item 1 of argv)", f"spotify:{kind}:{code}"):
+            raise NoxError("Spotify didn't play it. Check that the link still works")
+        return f"Playing {name}"
+
+    def search(self, what):
+        """Spotify won't search for other apps, so this opens its search page and presses play on the first song, if it can."""
+        app, path = self.player("spotify")
+        run(["open", "spotify:search:" + urllib.parse.quote(what)])
+        for _ in range(6):
+            check_stop()
+            pause(1)
+            name, pid = app_in_use("Spotify", installed_apps())
+            if pid:
+                screen, words_ = Screen(pid), set(plain(what).split()) - {"by", "the", "a"}
+                for item, role in screen.walk():
+                    if role == "AXButton":
+                        for label in screen.words(item):
+                            if re.match(r"play .+", label, re.I) and words_ <= set(plain(label).split()):
+                                screen.press(item)
+                                return f"Playing {label[5:][:60]}"
+        return f"I opened the search for {what[:40]}. Press play on the one you want"
+
+    def named(self, name):
+        """The saved playlist called that, or None. "My playlist" is the only one you have, or the one with no name."""
+        mine = self.saved()
+        if not name:
+            return "" if "" in mine else next(iter(mine)) if len(mine) == 1 else None
+        best = max(mine, key=lambda k: fit(name, k) if k else 0, default=None)
+        return best if best and fit(name, best) >= .8 else None
+
+    def playlist(self, name, app_="", mix=None):
+        name = clean(name or "")
+        name = "" if name in ("my", "a", "the", "own", "music", "spotify", "main") else name
+        app, path = self.player(app_)
+        if app == "Music":
+            self.wake(app, path)
+            if mix is not None:
+                self.tell(app, f"set shuffle enabled to {'true' if mix else 'false'}")
+            got = self.tell(app, "set p to first user playlist whose name contains (item 1 of argv)\nplay p\nreturn name of p", name) if name else self.tell(app, "play playlist 1\nreturn name of playlist 1")
+            if not got:
+                raise NoxError(f"I don't see a playlist called {name[:40]} in Music")
+            return f"Playing {got[:60]}"
+        found = self.named(name)
+        if found is None:
+            mine = [k or "your playlist" for k in self.saved()]
+            if mine and not name:
+                raise NoxError(f"Which one? I know {listed(mine[:6])}")
+            raise NoxError(f"I don't know that playlist yet. {self.HOW.format(name or 'gym')}")
+        return self.play_link(self.saved()[found], f"your {found} playlist" if found else "your playlist", mix)
+
+    def keep(self, name):
+        try:
+            link = self.LINK.search(clipboard())
+        except (OSError, subprocess.SubprocessError):
+            link = None
+        if not link or link[1] != "playlist":
+            raise NoxError(f"Copy the playlist's link first. {self.HOW.format(name or 'gym')}")
+        name = re.sub(r"[^\w '&-]", "", clean(name or ""))[:40].strip()
+        with FILE_LOCK:
+            write_json(BASE / "playlists.json", {**dict(list(self.saved().items())[-99:]), name: f"spotify:playlist:{link[2]}"})
+        return f"Got it. Say “play my {name + ' ' if name else ''}playlist” any time"
+
+    def most(self, go, app_=""):
+        find = re.match(r"what|which|tell|show", go, re.I)
+        app, path = self.player(app_)
+        if app == "Music":                                     # Apple Music keeps count by itself
+            self.wake(app, path)
+            got = self.tell(app, "set best to 0\nrepeat with t in tracks of library playlist 1\nif played count of t > best then\nset best to played count of t\nset top to contents of t\nend if\nend repeat\n" + ("" if find else "play top\n") + "return (name of top) & linefeed & (artist of top) & linefeed & best")
+            if not got or got.count("\n") < 2:
+                raise NoxError("Music doesn't have any play counts yet")
+            song, artist, n = got.split("\n")[:3]
+            return f"{song} by {artist}, {n} times"
+        counts = self.counts()
+        if counts:
+            song, n = max(counts.items(), key=lambda kv: kv[1])
+            title, _, artist = song.partition("\n")
+            says = f"{title} by {artist}, {n} time{'s' * (n != 1)} since I started counting"
+            return says if find else f"It's {says}. {self.search(f'{title} {artist}')}"
+        if (k := self.named("on repeat")) is not None:         # Spotify's own list of what you play the most
+            return self.play_link(self.saved()[k], "On Repeat, the songs you play the most", False)
+
+        def go_():
+            save_settings({"count_songs": True})
+            run(["open", "spotify:search:" + urllib.parse.quote("On Repeat")])
+            return "I'm counting from now on. I opened On Repeat, Spotify's own list of your most played songs"
+        return PENDING.ask("Count your songs from now on?", "Spotify doesn't tell other apps your most played song. I can count the songs you play, on this Mac only. I'll also open On Repeat, Spotify's own list of them.", go_, always=True)
+
+    def __init__(self):
+        self.song, self.since, self.done = "", 0, False
+
+    def listen(self):
+        """Every few seconds, only when you asked him to count: a song counts once you've heard 30 seconds of it."""
+        if not load_settings()["count_songs"]:
+            return
+        now = now_playing()
+        song = f"{now['track'][:120]}\n{now['artist'][:80]}" if now.get("playing") and now.get("track") else ""
+        if song != self.song:
+            self.song, self.since, self.done = song, time.time(), False
+        elif song and not self.done and time.time() - self.since >= 30:
+            self.done = True
+            with FILE_LOCK:
+                counts = self.counts()
+                counts[song] = counts.get(song, 0) + 1
+                write_json(BASE / "songs.json", dict(sorted(counts.items(), key=lambda kv: -kv[1])[:3000]))
+                (BASE / "songs.json").chmod(0o600)
+
+    def talk(self, text):
+        t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?")
+        t = re.sub(r"[\s,]+(?:please|for me|thanks|nox|real quick|right now)$", "", t, flags=re.I)
+        app = ""
+        if m := self.FIRST.fullmatch(t):                       # "open Spotify and find my most listened song" is one thing, not two
+            app, t = m[1], m[2]
+        if len(t) > 140:
+            return None
+        if m := self.KEEP.fullmatch(t):
+            return self.keep(m["name"])
+        if m := self.TOP.fullmatch(t):
+            return self.most(m["go"], m["app"] or app)
+        if self.ALL.fullmatch(t):
+            mine = [k or "your playlist" for k in self.saved()]
+            return f"I know {listed(mine[:10])}" if mine else f"None yet. {self.HOW.format('gym')}"
+        if m := self.COUNT.fullmatch(t):
+            save_settings({"count_songs": not m["off"]})
+            return "Okay, I stopped counting" if m["off"] else "Okay, I'm counting the songs you play. It stays on this Mac"
+        if m := self.DROP.fullmatch(t):
+            if (k := self.named(clean(m["name"] or ""))) is None:
+                return "I don't know that playlist, so there's nothing to forget"
+            with FILE_LOCK:
+                write_json(BASE / "playlists.json", {a: b for a, b in self.saved().items() if a != k})
+            return f"I forgot {'the ' + k if k else 'your'} playlist. It's still in Spotify"
+        if m := self.LIKED.fullmatch(t):
+            app, path = self.player(m["app"] or app)
+            if app == "Music":
+                return self.playlist("favorite", "music", True if m["mix"] else None)
+            run(["open", "spotify:collection:tracks"])
+            return "Here are your liked songs. Press play"
+        if (m := self.LIST.fullmatch(t)) and not re.search(r"youtube|\bmake\b|\bnew\b", t, re.I):
+            return self.playlist(m["name"] or m["name2"], m["app"] or app, True if m["mix"] or m["go"].lower() == "shuffle" else None)
+        if m := self.MIXED.fullmatch(t):
+            app, _ = self.player(app)
+            self.tell(app, f"set {'shuffling' if app == 'Spotify' else 'shuffle enabled'} to {'false' if m['off'] else 'true'}")
+            return "Shuffle is off" if m["off"] else "Shuffling"
+        if (m := self.SONG.fullmatch(t)) and (app or m["app"] or re.search(r"\b(?:song|album|by)\b", t, re.I)) and not re.fullmatch(r"(?:some |my |the )?(?:music|songs?|tunes)|it|that|this|something", m["what"], re.I) and not re.search(r"\b(?:youtube|video|game|movie|file)\b", t, re.I):
+            app, path = self.player(m["app"] or app)
+            if app == "Music":
+                self.wake(app, path)
+                title = re.split(r" by ", m["what"], flags=re.I)[0]
+                if got := self.tell(app, "set t to first track of library playlist 1 whose name contains (item 1 of argv) or artist contains (item 1 of argv)\nplay t\nreturn (name of t) & \" by \" & (artist of t)", title):
+                    return f"Playing {got[:80]}"
+                raise NoxError(f"I don't see {title[:40]} in your Music library")
+            return self.search(m["what"])
+        return None
+
+
+BEATS = Beats()
+
+
 def widget_setting(kind, key):
     """The city or server from the dashboard, so voice questions can use it."""
     return next((w["config"].get(key) for w in load_dashboard()
@@ -9942,7 +10212,7 @@ def handle(text, early=()):
         return reply
     if reply := panic_talk(text):
         return reply
-    if reply := easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or BUILD.talk(text) or FORMS.talk(text) or SHELF.talk(text) or TABLES.talk(text):
+    if reply := easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or BUILD.talk(text) or BEATS.talk(text) or FORMS.talk(text) or SHELF.talk(text) or TABLES.talk(text):
         return reply
     if picked := READER.pick(text):                       # "which one should I read?"
         return picked
@@ -11799,6 +12069,8 @@ class Nox:
             with contextlib.suppress(Exception):
                 self.look_for_hacking()
             with contextlib.suppress(Exception):
+                BEATS.listen()
+            with contextlib.suppress(Exception):
                 self.minecraft_done()
             if ear := self.dozing:
                 with contextlib.suppress(Exception):
@@ -12003,6 +12275,9 @@ class Nox:
         elif kind in (None, "noticed"):
             ABOUT.forget(key)
         if kind is None:
+            for f in ("practice.json", "songs.json"):          # what he learned from your yes and no, and the songs he counted
+                (BASE / f).unlink(missing_ok=True)
+            SHELF.taught = None
             ROUTINES.forget()
             SPEECH.forget()
         if kind == "sites":
@@ -13263,8 +13538,11 @@ def main():
     NSApplication.sharedApplication().setActivationPolicy_(1)   # menu bar only, no Dock icon
 
     retire_starters()
+    broken = heal()
     scrub()
     nox, bubble = Nox(), Bubble()
+    if broken:
+        nox.bubbles.put((f"A saved file was damaged, so I set it aside: {listed(broken)}. Everything else is fine", 10))
     window, overlay, shield, drop, tab = make_window(nox), Overlay(), make_shield(nox.lock_screen), make_drop(nox), make_tab(nox)
     rain, desk, numbers, asked = Rain(), DeskMoon(nox), Numbers(overlay), [0]
     app = rumps.App("Nox", title=None, icon=str(BASE / "icons/menu-off.png"), template=True, quit_button=None)

@@ -38,6 +38,7 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Read the CSV in my downloads", then "what's the total price?" | Reads the table and does the math |
 | "Move the math worksheet to my desktop", "unzip project", "sort my downloads" | Handles your files. Asks before deleting, and "undo" puts the last thing back |
 | "Train yourself" | Practices understanding you on made-up sentences, and tells you his score before and after |
+| "Play my gym playlist", "find my most listened song" | Works with Spotify and Apple Music. In Spotify you show him each playlist once, by its link |
 | "Close the popup", "fill out the form: name Leo, city Dallas" | Says no to the pop-up. Fills in the form, but never sends it |
 | "Panic mode" | Stops everything and turns off the Wi-Fi |
 | "Is this site safe?" | Yes, maybe or no, from its address |

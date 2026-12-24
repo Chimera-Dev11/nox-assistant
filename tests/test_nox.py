@@ -1814,6 +1814,7 @@ def test_a_thousand_commands_without_the_ai(bible, monkeypatch):
     """Says every command in the list to Nox. Not one may reach the language model."""
     no_ai(monkeypatch)
     monkeypatch.setattr(nox, "night_shift", lambda on: True)
+    monkeypatch.setattr(nox.BEATS, "search", lambda what: "Playing " + what)
     kinds = nox.every_command()
     assert len({x for v in kinds.values() for x in v}) == sum(map(len, kinds.values())) >= 1000
     wrong = []
@@ -1824,7 +1825,7 @@ def test_a_thousand_commands_without_the_ai(bible, monkeypatch):
             if not nox.handle(say):
                 wrong.append((say, "nothing"))
         except nox.NoxError as e:
-            if "haven't saved any passwords" in str(e):       # understood, there's just nothing in it yet
+            if re.search("haven't saved any passwords|know that playlist yet|Copy the playlist's link", str(e)):       # understood, there's just nothing in it yet
                 continue
             wrong.append((say, str(e)))
     assert not wrong

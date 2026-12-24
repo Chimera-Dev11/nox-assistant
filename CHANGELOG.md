@@ -2,6 +2,22 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.50.0
+
+**New**
+- "Put up my playlist", "play my gym playlist". Show him a playlist once: copy its link in Spotify and say "this is my gym playlist". Apple Music playlists work by name
+- "Open Spotify and find my most listened song". Apple Music already keeps count. Spotify doesn't tell other apps, so Nox can count for you, only if you say yes, and only on this Mac. Until then he opens On Repeat, Spotify's own list
+- "Play Halo by Beyoncé on Spotify" searches for it, and presses play if he finds it
+
+**Fixed**
+- One damaged file in his folder could stop every command. Now he sets it aside, tells you, and keeps going
+- "Find my most listened song" opened a random file with "song" in its name
+- "Clear memory" now also deletes what he learned from your yes and no
+- GitHub's own tests were failing since 0.46 because they couldn't find his code
+
+**Testing**
+- The app now runs on a real Mac at GitHub with every update
+
 ## 0.49.0
 
 **Fixed**
