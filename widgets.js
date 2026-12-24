@@ -2,6 +2,7 @@
 // ---- icons: drawn on a 24 by 24 grid. Lines take the text color. Shapes marked f get a soft fill
 const DRAWN=(()=>{const f=d=>`<path class="f" d="${d}"/>`,p=d=>`<path d="${d}"/>`,c=(x,y,r,k="")=>`<circle ${k} cx="${x}" cy="${y}" r="${r}"/>`,dot=(x,y,r=1)=>`<circle class="d" cx="${x}" cy="${y}" r="${r}"/>`,r=(x,y,w,h,q=2,k='class="f"')=>`<rect ${k} x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}"/>`;
 return{
+ chart:r(4,12,4,8,1.5)+r(10,5,4,15,1.5)+r(16,9,4,11,1.5),
  block:f("M12 3l8 4.5v9L12 21l-8-4.5v-9z")+p("M4 7.5l8 4.5 8-4.5M12 12v9M4 10l2 1.2v1.6l2 1.1v-1.5l2 1.1v2M20 10l-2.2 1.3v2l-2 1.1v-1.6l-1.8 1"),
  chatty:f("M5 5h14a2 2 0 012 2v8a2 2 0 01-2 2h-6l-4 4v-4H5a2 2 0 01-2-2V7a2 2 0 012-2z")+dot(9,10.5,1.2)+dot(15,10.5,1.2)+p("M9.5 13.6q2.5 1.6 5 0"),
  buddy:r(8.5,3,7,6,1.6)+p("M6 10.5h12v5H6zM9 15.5V21M15 15.5V21M3.5 10.5V16M20.5 10.5V16M9 21h2M13 21h2")+dot(10.8,5.8,.8)+dot(13.2,5.8,.8)+p("M11 7.4h2"),
