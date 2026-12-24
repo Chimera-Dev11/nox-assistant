@@ -188,7 +188,7 @@ These are some of them. Say "what can I say?" to see the whole list.
 | Say | What happens |
 | :-- | :-- |
 | "Check my screen" | Tells you what it is and what you have to do |
-| "Read this to me", then "keep reading" | Reads it word for word. Pick some words first to hear only those |
+| "Read this to me", then "the second one" | Looks at the whole page, says what's there, and reads the part you pick. Pick some words first to hear only those |
 | "Explain this simply", "say this in Spanish" | Same thing, easier or in the other language |
 | "Show numbers", then "5" | Puts a number on every button and clicks the one you say |
 | "Hands free mode" | Keeps listening after every click |
