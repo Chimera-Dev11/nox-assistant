@@ -17,3 +17,4 @@ dashboard.json
 reminders.json
 history.db*
 panic.json
+graphify-out/
