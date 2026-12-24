@@ -2,6 +2,14 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.44.0
+
+**New**
+- "Set up Minecraft", or "set up my world called Base": he gets Fabric API from Modrinth and the right Baritone from its GitHub page, puts them in the mods folder with the helper, and opens the world. He says what he'll download first and waits for your yes. Needs Prism Launcher
+- If your Minecraft has no Fabric, he makes a second one called "Nox" and copies the world there. Your old one stays the same
+- "Add Sodium from Modrinth" gets a mod and the other mods it needs, for your version
+- Every download is checked against the site's fingerprint before it's saved
+
 ## 0.43.0
 
 **New**

@@ -3969,3 +3969,134 @@ def test_a_password_csv_is_never_kept_in_the_open(vault):
 
 def test_the_remote_cant_import_passwords():
     assert "vault_import" not in nox.Remote.ALLOWED
+
+
+# ---- setting Minecraft up by itself
+import hashlib
+import io
+import zipfile
+
+
+def jar(**about):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("fabric.mod.json", json.dumps(about))
+    return out.getvalue()
+
+
+@pytest.fixture
+def prism(tmp_path, monkeypatch):
+    """A pretend Prism with one Minecraft and two worlds, and a pretend Modrinth and GitHub."""
+    data, app = tmp_path / "Prism", tmp_path / "Prism Launcher.app"
+    app.mkdir()
+    monkeypatch.setattr(nox, "PRISM_APP", app)
+    monkeypatch.setattr(nox, "PRISM_DATA", data)
+    monkeypatch.setattr(nox, "minecraft_pid", lambda: None)
+    (nox.BASE / "nox-helper.jar").write_bytes(jar(id="nox-helper"))
+
+    def instance(name, version, fabric=""):
+        top = data / "instances" / name
+        for i, w in enumerate(("Old Base", "Sky Island")):
+            (top / "minecraft/saves" / w).mkdir(parents=True)
+            (top / "minecraft/saves" / w / "level.dat").write_text(w)
+            os.utime(top / "minecraft/saves" / w / "level.dat", (1000 + i, 1000 + i))
+        (top / "instance.cfg").write_text("lastLaunchTime=5\n")
+        parts = [{"uid": "net.minecraft", "version": version}] + ([{"uid": "net.fabricmc.fabric-loader", "version": fabric}] if fabric else [])
+        (top / "mmc-pack.json").write_text(json.dumps({"formatVersion": 1, "components": parts}))
+        return top / "minecraft"
+
+    files = {"https://cdn.modrinth.com/data/P7dR8mSH/versions/a/fabric-api-0.130.jar": jar(id="fabric-api"), "https://cdn.modrinth.com/data/AANobbMI/versions/b/sodium-0.7.jar": jar(id="sodium"),
+             "https://github.com/cabaletta/baritone/releases/download/v1.20.0/baritone-api-fabric-1.20.0.jar": jar(id="baritone", depends={"minecraft": "~26.3"}),
+             "https://github.com/cabaletta/baritone/releases/download/v1.15.0/baritone-api-fabric-1.15.0.jar": jar(id="baritone", depends={"minecraft": ["1.21.6", "1.21.7", "1.21.8"]})}
+    web = {"files": files, "asked": [], "launched": [], "bad": False}
+
+    def file(url, project, needs=()):
+        return {"version_type": "release", "project_id": project, "dependencies": [{"project_id": n, "dependency_type": "required"} for n in needs] + [{"project_id": "zzz", "dependency_type": "optional"}],
+                "files": [{"primary": True, "filename": url.rsplit("/", 1)[1], "url": url, "hashes": {"sha512": hashlib.sha512(files[url]).hexdigest()}}]}
+
+    def get_json(url, seconds=6):
+        web["asked"].append(url)
+        urls = list(files)
+        if "/project/fabric-api/" in url or "/project/P7dR8mSH/" in url:
+            return [file(urls[0], "P7dR8mSH")] if "1.21.8" in url else []
+        if "/project/AANobbMI/" in url:
+            return [file(urls[1], "AANobbMI", ["P7dR8mSH"])]
+        if "/search" in url:
+            return {"hits": [{"title": "Sodium Extra", "slug": "sodium-extra", "project_id": "x", "downloads": 9, "author": "z"}, {"title": "Sodium", "slug": "sodium", "project_id": "AANobbMI", "downloads": 50_000_000, "author": "jellysquid3"}]}
+        if "meta.fabricmc.net" in url:
+            return [{"loader": {"version": "0.18.0-beta", "stable": False}}, {"loader": {"version": "0.17.2", "stable": True}}]
+        return [{"assets": [{"name": u.rsplit("/", 1)[1], "browser_download_url": u, "digest": "sha256:" + hashlib.sha256(files[u]).hexdigest()}, {"name": "baritone-standalone-fabric-1.jar", "browser_download_url": "x"}]} for u in urls[2:]]
+
+    monkeypatch.setattr(nox, "get_json", get_json)
+    monkeypatch.setattr(nox, "get_bytes", lambda url, seconds=6, most=0: files[url] + (b"!" if web["bad"] else b""))
+    monkeypatch.setattr(nox, "launch_prism", lambda inst, world=None: web["launched"].append((inst, world)))
+    web["instance"] = instance
+    web["data"] = data
+    return web
+
+
+@pytest.mark.parametrize("said, world", [("hey Claude, can you set this world up", "Sky Island"), ("set up Minecraft", "Sky Island"), ("set up my minecraft world called old base", "Old Base")])
+def test_he_sets_minecraft_up(prism, said, world):
+    game = prism["instance"]("Main", "1.21.8", "0.17.2")
+    assert nox.handle(said) == f"Set up Minecraft 1.21.8 and open “{world}”?" and "Fabric API and Baritone" in nox.PENDING.now["body"]
+    assert not (game / "mods").exists() and not prism["asked"]                         # nothing before the yes
+    assert nox.handle("yes") == f"It's all set. Opening {world}"
+    assert sorted(p.name for p in (game / "mods").iterdir()) == ["baritone-api-fabric-1.15.0.jar", "fabric-api-0.130.jar", "nox-helper.jar"] and prism["launched"] == [("Main", world)]
+    prism["asked"].clear()
+    nox.handle(said)
+    assert "have the mods already" in nox.PENDING.now["body"] and "all set" in nox.handle("yes") and not prism["asked"]
+
+
+def test_no_fabric_makes_a_second_minecraft_and_copies_the_world(prism):
+    game = prism["instance"]("Main", "1.21.8")
+    nox.handle("set up minecraft")
+    assert "second Minecraft" in nox.PENDING.now["body"] and "Opening Sky Island" in nox.handle("yes")
+    new = prism["data"] / "instances/Nox 1.21.8"
+    assert json.loads((new / "mmc-pack.json").read_text())["components"][1] == {"uid": "net.fabricmc.fabric-loader", "version": "0.17.2"}
+    assert (new / "minecraft/saves/Sky Island/level.dat").read_text() == "Sky Island" == (game / "saves/Sky Island/level.dat").read_text()
+    assert not (game / "mods").exists() and len(list((new / "minecraft/mods").glob("*.jar"))) == 3 and prism["launched"] == [("Nox 1.21.8", "Sky Island")]
+    assert nox.prism_instances()[0][0] == "Nox 1.21.8"
+
+
+def test_a_changed_download_is_thrown_away(prism):
+    game = prism["instance"]("Main", "1.21.8", "0.17.2")
+    prism["bad"] = True
+    nox.handle("set up minecraft")
+    with pytest.raises(nox.NoxError, match="came out wrong"):
+        nox.handle("yes")
+    assert not list(game.glob("mods/*")) and not prism["launched"]
+    with pytest.raises(nox.NoxError, match="place I trust"):
+        nox.SETUP.download("https://cdn.modrinth.com.evil.ru/data/x.jar", "")
+
+
+def test_setup_says_whats_wrong(prism, monkeypatch):
+    with pytest.raises(nox.NoxError, match="Make a Minecraft in Prism"):
+        nox.handle("set up minecraft")
+    prism["instance"]("Main", "1.21.8", "0.17.2")
+    with pytest.raises(nox.NoxError, match="don't see a world called Zebra"):
+        nox.handle("set up my world called Zebra")
+    monkeypatch.setattr(nox, "minecraft_pid", lambda: 5)
+    with pytest.raises(nox.NoxError, match="Close Minecraft first"):
+        nox.handle("set up minecraft")
+    monkeypatch.setattr(nox, "PRISM_APP", nox.BASE / "nope")
+    with pytest.raises(nox.NoxError, match="Prism Launcher"):
+        nox.handle("set up minecraft")
+
+
+@pytest.mark.parametrize("said", ["add Sodium from Modrinth", "download the sodium mod", "install sodium in minecraft"])
+def test_add_a_mod_from_modrinth(prism, said):
+    game = prism["instance"]("Main", "1.21.8", "0.17.2")
+    assert nox.handle(said) == "Download Sodium by jellysquid3?" and "50,000,000 downloads. It needs 1 other mod" in nox.PENDING.now["body"]
+    assert "Sodium is in your mods folder" in nox.handle("yes") and sorted(p.name for p in (game / "mods").iterdir()) == ["fabric-api-0.130.jar", "sodium-0.7.jar"]
+    with pytest.raises(nox.NoxError, match="don't see zorblat"):
+        nox.handle("add zorblat from modrinth")
+
+
+@pytest.mark.parametrize("version, rule, fits", [("1.21.8", ["1.21.6", "1.21.8"], True), ("1.21.9", ["1.21.6", "1.21.8"], False), ("26.3.1", "~26.3", True), ("26.4", "~26.3", False), ("1.21.4", "1.21.4", True), ("1.21", ">=1.21 <1.21.2", True), ("1.21.4", ">=1.21 <1.21.2", False), ("1.21.4", "1.21.x", True), ("1.20", "*", True)])
+def test_which_versions_fit(version, rule, fits):
+    assert nox.SetUp.suits(version, rule) is fits
+
+
+def test_other_setups_are_left_alone():
+    for words in ("set up a timer", "set up my schedule", "make a new world", "get ready", "add milk to my list", "set the volume up", "download the csv"):
+        assert nox.SETUP.talk(words) is None

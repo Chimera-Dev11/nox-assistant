@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.43.0"
+VERSION = "0.44.0"
 
 
 class NoxError(Exception):
@@ -7922,6 +7922,258 @@ class ModMaker:
 MODS = ModMaker()
 
 
+class SetUp:
+    """Sets Minecraft up by itself: gets the mods from Modrinth (and Baritone from its GitHub page), puts them in the right folder, and opens the world.
+    It says what it will download and waits for your yes. Every file is checked against the site's own fingerprint before it's saved.
+    Your worlds are never changed: if it has to make a new Minecraft for the mods, it copies the world there."""
+    MODRINTH = "https://api.modrinth.com/v2"
+    MOST = 150_000_000
+    GO = re.compile(r"(?:(?:can|could) you )?(?:please )?(?:set(?: ?up)?|get) (?P<new>an? new )?(?:the |my |this |that |a )?(?:(?:minecraft|modded) )*(?:(?:world|game|minecraft|mods)\b)?(?: (?:called|named) (?P<name>.+?))?(?: (?:up|ready))?(?: (?:up|ready))?(?: (?:for me|by yourself|for minecraft|with (?:the )?mods))*", re.I)
+    ADD = re.compile(r"(?:(?:can|could) you )?(?:please )?(?:download|get|install|add)(?: me)? (?:the )?(?P<what>[\w' .:+-]{2,40}?)(?: mod(?: (?:to|in|into|for) (?:my )?minecraft)?|(?: (?:from|off|on) modrinth| (?:to|in|into|for) (?:my )?minecraft)+)", re.I)
+
+    # ---- what's there now
+    @staticmethod
+    def parts(folder):
+        """(Minecraft version, Fabric version or '') of a Prism instance."""
+        try:
+            found = {c.get("uid"): str(c.get("version", "")) for c in json.loads((folder / "mmc-pack.json").read_text())["components"]}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return "", ""
+        return found.get("net.minecraft", ""), found.get("net.fabricmc.fabric-loader", "")
+
+    @staticmethod
+    def has(mods, word):
+        return any(word in p.name.lower() for p in mods.glob("*.jar"))
+
+    @staticmethod
+    def suits(version, rule):
+        """Does '1.21.8' fit '~1.21' or ['1.21.6', '1.21.8']?"""
+        if isinstance(rule, list):
+            return any(SetUp.suits(version, r) for r in rule)
+        nums = lambda v: tuple(int(n) for n in re.findall(r"\d+", v.split("-")[0]))
+        ok = True
+        for part in str(rule).split():
+            sign, want = re.match(r"([<>=~^]*)(.*)", part).groups()
+            a, b = nums(version), nums(want)
+            if want == "*":
+                continue
+            pad = lambda t: t + (0,) * (4 - len(t))
+            if sign == ">=":
+                ok &= pad(a) >= pad(b)
+            elif sign == "<=":
+                ok &= pad(a) <= pad(b)
+            elif sign == "<":
+                ok &= pad(a) < pad(b)
+            elif sign == ">":
+                ok &= pad(a) > pad(b)
+            elif sign in ("~", "^"):
+                ok &= a[:2 if sign == "~" else 1] == b[:2 if sign == "~" else 1] and pad(a) >= pad(b)
+            elif want.endswith((".x", ".*")):
+                ok &= a[:len(b)] == b
+            else:
+                ok &= a == b
+        return ok
+
+    # ---- finding the files
+    def newest(self, project, version):
+        """The newest file of a Modrinth mod for this Minecraft: {name, url, sha512, needs}, or None."""
+        ask = urllib.parse.urlencode({"loaders": '["fabric"]', "game_versions": json.dumps([version])})
+        found = get_json(f"{self.MODRINTH}/project/{urllib.parse.quote(project, safe='')}/version?{ask}", 15)
+        best = next((v for v in found if v.get("version_type") == "release"), found[0] if found else None)
+        if not best or not best.get("files"):
+            return None
+        f = next((f for f in best["files"] if f.get("primary")), best["files"][0])
+        return {"name": f["filename"], "url": f["url"], "sha512": f["hashes"]["sha512"], "project": best["project_id"],
+                "needs": [d["project_id"] for d in best.get("dependencies", []) if d.get("dependency_type") == "required" and d.get("project_id")]}
+
+    def with_needs(self, project, version):
+        """A mod and the other mods it can't work without."""
+        out, todo, seen = [], [project], set()
+        while todo and len(out) < 12:
+            p = todo.pop(0)
+            if p in seen:
+                continue
+            seen.add(p)
+            if f := self.newest(p, version):
+                out.append(f)
+                todo += f["needs"]
+            elif not out:
+                return []
+            else:
+                raise NoxError("That mod needs another mod that isn't out for your Minecraft version yet")
+        return out
+
+    def baritone(self, version):
+        """The api jar for this version, checked by looking inside, because its version numbers don't match Minecraft's. (name, bytes) or None."""
+        for r in get_json("https://api.github.com/repos/cabaletta/baritone/releases?per_page=20", 15):
+            for a in r.get("assets", []):
+                if not a["name"].startswith("baritone-api-fabric-") or not a["name"].endswith(".jar"):
+                    continue
+                check_stop()
+                data = self.download(a["browser_download_url"], str(a.get("digest") or ""))
+                with contextlib.suppress(KeyError, ValueError, zipfile.BadZipFile):
+                    if self.suits(version, json.loads(zipfile.ZipFile(io.BytesIO(data)).read("fabric.mod.json"), strict=False)["depends"]["minecraft"]):
+                        return a["name"], data
+        return None
+
+    def download(self, url, digest):
+        """Only from Modrinth's and GitHub's own addresses, and only if the fingerprint matches."""
+        if not re.match(r"https://(?:cdn\.modrinth\.com/data/|github\.com/cabaletta/baritone/releases/download/)", url):
+            raise NoxError("That download isn't from a place I trust")
+        data = get_bytes(url, 60, self.MOST)
+        kind, _, want = digest.partition(":")
+        if want and hashlib.new(kind, data).hexdigest() != want.lower():
+            raise NoxError("A download came out wrong, so I threw it away. Try again")
+        return data
+
+    @staticmethod
+    def put(mods, name, data):
+        name = re.sub(r"[^\w.+-]", "_", Path(name).name)
+        if not name.endswith(".jar") or data[:2] != b"PK":
+            raise NoxError("That isn't a mod file")
+        mods.mkdir(parents=True, exist_ok=True)
+        part = mods / (name + ".part")
+        part.write_bytes(data)
+        part.replace(mods / name)
+
+    # ---- the plan, then doing it
+    def worlds(self):
+        """[(world, Prism folder name, game folder)], the one you played last first."""
+        found = [(w.parent, inst, game) for inst, game, _ in prism_instances() for w in (game / "saves").glob("*/level.dat") if w.parent.name != TEMPLATE_WORLD]
+        return [(w, i, g) for w, i, g in sorted(found, key=lambda x: -(x[0] / "level.dat").stat().st_mtime)]
+
+    def start(self, name="", new=False):
+        if not PRISM_APP.exists():
+            raise NoxError("I need Prism Launcher for this, because the normal launcher can't be told what to open. Get it at prismlauncher.org and sign in once")
+        if minecraft_pid():
+            raise NoxError("Close Minecraft first, then ask me again")
+        spots = prism_instances()
+        if not spots:
+            raise NoxError("Make a Minecraft in Prism Launcher and open it once first, so I know your version")
+        world, inst, game = None, spots[0][0], spots[0][1]
+        if not new and (worlds := self.worlds()):
+            if name:
+                worlds = sorted(worlds, key=lambda w: -fit(name, w[0].name))
+                if fit(name, worlds[0][0].name) < .6:
+                    raise NoxError(f"I don't see a world called {name[:40]}. Say “set up a new world called {name[:40]}” to make one")
+            world, inst, game = worlds[0]
+        elif name and not new:
+            raise NoxError(f"I don't see a world called {name[:40]}")
+        version, fabric = self.parts(PRISM_DATA / "instances" / inst)
+        if not version:
+            raise NoxError("I can't tell which Minecraft version that is")
+        gets = [n for n, w in (("Fabric API", "fabric-api"), ("Baritone", "baritone")) if not fabric or not self.has(game / "mods", w)]
+        what = f"“{world.name}”" if world else "a new world"
+        say = f"Set up Minecraft {version} and open {what}?"
+        body = (f"I'll download {' and '.join(gets)}, " if gets else "You have the mods already. I'll ") + "add the Nox helper, and start the game."
+        if not fabric:
+            body += " That one has no Fabric, so I'll make a second Minecraft called “Nox” with it" + (", and copy the world there. Your old one stays the same." if world else ".")
+        return PENDING.ask(say, body, lambda: self.go(world, inst, game, version, fabric, new, name), always=True)
+
+    def go(self, world, inst, game, version, fabric, new, name):
+        if minecraft_pid():
+            raise NoxError("Close Minecraft first, then ask me again")
+        missed = []
+        if not fabric:
+            HOOKS["step"]("Making a Minecraft with Fabric")
+            old = game
+            inst, game = self.make_instance(version)
+            if (old / "saves" / TEMPLATE_WORLD).is_dir() and not (game / "saves" / TEMPLATE_WORLD).exists():
+                shutil.copytree(old / "saves" / TEMPLATE_WORLD, game / "saves" / TEMPLATE_WORLD)
+        mods = game / "mods"
+        if not self.has(mods, "fabric-api"):
+            HOOKS["step"]("Downloading Fabric API")
+            f = self.newest("fabric-api", version)
+            if not f:
+                raise NoxError(f"Fabric API isn't out for Minecraft {version} yet")
+            self.put(mods, f["name"], self.download(f["url"], "sha512:" + f["sha512"]))
+        if not self.has(mods, "baritone"):
+            HOOKS["step"]("Looking for the right Baritone")
+            if found := self.baritone(version):
+                self.put(mods, *found)
+            else:
+                missed.append(f"Baritone isn't out for {version} yet, so the autopilot won't work")
+        self.put(mods, "nox-helper.jar", (BASE / "nox-helper.jar").read_bytes())
+        if world and world.parent != game / "saves":
+            HOOKS["step"]("Copying your world")
+            to, i = game / "saves" / world.name, 2
+            while to.exists():
+                to, i = game / "saves" / f"{world.name} {i}", i + 1
+            to.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(world, to, ignore=shutil.ignore_patterns("session.lock"))
+            world = to
+        opened_ = world.name if world else None
+        if not world and (game / "saves" / TEMPLATE_WORLD / "level.dat").exists():
+            opened_ = create_world(game / "saves", name)
+        elif not world:
+            missed.append(f"make one world in the game named {TEMPLATE_WORLD}, and after that I can make new worlds myself")
+        launch_prism(inst, opened_)
+        return (f"It's all set. Opening {opened_}" if opened_ else "The mods are in. Opening Minecraft") + (". One thing: " + ". Also, ".join(missed) if missed else "")
+
+    def make_instance(self, version):
+        """A second Minecraft in Prism, named Nox, with Fabric. Prism downloads the game itself when it opens."""
+        loaders = get_json(f"https://meta.fabricmc.net/v2/versions/loader/{urllib.parse.quote(version)}", 15)
+        if not loaders:
+            raise NoxError(f"Fabric isn't out for Minecraft {version} yet")
+        best = next((x for x in loaders if x["loader"].get("stable")), loaders[0])["loader"]["version"]
+        top, name = PRISM_DATA / "instances", f"Nox {version}"
+        if (top / name).exists():
+            if all(self.parts(top / name)):
+                return name, top / name / "minecraft"
+            raise NoxError(f"There's already a “{name}” in Prism that I didn't expect. Rename it first")
+        part = top / f".{name}.part"
+        shutil.rmtree(part, ignore_errors=True)
+        (part / "minecraft/mods").mkdir(parents=True)
+        (part / "minecraft/saves").mkdir()
+        (part / "instance.cfg").write_text(f"[General]\nConfigVersion=1.2\nInstanceType=OneSix\nname={name}\niconKey=default\n")
+        write_json(part / "mmc-pack.json", {"formatVersion": 1, "components": [{"uid": "net.minecraft", "version": version, "important": True}, {"uid": "net.fabricmc.fabric-loader", "version": best}]})
+        part.rename(top / name)
+        save_settings({"minecraft_instance": name})
+        return name, top / name / "minecraft"
+
+    def add(self, what):
+        """"Add Sodium from Modrinth": finds it, says who made it, and waits for a yes."""
+        spots = prism_instances() if PRISM_APP.exists() else []
+        game = spots[0][1] if spots else VANILLA
+        version, fabric = self.parts(PRISM_DATA / "instances" / spots[0][0]) if spots else ("", "")
+        if not spots and (m := re.search(r"Loading Minecraft (\S+) with Fabric", read_log(VANILLA)[:20000])):
+            version, fabric = m[1], "yes"
+        if not version or not fabric:
+            raise NoxError("Your Minecraft doesn't have Fabric yet. Say “set up Minecraft” first")
+        HOOKS["step"](f"Looking for {what[:30]}")
+        ask = urllib.parse.urlencode({"query": what, "limit": 10, "facets": json.dumps([["project_type:mod"], ["categories:fabric"], [f"versions:{version}"]])})
+        hits = [h for h in get_json(f"{self.MODRINTH}/search?{ask}", 15).get("hits", []) if fit(what, h["title"]) >= .8 or plain(what) == plain(h["slug"].replace("-", " "))]
+        if not hits:
+            raise NoxError(f"I don't see {what[:40]} on Modrinth for Minecraft {version}")
+        hit = max(hits, key=lambda h: (fit(what, h["title"]) == 1, h.get("downloads", 0)))
+        files = self.with_needs(hit["project_id"], version)
+        if not files:
+            raise NoxError(f"{hit['title']} isn't out for Minecraft {version}")
+
+        def go():
+            put = 0
+            for f in files:
+                if not (game / "mods" / re.sub(r"[^\w.+-]", "_", f["name"])).exists():
+                    HOOKS["step"](f"Downloading {f['name'][:40]}")
+                    self.put(game / "mods", f["name"], self.download(f["url"], "sha512:" + f["sha512"]))
+                    put += 1
+            return f"{hit['title']} is in your mods folder. " + ("Close Minecraft and open it again" if minecraft_pid() else "It's there next time you play") if put else f"You already have {hit['title']}"
+        more = f" It needs {len(files) - 1} other mod{'s' * (len(files) > 2)}, so I'll get {'those' if len(files) > 2 else 'that'} too." if len(files) > 1 else ""
+        return PENDING.ask(f"Download {hit['title']} by {hit.get('author', 'somebody')}?", f"From Modrinth, for Minecraft {version}. {hit.get('downloads', 0):,} downloads.{more}", go, always=True)
+
+    def talk(self, text):
+        t = re.sub(r"\s+", " ", re.sub(r"\bmodern\b(?=$| and)", "modrinth", re.sub(r"\bmod ?r(?:inth|int|ith)\b|\bmodrin\b", "modrinth", text, flags=re.I), flags=re.I)).replace("\u2019", "'").strip(" .!?,")
+        t = re.sub(r"^(?:hey|hi|ok|okay)?[\s,]*(?:claude|nox)[\s,]+", "", t, flags=re.I)
+        if (m := self.GO.fullmatch(t)) and re.search(r"minecraft|world|modded", t, re.I) and re.search(r"\b(?:set ?up|up|ready)\b", t, re.I):
+            return self.start((m["name"] or "").strip(), bool(m["new"]))
+        if m := self.ADD.fullmatch(t):
+            return self.add(m["what"].strip())
+        return None
+
+
+SETUP = SetUp()
+
+
 # ---- CSV files: he reads the table and does the math himself, so the numbers are never made up
 class Tables:
     """CSV files you gave him, in the tables folder on this Mac. One with passwords in it is never kept here: it goes in the vault."""
@@ -8400,7 +8652,7 @@ def handle(text, early=()):
         return reply
     if reply := panic_talk(text):
         return reply
-    if reply := easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or TABLES.talk(text):
+    if reply := easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or TABLES.talk(text):
         return reply
     if picked := READER.pick(text):                       # "which one should I read?"
         return picked
@@ -10804,6 +11056,8 @@ class Nox:
         """The mod maker on the Minecraft page."""
         if do == "helper":
             return add_helper()
+        if do == "setup":
+            return self.start(lambda: handle("set up Minecraft"), "button", "set up Minecraft")
         if do == "delete":
             return MODS.talk(f"delete the {words} mod")
         self.start(lambda: handle(f"make a mod with {words}"), "button", f"make a mod with {words}")
