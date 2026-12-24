@@ -2,6 +2,10 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.55.0
+
+- **The moon dresses up.** Say "hey Jarvis" and he spins into a pinstripe suit with a red tie, a rose and a fedora, with sunglasses on for a moment. It's real 3D, so it turns with him, and his arms get sleeves. Say "hey Nox" and it comes off. The moon over the fireplace and the one that slides down get it too.
+
 ## 0.54.0
 
 - **Everything moves like it has weight.** Widgets walk to their new spot with a little wobble. When you drag one it leans, and when you let go it lands. Pages and the widget picker slide left and right, the highlight behind a tab slides over, and a new widget flies from the picker to its place. If your Mac is set to reduce motion, none of this moves.

@@ -4540,3 +4540,17 @@ def test_everyday_talk():
         good, total, bad = everyday.score(everyday.SETS[name])
         assert good >= least, bad
     assert nox.quick_parse("i like dark mode", {}) is None
+
+
+def test_the_moon_wears_a_suit_for_the_butler():
+    n = nox.Nox()
+    assert n.ui_state()["boss"] is False
+    n.ui_command("hey jarvis")
+    try:
+        assert n.ui_state()["boss"] is True
+        n.ui_command("hey nox what time is it")
+        assert n.ui_state()["boss"] is False
+    finally:
+        nox.BUTLER.meet(False)
+    root = Path(nox.__file__).parent
+    assert "makeMoon.suit(boss)" in (root / "tab.html").read_text() and "makeMoon.suit(S.boss)" in (root / "ui.html").read_text()

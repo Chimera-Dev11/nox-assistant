@@ -52,6 +52,31 @@ for(const k in M)M[k]={...open,...M[k]};
 const NAMES=Object.keys(M);
 const SPAN={winking:2.2,cheeky:2.6,hi:2.8,surprised:1.8,laughing:2.8,dizzy:3.6,jumping:1.8,eclipse:3.6};
 
+// ---- his suit, for when he's the boss. Made here from a few curved sheets: [x, y, z, normal, 0, color], and the triangles
+const CLOTH="#343a55",tint=(a,b,k)=>"#"+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,"0")).join("");
+const sheets=()=>{const V=[],F=[];return{V,F,sheet(at,nu,nv,color,out=1){const base=V.length/10,rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255);
+  for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv,p=at(u,v),h=.004,a=at(u+h,v),b=at(u-h,v),c=at(u,v+h),d=at(u,v-h),x=a.map((q,k)=>q-b[k]),y=c.map((q,k)=>q-d[k]);let n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];const l=hypot(...n)||1;n=n.map(q=>q/l*out);V.push(...p,...n,0,...rgb)}
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=base+i*(nv+1)+j,b=a+nv+1;F.push(a,b,a+1,a+1,b,b+1)}}}};
+const suit=()=>{const m=sheets(),on=(r,a,b)=>[r*sin(a)*cos(b),r*sin(b),r*cos(a)*cos(b)],ease=x=>{x=max(0,min(1,x));return x*x*(3-2*x)};
+ const top=a=>.66-.34*ease((abs(a)-.45)/.7),gap=v=>.46*Math.pow(max(0,1-v),.8)+.012;             // where the jacket starts, and how open it is
+ m.sheet((u,v)=>on(1.03,(u-.5)*1.1,.63+v*.87),10,10,"#f3f4fa");
+ for(const f of[-1,1]){const side=(u,v)=>{const a=gap(v)+u*(PI-gap(v)),t=top(a);return[f*a,t+v*(1.53-t)]};
+  m.sheet((u,v)=>on(1.045,...side(u,v)),34,14,CLOTH,-f);
+  for(let i=0;i<10;i++){const a=.62+i*.26;m.sheet((u,v)=>on(1.05,f*(a+(u-.5)*.016),top(a)+.02+v*(1.45-top(a))),1,12,"#7a82a8",-f)}
+  m.sheet((u,v)=>{const a=gap(v*.8)-.012+u*(.30*Math.pow(1-v,.7)+.015)*(v>.2&&v<.27?.72:1),b=top(a)-.02+v*.8*(1.53-top(a));return on(1.068,f*a,b)},5,22,"#4a5278",-f);
+  m.sheet((u,v)=>on(1.075,f*(.03+u*(.30-.12*v)),.60+u*.02+v*(.17-.05*u)),4,4,"#ffffff",-f)}
+ m.sheet((u,v)=>on(1.085,(u-.5)*2*(.105-.035*v),.655+v*.12),4,4,"#d23345",-1);
+ m.sheet((u,v)=>on(1.066,(u-.5)*2*(.062+.12*v)*(v>.93?1-(v-.93)*9:1),.765+v*.5),6,16,"#b3202e",-1);
+ for(const k of[.25,.5,.75])m.sheet((u,v)=>on(1.07,(u-.5)*2*(.06+.12*k),.765+k*.5+(u-.5)*.07+v*.03),4,1,"#f0c659",-1);
+ m.sheet((u,v)=>on(1.056,-.86+u*.2,.66+v*.06-(u<.5?u:1-u)*.09),6,2,"#ffffff",-1);return m};
+const fedora=()=>{const m=sheets(),lean=p=>{const[x,y,z]=p,a=-.13,b=.07,X=x*cos(a)-y*sin(a),Y=x*sin(a)+y*cos(a);return[X,Y*cos(b)-z*sin(b),Y*sin(b)+z*cos(b)]};
+ const crown=(t,h,out=0)=>{const r=h<.86?.735-.13*h:.623*Math.sqrt(max(0,1-Math.pow((h-.86)/.14,2))),front=max(0,cos(t)),x=r*sin(t)*(1-.30*h*h*front),z=r*cos(t)*1.06;
+  return[x*(1+out),-.64-.60*min(1,h/.93)-(h>.6?.05*(h-.6)*2:0)+(h>.7?.15*Math.exp(-(x*x)/.03)*(h-.7)/.3:0)-.05*h*front,z*(1+out)]};
+ m.sheet((u,v)=>lean(crown(u*TAU,v)),40,22,"#2f3450",1);
+ m.sheet((u,v)=>lean(crown(u*TAU,.02+v*.2,.018)),40,3,"#c4283a",1);
+ const brim=(u,v,dy)=>{const t=u*TAU,r=.66+v*.48,s=sin(t);return lean([r*s,-.645+dy+v*v*(.09*max(0,cos(t))-.13*s*s-.05*max(0,-cos(t))),r*cos(t)*1.02])};
+ m.sheet((u,v)=>brim(u,v,-.018),44,7,"#343a58",1);m.sheet((u,v)=>brim(u,v,.014),44,7,"#232741",-1);
+ m.sheet((u,v)=>{const t=u*TAU,p=brim(u,1,-.018),q=brim(u,1,.014);return p.map((x,i)=>x+(q[i]-x)*v)},44,1,"#5a6390",-1);return m};
 // ---- 3D: one hidden picture all the moons share. Each one draws there, then copies it to its own spot on the page
 const G3=(()=>{const me={ready:false,failed:false};if(typeof MOON_DATA==="undefined"){me.failed=true;return me}
  const VS=`attribute vec3 P,N;attribute vec4 C;attribute vec2 U;uniform mat3 R,Q;uniform vec3 S,T,O;uniform vec4 V;uniform vec4 E;uniform vec4 L;uniform float ps,K,face,t;varying vec3 n,c;varying vec2 u;varying float h;
@@ -93,10 +118,12 @@ const G3=(()=>{const me={ready:false,failed:false};if(typeof MOON_DATA==="undefi
    face(R,O,from,e,l){gl.uniform1f(at.face,1);gl.uniform4f(at.E,...e);gl.uniform4f(at.L,...l);spot(R,[1,1,1],[0,0,0],O);for(const[parts,name]of from){const m=MOON_PARTS.faces[name];if(!m)continue;use(m);for(const q of parts)if(m.s[q])gl.drawElements(gl.TRIANGLES,m.s[q][1],gl.UNSIGNED_SHORT,m.i+m.s[q][0]*2)}gl.uniform1f(at.face,0)},
    ball(c,x,y,z,a,b,d,R,O){flat(ball,ballI,c);spot(R||I,[a,b??a,d??a],[x,y,z],O||[0,0,0]);gl.drawElements(gl.TRIANGLES,f.length,gl.UNSIGNED_SHORT,0)},
    thing(name,x,y,z,s,rz=0,ry=0,color){const m=MOON_PARTS.props[name];if(!m||s<=.01)return;use(m);const a=cos(rz),b=sin(rz),c=cos(ry),d=sin(ry);if(color)gl.uniform4f(at.tint,...hex(color),1);spot([a*c,b*c,-d,-b,a,0,a*d,b*d,c],Array.isArray(s)?s:[s,s,s],[x,y,z],[0,0,0]);gl.drawElements(gl.TRIANGLES,m.s[0][1],gl.UNSIGNED_SHORT,m.i);if(color)gl.uniform4f(at.tint,1,1,1,0)},
-   arm(pts,O,thin=.095,hand=.115){const P=pts.slice(0,LONG),o=new Float32Array(LONG*RING*6);let n=[0,0,1];
+   arm(pts,O,boss=0,thin=.095,hand=.115){const cloth=boss>.03?tint(LIMB,CLOTH,min(1,boss)):LIMB;const P=pts.slice(0,LONG),o=new Float32Array(LONG*RING*6);let n=[0,0,1];
     for(let i=0;i<LONG;i++){const a=P[max(0,i-1)],b=P[min(LONG-1,i+1)];let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],l=hypot(...d)||1;d=d.map(q=>q/l);let k=n[0]*d[0]+n[1]*d[1]+n[2]*d[2];n=n.map((q,j)=>q-d[j]*k);l=hypot(...n);if(l<.05){n=[d[1],-d[0],0];l=hypot(...n)||1}n=n.map(q=>q/l);const m=[d[1]*n[2]-d[2]*n[1],d[2]*n[0]-d[0]*n[2],d[0]*n[1]-d[1]*n[0]];
      for(let j=0;j<RING;j++){const q=TAU*j/RING,c=cos(q),s=sin(q),x=(i*RING+j)*6;for(let e=0;e<3;e++){const u=n[e]*c+m[e]*s;o[x+e]=P[i][e]+u*thin;o[x+3+e]=u}}}
-    flat(soft,softI,LIMB);gl.bufferData(gl.ARRAY_BUFFER,o,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);spot(I,[1,1,1],[0,0,0],O);gl.drawElements(gl.TRIANGLES,ti.length,gl.UNSIGNED_SHORT,0);me.ball(LIMB,...P[0],thin,thin,thin,I,O);me.ball(LIMB,...P[LONG-1],hand,hand,hand,I,O)}});
+    flat(soft,softI,cloth);gl.bufferData(gl.ARRAY_BUFFER,o,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);spot(I,[1,1,1],[0,0,0],O);gl.drawElements(gl.TRIANGLES,ti.length,gl.UNSIGNED_SHORT,0);me.ball(cloth,...P[0],thin,thin,thin,I,O);if(boss>.5)me.ball("#f3f4fa",...P[LONG-3],thin*1.16,thin*1.16,thin*1.16,I,O);me.ball(LIMB,...P[LONG-1],hand,hand,hand,I,O)}});
+  const clothes={};me.wear=(kind,R,O,s,up)=>{let c=clothes[kind];if(!c){const m=kind==="hat"?fedora():suit();c=clothes[kind]={v:gl.createBuffer(),i:gl.createBuffer(),n:m.F.length};gl.bindBuffer(gl.ARRAY_BUFFER,c.v);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.V),gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,c.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(m.F),gl.STATIC_DRAW)}
+   now=null;gl.bindBuffer(gl.ARRAY_BUFFER,c.v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,c.i);[[0,3,0],[1,3,12],[2,4,24]].forEach(([k,n,at])=>{gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,n,gl.FLOAT,false,40,at)});gl.disableVertexAttribArray(3);gl.uniform1f(at.ps,1);spot(R,[s,s,s],[0,up,0],O);gl.drawElements(gl.TRIANGLES,c.n,gl.UNSIGNED_SHORT,0)};
   const flat0=flat;me.ball=(c,x,y,z,a,b,d,Rm,O)=>{flat0(ball,ballI,c);gl.vertexAttribPointer(0,3,gl.FLOAT,false,12,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,12,0);spot(Rm||I,[a,b??a,d??a],[x,y,z],O||[0,0,0]);gl.drawElements(gl.TRIANGLES,f.length,gl.UNSIGNED_SHORT,0)};
   me.ready=true};
  const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
@@ -104,7 +131,7 @@ const G3=(()=>{const me={ready:false,failed:false};if(typeof MOON_DATA==="undefi
  return me})();
 // moods made by mixing the parts of others: [parts, whose]. 1 eyes, 2 shine, 3 brows, 4 mouth, 5 cheeks, 6 tears, 7 glasses
 const MIX={listening:[[[1,2],"staring"],[[3,4],"surprised"],[[5],"idle"]],asking:[[[1,2,4,5],"idle"],[[3],"hi"]],dancing:[[[1,2,5],"happy"],[[4],"hi"]],jumping:[[[1,2,5],"happy"],[[4],"hi"]],eclipse:[[[1,2,4,5],"staring"]]};
-const WRAP={shy:1.07,hug:1.07,cross2:1.07,cross:1.24,chin:1.07};       // arms that lie on his tummy, and how far out
+const I3=[1,0,0,0,1,0,0,0,1],WRAP={shy:1.07,hug:1.07,cross2:1.07,cross:1.24,chin:1.07};       // arms that lie on his tummy, and how far out
 
 return function makeMoon(cv,opt={}){G3.load();
  const g=cv.getContext("2d"),say=opt.say||(()=>{}),talk=(...l)=>say(l[Math.floor(random()*l.length)]);
@@ -168,16 +195,18 @@ return function makeMoon(cv,opt={}){G3.load();
   if(m==="jumping")for(let i=0;i<16;i++){const n=(e*.7+i*.37)%1,q=i*2.4;g.save();g.globalAlpha=a*(1-n);g.translate(cos(q)*(60+n*95),sin(q)*(50+n*50)-40+n*n*90);g.rotate(q+t*6);g.fillStyle=[LIMB,"#ff8d7d","#93dcbc","#9ecbf7","#c9b5f5"][i%5];g.fillRect(-5,-4,10,8);g.restore()}
   if(m==="hi"){g.strokeStyle=LIMB;g.lineWidth=5;g.globalAlpha=a*(.5+.5*sin(t*9));for(const q of[[150,-84,164,-70,162,-50],[112,-100,126,-108,140,-102]]){g.beginPath();g.moveTo(q[0]-8,q[1]);g.quadraticCurveTo(q[2]-8,q[3],q[4]-8,q[5]);g.stroke()}g.globalAlpha=1}};
 
- const three=(m,e,px,py,k,peek,red,fade,yaw,pitch,roll,dt)=>{const d=cv.width/W,O=[px/100,py/100,0],q=still.matches?0:1;G3.start(W,H,d,K*1.0,(opt.drop??9)*K,t);
+ const three=(m,e,px,py,k,peek,red,fade,yaw,pitch,roll,dt)=>{const d=cv.width/W,O=[px/100,py/100,0],q=still.matches?0:1;const boss=to("boss",makeMoon.boss?1:0,dt,95,12),fit=opt.face?1-.17*min(1,max(0,boss)):1-.03*min(1,max(0,boss));G3.start(W,H,d,K*fit,((opt.drop??9)+(opt.face?20:5)*min(1,max(0,boss)))*K,t);
   aim(yaw,pitch,roll);const X=turn([1,0,0]),Y=turn([0,1,0]),Z=turn([0,0,1]),A3=[...X,...Y,...Z];
   const bob=m.peek?abs(sin(t*1.1))*.24*q-.02:0,B=[O[0],O[1]+peek*bob,0];
-  if(!opt.face)for(const f of[-1,1]){const p=turn([f*.36,1,.1]),tap=q&&shown==="grumpy"&&f>0?max(0,sin(t*9))*.08:0,step=q&&shown==="dancing"?max(0,sin(t*7+(f>0?PI:0)))*.1:0;G3.ball("#eed59a",p[0],p[1]-min(0,py)*.0018-tap-step,p[2],.22,.135,.27,A3,B)}
+  if(!opt.face)for(const f of[-1,1]){const p=turn([f*.36,1,.1]),tap=q&&shown==="grumpy"&&f>0?max(0,sin(t*9))*.08:0,step=q&&shown==="dancing"?max(0,sin(t*7+(f>0?PI:0)))*.1:0;G3.ball(boss>.5?"#1b1d2c":"#eed59a",p[0],p[1]-min(0,py)*.0018-tap-step,p[2],.22,.135,.27,A3,B)}
   G3.squash(k);G3.body(A3,B,red);
   const gl=to("cool",m.cool||0,dt,110,15),talk=shown==="listening"?lvl*.9:shown==="laughing"?.18*sin(t*22)*q:shown==="asleep"?.5*sin(t*1.7)*q:shown==="sleepy"?-.35+.45*sin(t*1.4)*q:shown==="crying"?.15*sin(t*12)*q:0,shut=swap>=0?max(.05,abs(swap-.08)/.09):1;
   const from=MIX[worn]||[[[1,2,3,4,5,6,7],worn]];G3.face(A3,B,from,[lid,look.x*.022,look.y*.02,q&&["surprised","amazed","thinking"].includes(shown)?-.02+.02*sin(t*3):0],[max(.05,shut*(1+talk)),1-max(0,talk)*.15,(1-gl)*(m.cool?1.1:0),0]);
+  if(boss>.02&&!m.peek){const s=.9+.1*min(1.04,boss);G3.wear("suit",A3,B,s,0);const on=(r,a,b)=>turn([r*sin(a)*cos(b),r*sin(b),r*cos(a)*cos(b)]);if(boss>.6){const z=min(1,(boss-.6)*2.5);[[.60,.74,.062,"#d8263c"],[.66,.70,.045,"#f0485c"],[.55,.70,.045,"#e63a50"],[.61,.80,.045,"#b81c30"]].forEach(([a,b,r,c])=>G3.ball(c,...on(1.1,a,b),r*z,r*z,r*z,I3,B))}}
+  if(boss>.02)G3.wear("hat",A3,B,1,-(1-boss)*1.9);
   if(!opt.face){aim(spin,0,0);[-1,1].forEach((f,i)=>{const name=m.peek?"wall":m.arms[i],p=(m.peek?[[62,24,106],[62,17,122],[62,36,133]]:A[name]).map((c,j)=>c.map((n,a)=>to("a"+i+j+a,n,dt,130,15))),on=to("w"+i,WRAP[name]?1:0,dt,120,16),far=to("r"+i,WRAP[name]||1.07,dt);let hand=0,lift=0;
    if(q){if(shown==="hi"&&f>0)hand=sin(t*11)*17;if(shown==="dancing"||shown==="laughing")lift=sin(t*(shown==="dancing"?14:20)+i*PI)*9;if(shown==="idle"||shown==="happy")lift=sin(t*2+i)*2.5;if(shown==="furious")lift=sin(t*30+i*2)*3;if(shown==="amazed"||shown==="jumping")lift=sin(t*10+i)*6}
-   const pts=quad(...p.map((c,j)=>[(f*c[0]+hand*j/2)/100,(c[1]+lift*j/2)/100,c[2]/100])).map(([x,y,z])=>[x,y,z+(Math.sqrt(max(.0004,far*far-x*x-y*y))-z)*on]).map(turn).map(([x,y,z])=>m.peek?[x,y,z]:[x*cos(roll)-y*sin(roll),x*sin(roll)+y*cos(roll),z]);G3.arm(pts,m.peek?[0,(1-peek)*1.4,0]:B)})}
+   const pts=quad(...p.map((c,j)=>[(f*c[0]+hand*j/2)/100,(c[1]+lift*j/2)/100,c[2]/100])).map(([x,y,z])=>[x,y,z+(Math.sqrt(max(.0004,far*far-x*x-y*y))-z)*on]).map(turn).map(([x,y,z])=>m.peek?[x,y,z]:[x*cos(roll)-y*sin(roll),x*sin(roll)+y*cos(roll),z]);G3.arm(pts,m.peek?[0,(1-peek)*1.4,0]:B,boss)})}
   if(shown==="eclipse"){const n=min(1,e/3.4),x=n<.42?2.3*(1-n/.42):n<.56?0:-2.3*((n-.56)/.44);G3.ball("#10142e",x,-.02,.9,1.03,1.03,.2)}
   G3.squash(1);const T=G3.thing,a=fade,up=(n,h=.12)=>min(1,n/h,(1-n)/h);
   const lean=to("lean",shown==="leaning"?1:0,dt,120,16);if(lean>.02&&!opt.face)T("post",0,(1-lean)*2.6,0,1);
@@ -237,6 +266,8 @@ return function makeMoon(cv,opt={}){G3.load();
   const bw=to("brow",face.brows?1:0,dt);if(bw>.05)for(const[i,d]of[[0,-1],[1,1]]){const b=face.brows||[[-.05,-.05]],[inn,out]=b[i]||b[0],a=to("bi"+i,inn,dt),z=to("bo"+i,out,dt),y=-.2;line(quad([d*.2,y+a],[d*.33,y+(a+z)/2-.02],[d*.45,y+z]),face.browW||5.5,INK,min(1,bw))}
   mouth(face.mouth,t);
   if(gl>.02){const up=(1-gl)*-1.1,f=p=>p.map(([x,y])=>[x,y+up]);for(const d of[-1,1]){const l=[[d*.09,-.08],[d*.53,-.10],...quad([d*.53,-.10],[d*.53,.20],[d*.32,.19],8),...quad([d*.32,.19],[d*.13,.18],[d*.09,-.08],8)];fill(f(l),"#15132f");line(f([...l,l[0]]),3,"#15132f");const s=((t*.35)%1)*.5-.25;fill(f([[d*.33-.10+s*.3,-.05],[d*.33-.04+s*.3,-.05],[d*.33-.09+s*.3,.10],[d*.33-.13+s*.3,.06]]),"#7f86e0",.8)}line(f(Array.from({length:23},(_,i)=>{const x=-1.1+i*.1;return[x,-.09-.05*max(0,abs(x)-.53)]})),7,"#15132f")}
+  const boss=to("boss",makeMoon.boss?1:0,dt,95,12);if(boss>.02){const k=min(1,max(0,boss));g.save();g.globalAlpha=k;g.beginPath();g.arc(0,0,102,0,TAU);g.clip();path([[-45,58],[45,58],[0,110]],"#f3f4fa",k);path([[-110,30],[-46,56],[0,104],[0,120],[-110,120]],CLOTH,k);path([[110,30],[46,56],[0,104],[0,120],[110,120]],CLOTH,k);path([[-8,60],[8,60],[5,70],[12,96],[0,106],[-12,96],[-5,70]],"#b3202e",k);g.restore();
+   g.save();g.translate(0,-(1-boss)*190);g.rotate(-.13);path([[-66,-66],[-56,-128],[-26,-138],[0,-126],[26,-138],[56,-128],[66,-66]],"#2f3450");path([[-66,-66],[-63,-84],[63,-84],[66,-66]],"#c4283a");g.fillStyle="#343a58";g.beginPath();g.ellipse(0,-66,112,13,0,0,TAU);g.fill();g.restore()}
   if(shown==="eclipse"){g.save();g.beginPath();g.arc(0,0,101,0,TAU);g.clip();const n=min(1,e/3.4),x=n<.42?205*(1-n/.42):n<.56?0:-205*((n-.56)/.44);g.fillStyle="#141938";g.beginPath();g.arc(x,0,102,0,TAU);g.fill();g.restore()}
   if(peek<.5&&!opt.face)arms.filter(a=>a.z>27).forEach(a=>limb(a.pts));
   g.restore();
@@ -278,5 +309,9 @@ return function makeMoon(cv,opt={}){G3.load();
  if(opt.play!==false){addEventListener("pointermove",watch,{passive:true});cv.addEventListener("pointerdown",down);cv.addEventListener("pointermove",go);cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.style.touchAction="pan-y";cv.style.cursor="grab"}
  function stop(){dead=true;cancelAnimationFrame(raf);eyeOn.disconnect();removeEventListener("pointermove",watch);document.removeEventListener("visibilitychange",vis)}
  size();if(rest!=="idle"){shown=worn=rest;face=M[rest]}draw(.016);then=performance.now();nudge();
+ // the suit goes on with a spin, and the glasses for a moment
+ let dressed=!!makeMoon.boss;if(dressed){s.boss=1;v.boss=0}const change=()=>{if(dead)return makeMoon.on.delete(change);if(dressed===!!makeMoon.boss)return;dressed=!dressed;if(!still.matches){whirl(1);spinV=17}lastTouch=t;feel(dressed?"cool":"happy",dressed?3.4:2);nudge()};makeMoon.on.add(change);
  return{whole:on=>{if(!!opt.face===!on)return;opt.face=!on;opt.wide=on?318:270;opt.tall=on?286:250;opt.drop=on?9:0;size()},mood:(n,secs)=>{if(n==="spin"){whirl(1);spinV=20;feel("happy",3);return}feel(n,secs);lastTouch=t},rest:n=>{if(!M[n]||n===rest)return;const was=rest;rest=n;if(!until||shown===was){until=0;set(n)}},level:x=>{level=x},poke,stop,names:NAMES,get now(){return shown}}}
 })();
+makeMoon.on=new Set();makeMoon.boss=false;                                  // everybody changes clothes together
+makeMoon.suit=on=>{if(makeMoon.boss===!!on)return;makeMoon.boss=!!on;makeMoon.on.forEach(f=>f())};
