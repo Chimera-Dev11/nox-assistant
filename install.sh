@@ -66,7 +66,10 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <key>CFBundleVersion</key><string>1</string>
 <key>LSUIElement</key><true/>
 <key>NSMicrophoneUsageDescription</key><string>Nox listens for "hey Nox". Audio stays on this Mac.</string>
-<key>NSAppleEventsUsageDescription</key><string>Nox closes apps when you ask it to.</string>
+<key>NSAppleEventsUsageDescription</key><string>Nox plays your music and closes apps when you ask it to.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>You asked Nox about a file. He looks at the names here to find it.</string>
+<key>NSDesktopFolderUsageDescription</key><string>You asked Nox about a file. He looks at the names here to find it.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>You asked Nox about a file. He looks at the names here to find it.</string>
 </dict></plist>
 PLIST
 cat > "$APP/Contents/MacOS/nox" <<'RUN'

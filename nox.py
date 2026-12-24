@@ -48,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.50.0"
+VERSION = "0.50.1"
 
 
 class NoxError(Exception):
@@ -68,7 +68,7 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "panic": True, "easy": False, "kind": ""}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
-           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big"), "kind": ("", "content creator", "gamer", "coder", "musician", "artist", "maker", "big brain", "athlete"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
+           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big"), "kind": ("", "content creator", "gamer", "coder", "musician", "artist", "maker", "big brain", "athlete", "chiller", "people person", "foodie", "animal lover"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
            "gender": ("", "girl", "boy", "private"),
            "faith": ("", "Catholic", "Christian", "Jewish", "Muslim", "Hindu", "Buddhist", "not religious", "private")}
 FILE_LOCK = threading.RLock()
@@ -5137,6 +5137,8 @@ class Shelf:
             self.it, self.when = to, time.time()
             return f"Made the folder {to.name}, in {to.parent.name}"
         if do == "count" and b.lower() == "everything":
+            if not self.kind(a) and not re.fullmatch(r"screen ?shots?", a, re.I):
+                return None                                    # "how many planets are there"
             files, _ = self.pick("all " + a.rstrip("s") + "s")
             return f"{len(files)} {a}" if files else None
         if do in ("count", "which", "last"):
@@ -5163,6 +5165,8 @@ class Shelf:
                 return f"{top.name} is already clean"
             kinds = list(dict.fromkeys(new.parent.name for _, new in pairs))
             return PENDING.ask(f"Sort {len(pairs)} files in {top.name}?", f"They go into folders there: {listed(kinds)}. Nothing is deleted, and you can say “undo”.", lambda: f"Sorted {len(self.carry(pairs))} files. Say “undo” to put them back", always=True)
+        if do in ("open", "find", "move", "copy", "trash") and not (self.ABOUT.search(f"{a} {b}") or self.MAYBE.search(f"{a} {b}") or re.match(r"(?:the|my|that|this|it|them)\b", a, re.I)) and (find_app(a, installed_apps()) or site_url(a) or do in ("open", "find")):
+            return None                                        # "open YouTube" has nothing to do with your files, so don't go looking
         files, many = self.pick(a)
         if do == "open":
             if not files or many or not re.search(r"\b(?:newest|latest|last|just|recent|download(?:ed)?|i got|zip file)\b", a, re.I) and self.near(a) < .95 and not (re.match(r"(?:my|the) ", a, re.I) and re.search(r" (?:file|list|report|essay|worksheet|homework|project|photo|picture|pdf|document)$", a, re.I)) and a.lower() != files[0].name.lower():
@@ -5274,6 +5278,7 @@ class Shelf:
                 return did
         return self.loose(t)
 
+    MAYBE = re.compile(r"\b(?:zip|unzip|unpack|extract|compress|rename|relocate|delete|trash|erase|wipe|nuke|throw|ditch|duplicate|spare|storage|download(?:ed)?|setup|report|budget|homework|photo|picture|project|paper|notes|\w+\.(?:pdf|docx?|txt|png|jpe?g|mp[34]|zip|dmg|csv|xlsx?|pptx?))\b", re.I)
     ABOUT = re.compile(rf"\b(?:files?|folders?|zip|{PLACES}|screen ?shots?|pdfs?|essays?|worksheets?|trash)\b", re.I)
 
     def reword(self, text):
@@ -5370,6 +5375,8 @@ class Shelf:
 
     def guess(self, text):
         """Said in a way he has no rule for. He guesses from what he practiced, and asks before he changes anything."""
+        if not self.ABOUT.search(text) and not self.MAYBE.search(text):      # looking makes macOS ask about your folders, so only when it's about files
+            return None
         if len(text) > 160 or re.search(r"\b(?:reminder|note|timer|alarm|app|tab|message|email|playlist|widget|password|window|world|mod|schedule|list)s?\b", re.sub(r"\blists?(?= of| my| the)|to ?do list", "", text), re.I) or not (got := self.masked(text)):
             return None
         ws, file, places = got

@@ -2,6 +2,16 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.50.1
+
+**New**
+- The quiz: "Skip this one" for a single question, and "Write my own". He knows over 450 words for it, slang too, like "slacking", "yapping" and "bedrotting"
+- Four new results: chiller, people person, foodie and animal lover. And if nothing fits you, he says that's fine instead of guessing
+
+**Fixed**
+- Nox looked through your folders even for "open YouTube", so macOS would ask for permission for no clear reason. Now he only looks when you talk about files, and the question says why
+- That also makes everyday commands faster when you have lots of files
+
 ## 0.50.0
 
 **New**

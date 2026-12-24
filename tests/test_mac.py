@@ -225,3 +225,10 @@ def test_clear_memory_forgets_what_he_learned_too(m):
         (nox.BASE / f).write_text("{}")
     nox.Nox().ui_clear(memory=True)
     assert not (nox.BASE / "practice.json").exists() and not (nox.BASE / "songs.json").exists()
+
+
+@pytest.mark.parametrize("say", ["open youtube", "open discord", "what time is it", "tell me a joke", "how many planets are there", "play some music", "set a timer for 5 minutes", "who invented the telephone", "turn it up", "find a good recipe", "good morning"])
+def test_he_doesnt_look_in_your_folders_for_nothing(m, monkeypatch, say):
+    """macOS asks for permission the first time, so it has to be about files."""
+    monkeypatch.setattr(nox.Shelf, "every", staticmethod(lambda *a: pytest.fail("looked in the folders")))
+    m.tell(say)
