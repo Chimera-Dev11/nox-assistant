@@ -4395,3 +4395,88 @@ def test_a_playlist_and_something_else(monkeypatch):
     monkeypatch.setattr(nox.Beats, "playlist", lambda self, name, app, mix: done.append(name) or f"Playing {name}")
     monkeypatch.setattr(nox, "do", lambda a, apps: done.append((a["type"], a["target"])) or "Volume 30")
     assert nox.handle("play my gym playlist and turn the volume to 30").startswith("Playing gym") and done[0] == "gym" and len(done) == 2
+
+
+# ---------------------------------------------------------------- stats, things he does by himself, and teaching him
+STAT_NOW = datetime.datetime(2026, 12, 24, 20, 0)
+
+
+def asked(heard, days_ago=0, hour=16, minute=0, ok=True, how="voice", did="Done"):
+    at = datetime.datetime.combine(STAT_NOW.date() - datetime.timedelta(days=days_ago), datetime.time(hour, minute))
+    nox.add_history(how, heard, did, ok, ts=at.timestamp())
+
+
+@pytest.mark.parametrize("said, kind", [("play my gym playlist", "Music"), ("remind me to play chess", "Reminders and timers"), ("open discord", "Opening things"), ("what's the weather", "Weather and news"),
+    ("what is 12 times 8", "Math and measuring"), ("volume 40", "Mac controls"), ("who is messi", "Questions"), ("tell me a joke", "Fun"), ("move the pdf to my desktop", "Files"), ("blorbo", "Something else"),
+    ("tell leo i'm late", "Writing and messages"), ("mine 16 iron", "Minecraft"), ("abre discord", "Opening things")])
+def test_every_ask_goes_in_one_category(said, kind):
+    assert nox.STATS.kind(said) == kind
+
+
+def test_stats_are_counted_right():
+    for i in range(3):
+        asked("play music", i)
+    asked("open discord", 1, 9)
+    asked("play music", 8)
+    asked("play music", 40)                                     # too old for the 4 weeks, but it's in the total
+    asked("yes", 0)
+    asked("eat", 0, how="reminder")                             # neither of those is asking for something
+    d = nox.STATS.all(STAT_NOW.timestamp())
+    assert (d["total"], d["lately"], d["week"], d["before"], d["streak"], d["worked"]) == (6, 5, 4, 1, 3, 100)
+    assert d["kinds"] == [("Music", 4), ("Opening things", 1)] and d["days"][-3:] == [1, 2, 1] and sum(d["days"]) == 5 and d["hours"][16] == 4 and d["said"] == [["play music", 4]]
+    assert json.dumps(d)
+    said = nox.STATS.recap(STAT_NOW.timestamp())
+    assert "4 things, 3 more than last week" in said and "mostly music, then opening things" in said and "around 4 PM" in said
+    nox.remove_history()
+    assert nox.STATS.all(STAT_NOW.timestamp())["kinds"] == [] and "much yet" in nox.handle("show me my stats")
+
+
+def test_stats_never_show_a_password():
+    for _ in range(4):
+        asked(nox.private("my password is hunter2"), ok=False)
+    d = nox.STATS.all(STAT_NOW.timestamp())
+    assert "hunter2" not in json.dumps(d) and d["said"] == [] and d["missed"] == [] and d["kinds"][0][0] == "Passwords"
+
+
+def test_he_spots_what_you_ask_at_the_same_time():
+    for i, m in enumerate((0, 10, 4, 7)):
+        asked("play music", i + 1, 16, m)
+        asked("open safari", i + 1, 5 + i * 4)                  # every day, but never at the same time
+        asked("delete my downloads", i + 1, 16, m)              # he never does this one alone
+    assert nox.STATS.all(STAT_NOW.timestamp())["spotted"] == [{"say": "play music", "when": "every day at 4:05 pm", "days": 4}]
+    nox.Nox.ui_no_auto(None, "play music")
+    assert nox.STATS.all(STAT_NOW.timestamp())["spotted"] == []
+
+
+def test_he_does_things_by_himself():
+    def items():
+        with nox.reminders() as r:
+            return [dict(i) for i in r]
+    for said in ("every weekday at 4 pm open spotify", "open discord every day at 5", "play music every morning", "every day at 8 am, tell me the weather"):
+        assert "by myself" in nox.handle(said), said
+    assert items()[0]["do"] == "open spotify" and items()[0]["repeat"] == {"days": [0, 1, 2, 3, 4]}
+    assert nox.handle("every weekday at 4 pm open spotify") == "I already do that"
+    for said in ("every day at 5 send leo a message", "delete my downloads every night", "start over every day", "every day at 9 open my passwords", "every minute open spotify"):
+        with pytest.raises(nox.NoxError):
+            nox.handle(said)
+    assert len(items()) == 4
+    one, now = items()[0], items()[0]["due"]
+    assert nox.AUTO.ready(one, now + 5) and not nox.AUTO.ready(one, now + 3600)          # the Mac slept through it
+    assert not nox.AUTO.ready({**one, "do": "delete my downloads"}, now)                  # even if somebody changes the file
+    due, left = nox.take_due(now + 1)
+    assert any(i.get("do") == "open spotify" and i["due"] > now for i in left)
+    assert nox.handle("cancel the spotify reminder") == "Canceled: Open spotify"
+    assert "do" not in {k for i in items() for k in i if i["label"] == "Eat"} and "Eat every day" in nox.handle("remind me every day at 5 to eat")
+
+
+def test_teaching_him_what_you_meant():
+    asked("vibe time", ok=False, did="I didn't get that")
+    asked("open the thing", 1, ok=False)
+    asked("open the thing", 0)                                  # it worked later
+    assert nox.STATS.all(STAT_NOW.timestamp())["missed"] == [["vibe time", "I didn't get that"]]
+    assert "means" in nox.STATS.teach("vibe time", "flip a coin") and nox.STATS.all(STAT_NOW.timestamp())["missed"] == []
+    assert nox.match_sequence("vibe time")
+    for a, b in (("x y", ""), ("same thing", "Same thing"), ("cool word", "my password is hunter2")):
+        with pytest.raises(nox.NoxError):
+            nox.STATS.teach(a, b)
+    assert "means" in nox.handle("when I say lights out, do dark mode on")

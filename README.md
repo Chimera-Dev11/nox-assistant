@@ -214,6 +214,8 @@ He uses a small AI, so for doctor, money or legal papers, check with a person to
 | :-- | :-- |
 | "Set a pizza timer for 10 minutes" | As many as you want, each with a name |
 | "Remind me tonight to charge my phone" | Reminders and alarms |
+| "Every day at 4, open Spotify" | He does it by himself |
+| "How was my week" | What you ask for the most, from your History |
 | "Add milk to my shopping list" | Puts it on that widget, or makes one |
 | "Mining trip" | Runs your own list of steps. Make them in Sequences |
 

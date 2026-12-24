@@ -48,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.52.0"
+VERSION = "0.53.0"
 
 
 class NoxError(Exception):
@@ -3257,6 +3257,131 @@ class About:
 ABOUT = About()
 
 
+class Stats:
+    """What you ask for the most, when, and what he didn't get. It's counted from History each time and never saved anywhere else, so clearing History clears this too."""
+    DAYS = 28
+    KINDS = [(k, re.compile(p, re.I)) for k, p in (
+        ("Reminders and timers", r"remind|\btimers?\b|\balarms?\b|wake me|recu[eé]rda"), ("Minecraft", r"minecraft|baritone|creeper|^(?:mine|chop|farm|explore)\b|\bmods?\b"),
+        ("Passwords", r"password|passcode|contraseña"), ("Music", r"\bmusic|songs?\b|spotify|playlist|\balbum|^(?:play|pause|skip|next|shuffle)\b|m[uú]sica"),
+        ("Files", r"\b(?:files?|folders?|zip|unzip|downloads?|desktop|pdfs?|rename|trash|screenshots?)\b"), ("School", r"homework|school|\bdue\b|essay|worksheet|\btarea\b"),
+        ("Weather and news", r"weather|\brain|umbrella|\bnews\b|clima"), ("Writing and messages", r"whisper mode|\b(?:write|type|email|text|message|tell|send)\b(?! me\b)|\bnote\b"),
+        ("Math and measuring", r"\d\s*(?:[-+*/x%]|plus|minus|times|divided|percent)|\bconvert\b|how many .+ (?:in|is) |square root|calculat"),
+        ("Mac controls", r"volume|bright|dark mode|light mode|\bmute|wi-?fi|battery|\bwindows?\b|\btabs?\b|louder|quieter|turn it (?:up|down)|\block\b|volumen"),
+        ("Fun", r"\bjokes?\b|meme|\bcoin\b|\bdice\b|\bgames?\b|dance|barrel roll|fun fact|\bverse\b"),
+        ("Opening things", r"^(?:(?:can|could) you |please )*(?:open|close|launch|start|quit|go to|pull up|put|abre|cierra)\b|\bmode$"),
+        ("Questions", r"^(?:who|what|when|where|why|how|is|are|does|do|did|can|could|will|which|qui[eé]n|qu[eé]|cu[aá]l)\b|search|google|look up"))]
+    NOT_ASKING = re.compile(r"(?:yes|yeah|yep|no|nope|ok(?:ay)?|sure|stop|cancel|never ?mind|send it|hey nox|s[ií])", re.I)
+    ASK = re.compile(r"(?:(?:show(?: me)?|open|what(?:'s| are| is)|tell me|read me|how are) )?(?:my |the )?(?:nox )?(?:stats|statistics|weekly recap|recap|week in review)|how was my week(?: with you)?|"
+                     r"what (?:do|did|have) i (?:ask|asked|say|said|use)(?: you)?(?: about| for)?(?: the)? most(?: often)?|what(?:'s| is) my (?:most|top)(?: (?:asked|used|common|popular))?(?: about)? (?:category|thing|topic|command)|"
+                     r"(?:what are )?my top categories|how many (?:things|questions|times) have i asked(?: you)?(?: things)?", re.I)
+
+    def kind(self, heard):
+        return next((k for k, words in self.KINDS if words.search(heard.strip())), "Something else")
+
+    def rows(self, now):
+        with history_db() as db:
+            rows = db.execute("select ts,heard,did,ok from history where how in ('voice','typed') and ts<=? order by ts", (now,)).fetchall()
+        return [(ts, heard or "", did or "", bool(ok)) for ts, heard, did, ok in rows if not self.NOT_ASKING.fullmatch(clean(heard or ""))]
+
+    def all(self, now=None):
+        now = now or time.time()
+        rows, today = self.rows(now), datetime.date.fromtimestamp(now)
+        ago = lambda ts: (today - datetime.date.fromtimestamp(ts)).days
+        lately = [r for r in rows if ago(r[0]) < self.DAYS]
+        days, hours = [0] * self.DAYS, [0] * 24
+        for ts, *_ in lately:
+            days[self.DAYS - 1 - ago(ts)] += 1
+            hours[datetime.datetime.fromtimestamp(ts).hour] += 1
+        used, streak = {ago(r[0]) for r in rows}, 0
+        first = 0 if 0 in used else 1                          # today isn't over yet
+        while first + streak in used:
+            streak += 1
+        week = days[-7:]
+        kinds = collections.Counter(self.kind(r[1]) for r in lately).most_common()
+        return {"total": len(rows), "lately": len(lately), "week": sum(week), "before": sum(days[-14:-7]), "days": days, "hours": hours, "streak": streak,
+                "worked": round(100 * sum(r[3] for r in lately) / len(lately)) if lately else 0,
+                "kinds": sorted(kinds, key=lambda k: k[0] == "Something else"),
+                "topics": collections.Counter(n for r in lately for n, w in TOPICS.items() if w.search(r[1])).most_common(5),
+                "said": [[h, n] for h, n in self.most_said(lately)], "missed": self.missed(lately), "spotted": self.spotted(rows, now),
+                "nightly": load_settings()["clear_history"], "from": today.toordinal() - self.DAYS + 1 - datetime.date(1970, 1, 1).toordinal()}
+
+    def most_said(self, rows):
+        words, count = {}, collections.Counter()
+        for _, heard, _, _ in rows:
+            if heard != HIDDEN and plain(heard):
+                words[plain(heard)] = heard[:80]
+                count[plain(heard)] += 1
+        return [(words[k], n) for k, n in count.most_common(5) if n > 1]
+
+    def missed(self, rows):
+        """The last things that didn't work and still haven't, so you can say what you meant."""
+        fine, out = {plain(r[1]) for r in rows if r[3]} | {plain(q["phrase"]) for q in load_sequences()}, {}
+        for _, heard, did, ok in reversed(rows):
+            if not ok and did != "Stopped" and heard != HIDDEN and len(heard) <= 80 and plain(heard) and plain(heard) not in fine:
+                out.setdefault(plain(heard), [heard, did[:140]])
+        return list(out.values())[:4]
+
+    def spotted(self, rows, now):
+        """Things you ask for around the same time on different days. He offers to do them by himself."""
+        said, no = {}, ROUTINES.load()["no"]
+        with reminders() as items:
+            has = {plain(i["do"]) for i in items if isinstance(i.get("do"), str)}
+        for ts, heard, _, ok in rows:
+            if ok and now - ts < 14 * 86400 and heard != HIDDEN:
+                said.setdefault(plain(heard), []).append((datetime.datetime.fromtimestamp(ts), heard))
+        out = []
+        for key, times in said.items():
+            words = clean(times[-1][1])
+            if key in has or "auto:" + key[:34] in no or not AUTO.ok(words):
+                continue
+            minutes = sorted(t.hour * 60 + t.minute for t, _ in times)
+            usual = minutes[len(minutes) // 2]
+            days = {t.date() for t, _ in times if abs(t.hour * 60 + t.minute - usual) <= 45}
+            if len(days) < 3 or len(days) < .6 * len({t.date() for t, _ in times}):
+                continue
+            h, m = divmod(min(1435, round(usual / 5) * 5), 60)
+            every = "every weekday" if len(days) > 3 and all(d.weekday() < 5 for d in days) else "every day"
+            out.append({"say": words[:80], "when": f"{every} at {h % 12 or 12}:{m:02d} {'pm' if h > 11 else 'am'}", "days": len(days)})
+        return sorted(out, key=lambda x: -x["days"])[:3]
+
+    def recap(self, now=None):
+        d = self.all(now)
+        if d["lately"] < 5:
+            return "You haven't asked me much yet. Ask me again in a few days"
+        diff = d["week"] - d["before"]
+        out = [f"This week you asked me {d['week']} thing{'s' * (d['week'] != 1)}" + (f", {abs(diff)} {'more' if diff > 0 else 'fewer'} than last week" if diff and d["before"] else "")]
+        top = [k.lower().replace("minecraft", "Minecraft").replace("mac ", "Mac ") for k, _ in d["kinds"][:2]]
+        out.append(f"Lately it's mostly {top[0]}" + (f", then {top[1]}" if len(top) > 1 else ""))
+        busy = max(range(24), key=lambda h: d["hours"][h])
+        out.append(f"You talk to me most around {busy % 12 or 12} {'PM' if busy > 11 else 'AM'}")
+        if d["streak"] > 2:
+            out.append(f"That's {d['streak']} days in a row")
+        if d["spotted"]:
+            out.append(f"You often say “{d['spotted'][0]['say']}” around the same time. I can do it by myself, look in Stats")
+        return ". ".join(out)
+
+    def teach(self, words, means):
+        """"When I say this, do that." It's a sequence, so you can change it or delete it there."""
+        words, means = (re.sub(r"\s+", " ", re.sub(r"[{}]", "", str(x))).strip(" .!?,")[:120] for x in (words, means))
+        if not plain(words) or not plain(means):
+            raise NoxError("Type what you meant")
+        if plain(words) == plain(means):
+            raise NoxError("That's the same thing. Say it a different way")
+        if private(words) != words or private(means) != means:
+            raise NoxError("I don't keep card numbers or codes like that")
+        store_sequence({"name": words, "phrase": words, "steps": [{"type": "command", "value": means}]})
+        return f"Got it. “{words[:80]}” means “{means}” now"
+
+    def talk(self, text):
+        t = clean(text).replace("\u2019", "'").strip(" .!?,")
+        if m := re.fullmatch(r"(?:when|if|whenever) i say (.+?),? (?:i mean|it means|that means|do|you should|then) (.+)", t, re.I):
+            return self.teach(m[1], m[2])
+        return self.recap() if self.ASK.fullmatch(t) else None
+
+
+STATS = Stats()
+
+
 # ---- a Bible verse for every hour, from the World English Bible (public domain), in verses.txt
 def verses():
     """[{"where": "John 3:16", "text": "..."}]. Some books are only in Catholic Bibles, so only Catholics get those."""
@@ -3901,6 +4026,8 @@ def every_command():
             "Elements": [f"what is the symbol for {n}" for n in WORDS.elements],
             "Time around the world": [f"what time is it in {n}" for n in WORDS.zones],
             "Quick facts": list(WORDS.facts),
+            "Your stats": ["show me my stats", "how was my week", "what do i ask you the most"],
+            "By himself": ["every day at 4 pm open spotify", "every weekday at 7 am tell me the weather", "play music every morning"],
             "Quick answers": ["what time is it", "what day is it", "flip a coin", "roll a dice", "roll a d20", "tell me a joke", "what is 12 times 8",
                               "15 percent of 80", "convert 5 feet to centimeters", "72 f in c", "how do you spell necessary",
                               "how many days until christmas", "pick a number between 1 and 10", "how many words did i copy", "read what i copied",
@@ -5969,6 +6096,58 @@ def arrange(names, how, apps):
 
 
 # ================================================================ "in 2 minutes, open Spotify"
+class Auto:
+    """Commands he does by himself, again and again: "every day at 4, open Spotify". They sit with the reminders, so that's where you see and cancel them."""
+    DO = (r"(?:(?:open|close|play|pause|start|put on|turn (?:on|off|up|down)|mute|unmute|go to|show me|tell me|read me|give me|set (?:the |my )?(?:volume|brightness)|dim|lock|check|volume|brightness|"
+          r"what(?:'s| is)|how(?:'s| is))\b.+|(?:\w+ ){1,3}mode|(?:un)?mute|play|pause)")
+    WHEN = (r"(?:every (?:single )?(?:day|night|morning|afternoon|evening|weekday|weekend|other day|hour|minute|\d+ (?:minutes|hours|days)|(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day(?:,? and |, | )?)+)|daily)"
+            r"(?: (?:at|around) (?:\d{1,2}(?::\d\d)?(?: ?[ap]\.?m\.?)?|noon|midnight))?(?: in the (?:morning|afternoon|evening)| at night)?")
+    AT = r"at (?:\d{1,2}(?::\d\d)?(?: ?[ap]\.?m\.?)?|noon|midnight)"
+    FIRST = re.compile(rf"(?P<when>{WHEN}|{AT} {WHEN})[\s,]+(?:(?:can|could|will|would) you |please |i want you to )*(?P<do>{DO})", re.I)
+    LAST = re.compile(rf"(?:(?:can|could|will|would) you |please |i want you to )*(?P<do>{DO}?)[\s,]+(?P<when>{WHEN}|{AT} {WHEN})", re.I)
+    # nothing that sends, buys or throws away while you aren't looking
+    NEVER = re.compile(rf"\b(?:delete|trash|erase|send|message|text|email|buy|pay|order|remind|timer|alarm|install|download|reset|clear|start over|forget|danger mode)\b|{PASSWORD_WORD}", re.I)
+    LATE = 900                                                 # seconds. If the Mac slept through it, he waits for the next time
+
+    def ok(self, words):
+        return bool(re.fullmatch(self.DO, words, re.I)) and not self.NEVER.search(words) and private(words) == words and not PANIC.WORDS.fullmatch(words)
+
+    def talk(self, text):
+        t = re.sub(r"\s+", " ", clean(text)).replace("\u2019", "'").strip(" .!?,")
+        m = self.FIRST.fullmatch(t) or self.LAST.fullmatch(t)
+        if not m and re.fullmatch(rf"(?:{self.WHEN}|{self.AT} {self.WHEN})[\s,]+(?:send|text|email|message|buy|pay|order|delete|trash|erase)\b.+|(?:send|text|email|message|buy|pay|order|delete|trash|erase)\b.+ (?:{self.WHEN}|{self.AT} {self.WHEN})", t, re.I):
+            raise NoxError("I don't do that one by myself, only when you're here to say yes")
+        if not m or re.match(r"(?:what|how)", m["do"], re.I) and not re.search(r"\bat\b|morning|night|evening|afternoon", m["when"], re.I):
+            return None                                        # "how is it every day" is a question
+        do = m["do"].strip(" ,")
+        if not self.ok(do):
+            raise NoxError("I don't do that one by myself, only when you're here to say yes")
+        return self.add(do, m["when"])
+
+    def add(self, do, when):
+        due, _, repeat = parse_when(f"remind me {when} to do it")
+        if not repeat:
+            raise NoxError("Say how often, like “every day at 4”")
+        if repeat.get("seconds", 300) < 300:
+            raise NoxError("That's too often. Every 5 minutes is the most")
+        do = str(do)[:120]
+        with reminders() as items:
+            mine = [i for i in items if i.get("do")]
+            if any(plain(i["do"]) == plain(do) and i.get("repeat") == repeat and nice_time(i["due"]) == nice_time(due) for i in mine):
+                return "I already do that"
+            if len(mine) >= 30:
+                raise NoxError("I already do 30 things by myself. Cancel one first, in Reminders")
+            items.append(item := {"due": due, "label": (do[:1].upper() + do[1:])[:60], "repeat": repeat, "do": do})
+        return f"Okay, {say_when(item)} I'll do this by myself: {do}. You can cancel it in Reminders"
+
+    def ready(self, item, now):
+        """Should he do it now? Not if it's long past, like when the Mac was asleep."""
+        return isinstance(item.get("do"), str) and now - item["due"] < self.LATE and self.ok(item["do"])
+
+
+AUTO = Auto()
+
+
 class Later:
     """Commands that wait. They're only kept while Nox is on, and "stop everything" clears them."""
     WAIT = rf"(?:in|after) (?:about )?{AMOUNT}"
@@ -10534,7 +10713,7 @@ def handle(text, early=()):
         return reply
     if reply := panic_talk(text):
         return reply
-    if reply := easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or BUILD.talk(text) or BEATS.talk(text) or FORMS.talk(text) or SHELF.talk(text) or TABLES.talk(text):
+    if reply := STATS.talk(text) or AUTO.talk(text) or easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or BUILD.talk(text) or BEATS.talk(text) or FORMS.talk(text) or SHELF.talk(text) or TABLES.talk(text):
         return reply
     if picked := READER.pick(text):                       # "which one should I read?"
         return picked
@@ -13061,6 +13240,20 @@ class Nox:
             items[:] = [i for i in items if (i["due"], i["label"]) != (due, label)]
         self.waiting = [i for i in self.waiting if (i["due"], i["label"]) != (due, label)]
 
+    def ui_stats(self):
+        return STATS.all()
+
+    def ui_means(self, words, means):
+        return STATS.teach(words, means)
+
+    def ui_auto(self, words, when):
+        if not AUTO.ok(str(words)):
+            raise NoxError("I can't do that one by myself")
+        return AUTO.add(str(words), str(when)[:60])
+
+    def ui_no_auto(self, words):
+        ROUTINES.no("auto:" + plain(str(words))[:34])
+
     def ui_history(self, search=""):
         return read_history(str(search))
 
@@ -13613,7 +13806,7 @@ class Remote:
     Only a scrambled copy of the key is stored here."""
     PORT, FILE = 8737, BASE / "remotes.json"
     ALLOWED = {"state", "toggle", "talk", "stop", "command", "sequences", "save_sequence", "delete_sequence",
-               "run_sequence", "autopilot", "new_world", "add_reminder", "cancel_reminder", "history",
+               "run_sequence", "autopilot", "new_world", "add_reminder", "cancel_reminder", "history", "stats", "means", "auto", "no_auto",
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
@@ -13945,6 +14138,10 @@ def main():
                 bubble.show(nudge, 12)
             due, nox.waiting = take_due(time.time())
             for item in due:
+                if item.get("do"):                             # he does it himself, so nothing rings
+                    if AUTO.ready(item, time.time()) and not locked:
+                        nox.start(lambda words=item["do"]: handle(words), "reminder", item["do"])
+                    continue
                 bubble.show("⏰ " + item["label"], 60)
                 add_history("reminder", item["label"], "Rang")
                 label = "Reminder" if locked else item["label"]

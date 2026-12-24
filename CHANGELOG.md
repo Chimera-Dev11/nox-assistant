@@ -2,6 +2,13 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.53.0
+
+- **Stats**, in Utility: what you ask for the most, when you talk to Nox, and a calendar of moons that get fuller the more you asked that day. Say "how was my week". It's counted from History each time you open it, so nothing new is saved and clearing History clears it.
+- **He does things by himself.** "Every day at 4, open Spotify", "every weekday at 7 AM, tell me the weather". They sit in Reminders, where you can cancel them. He never sends, buys or deletes anything this way, and if the Mac was asleep he waits for the next time.
+- **He notices.** Ask for the same thing around the same time on three days and Stats offers to do it for you.
+- **Teach him.** Stats shows the last things he didn't get. Type what you meant, or say "when I say lights out, do dark mode on".
+
 ## 0.52.0
 
 Reminders work the way you'd say them now, and a lot of small mistakes are gone.
