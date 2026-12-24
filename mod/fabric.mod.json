@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "nox-helper",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Nox helper",
   "description": "Lets Nox, the voice assistant on your Mac, tell Baritone what to do, and tells Nox when it's done.",
   "authors": ["Chimera"],

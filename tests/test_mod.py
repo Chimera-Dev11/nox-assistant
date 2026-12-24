@@ -49,6 +49,8 @@ def test_it_works_says_what_and_says_done(built, tmp_path):
         s = until(box, lambda s: s["busy"] and s["doing"])
         assert s["id"] == "a1" and s["doing"] == "Mine mine diamond_ore" and s["where"] == "10 -58 7"
         assert until(box, lambda s: s["result"] == "done")["id"] == "a1"
+        send(box, "look1", "nox look")
+        assert until(box, lambda s: s["id"] == "look1" and s["result"] == "done")["facing"] == "-91.5"
         send(box, "a2", "dance")
         assert "doesn't know" in until(box, lambda s: s["id"] == "a2" and s["result"].startswith("error"))["result"]
         send(box, "a3", "boom")

@@ -29,7 +29,7 @@ nox.installed_apps = lambda: {n: f"/Applications/{n}.app" for n in ("Spotify", "
 nox.online = lambda: True
 
 SEEDS = [re.sub(r"[“”]", "", x) for group in nox.every_command().values() for x in group] + [
-    "schedule right now", "when I get home, open Spotify", "easy mode", "panic mode", "I'm safe", "read this to me", "the second one", "is dlscord.com a scam", "yes", "no", "all of it", "undo", "add milk to my list", "remind me in 5 minutes to eat"]
+    "schedule right now", "when I get home, open Spotify", "easy mode", "panic mode", "I'm safe", "read this to me", "the second one", "is dlscord.com a scam", "build a little house in minecraft", "make a road to my house in minecraft", "take down the castle", "remember this place as home", "set up my world in modrinth", "turn on cheats in my world", "add sodium from modrinth", "make a mod with a fire sword", "what's the total in the csv", "yes", "no", "all of it", "undo", "add milk to my list", "remind me in 5 minutes to eat"]
 JUNK = ["", " ", "...", "???", "\u00f1\u00e1\u00e9", "\U0001F600", "\u202e", "0", "-1", "99999999999999999999", "1/0", "at 25:99", "%s", "{text}", "\\", "'", '"', "<b>", "(", "[", "*", "a" * 500, "\n", "\t", "NaN", "of", "my", "the", "and", "then", "to", "in", "no wait", "um", "please", "é"]
 
 

@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 public final class Helper implements net.fabricmc.api.ClientModInitializer {
     private final Path folder;
     private final ConcurrentLinkedQueue<String[]> waiting = new ConcurrentLinkedQueue<>();
-    private volatile String id = "", asked = "", result = "ready", doing = "", where = "";
+    private volatile String id = "", asked = "", result = "ready", doing = "", where = "", facing = "";
     private volatile boolean busy;
     private volatile long sentAt;
     private Object baritone;
@@ -126,7 +126,8 @@ public final class Helper implements net.fabricmc.api.ClientModInitializer {
                 return;
             }
             String[] next = waiting.poll();
-            if (next != null) {
+            boolean look = next != null && next[1].equals("nox look");      // only wants to know where you are
+            if (next != null && !look) {
                 Object commands = call(baritone, "getCommandManager", "baritone.api.IBaritone");
                 Object ok = Class.forName("baritone.api.command.manager.ICommandManager").getMethod("execute", String.class).invoke(commands, next[1]);
                 boolean good = Boolean.TRUE.equals(ok);
@@ -134,7 +135,7 @@ public final class Helper implements net.fabricmc.api.ClientModInitializer {
                 busy = good;
                 result = good ? "doing" : "error: Baritone doesn't know that one";
             }
-            if (++ticks % 5 != 0) {
+            if (++ticks % 5 != 0 && !look) {
                 return;
             }
             Optional<?> process = (Optional<?>) call(call(baritone, "getPathingControlManager", "baritone.api.IBaritone"), "mostRecentInControl", "baritone.api.pathing.calc.IPathingControlManager");
@@ -147,7 +148,12 @@ public final class Helper implements net.fabricmc.api.ClientModInitializer {
             }
             Object feet = call(context, "playerFeet", "baritone.api.utils.IPlayerContext");
             Class<?> spot = feet.getClass();
+            Object eyes = call(context, "playerRotations", "baritone.api.utils.IPlayerContext");
+            facing = String.valueOf(Class.forName("baritone.api.utils.Rotation").getMethod("getYaw").invoke(eyes));
             where = spot.getField("x").getInt(feet) + " " + spot.getField("y").getInt(feet) + " " + spot.getField("z").getInt(feet);
+            if (look) {
+                result = "done";
+            }
         } catch (InvocationTargetException e) {
             busy = false;
             result = "error: " + e.getCause();
@@ -159,7 +165,7 @@ public final class Helper implements net.fabricmc.api.ClientModInitializer {
 
     private void write() {
         String text = "{\"id\":" + quote(id) + ",\"asked\":" + quote(asked) + ",\"result\":" + quote(result) + ",\"busy\":" + busy
-                + ",\"doing\":" + quote(doing) + ",\"where\":" + quote(where) + "}";
+                + ",\"doing\":" + quote(doing) + ",\"where\":" + quote(where) + ",\"facing\":" + quote(facing) + "}";
         try {
             Path part = folder.resolve("status.part");
             Files.writeString(part, text);

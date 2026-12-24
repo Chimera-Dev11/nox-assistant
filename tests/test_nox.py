@@ -50,6 +50,9 @@ def sandbox(tmp_path, monkeypatch):
     nox.EARS.__init__()
     monkeypatch.setattr(nox, "HOME", tmp_path)
     monkeypatch.setattr(nox, "VANILLA", tmp_path / "mc")
+    monkeypatch.setattr(nox, "SUPPORT", tmp_path / "Support")
+    monkeypatch.setattr(nox, "MULTIMC", tmp_path / "MultiMC.app")
+    monkeypatch.setattr(nox, "ATLAUNCHER", tmp_path / "ATLauncher.app")
     monkeypatch.setattr(nox, "PRISM_APP", tmp_path / "none")
     monkeypatch.setattr(nox, "installed_apps", lambda: APPS)
     monkeypatch.setitem(nox.AUTOPILOT, "active", False)
@@ -4029,7 +4032,7 @@ def prism(tmp_path, monkeypatch):
 
     monkeypatch.setattr(nox, "get_json", get_json)
     monkeypatch.setattr(nox, "get_bytes", lambda url, seconds=6, most=0: files[url] + (b"!" if web["bad"] else b""))
-    monkeypatch.setattr(nox, "launch_prism", lambda inst, world=None: web["launched"].append((inst, world)))
+    monkeypatch.setattr(nox, "launch_prism", lambda inst, world=None, app=None: web["launched"].append((inst, world)))
     web["instance"] = instance
     web["data"] = data
     return web
@@ -4070,7 +4073,7 @@ def test_a_changed_download_is_thrown_away(prism):
 
 
 def test_setup_says_whats_wrong(prism, monkeypatch):
-    with pytest.raises(nox.NoxError, match="Make a Minecraft in Prism"):
+    with pytest.raises(nox.NoxError, match="don't see any Minecraft"):
         nox.handle("set up minecraft")
     prism["instance"]("Main", "1.21.8", "0.17.2")
     with pytest.raises(nox.NoxError, match="don't see a world called Zebra"):
@@ -4078,9 +4081,9 @@ def test_setup_says_whats_wrong(prism, monkeypatch):
     monkeypatch.setattr(nox, "minecraft_pid", lambda: 5)
     with pytest.raises(nox.NoxError, match="Close Minecraft first"):
         nox.handle("set up minecraft")
-    monkeypatch.setattr(nox, "PRISM_APP", nox.BASE / "nope")
-    with pytest.raises(nox.NoxError, match="Prism Launcher"):
-        nox.handle("set up minecraft")
+    with pytest.raises(nox.NoxError, match="own mods"):
+        monkeypatch.setattr(nox, "minecraft_pid", lambda: None)
+        nox.handle("set up minecraft in lunar client")
 
 
 @pytest.mark.parametrize("said", ["add Sodium from Modrinth", "download the sodium mod", "install sodium in minecraft"])
@@ -4100,3 +4103,93 @@ def test_which_versions_fit(version, rule, fits):
 def test_other_setups_are_left_alone():
     for words in ("set up a timer", "set up my schedule", "make a new world", "get ready", "add milk to my list", "set the volume up", "download the csv"):
         assert nox.SETUP.talk(words) is None
+
+
+# ---- every launcher, with files like the real ones
+def world_in(game, name="Base", at=1000):
+    (game / "saves" / name).mkdir(parents=True)
+    (game / "saves" / name / "level.dat").write_text("x")
+    os.utime(game / "saves" / name / "level.dat", (at, at))
+    return game
+
+
+def put_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data))
+
+
+def make_launcher(kind, home, fabric=True):
+    import sqlite3
+    up = home / "Support"
+    if kind in ("modrinth", "old modrinth"):
+        top = up / "ModrinthApp"
+        world_in(top / "profiles/My Pack")
+        db = sqlite3.connect(top / "app.db")
+        if kind == "modrinth":
+            db.execute("CREATE TABLE instances (id TEXT, path TEXT, applied_content_set_id TEXT, name TEXT, last_played INTEGER)")
+            db.execute("CREATE TABLE instance_content_sets (id TEXT, instance_id TEXT, game_version TEXT, loader TEXT, loader_version TEXT)")
+            db.execute("INSERT INTO instances VALUES ('ab-12', 'My Pack', 'c1', 'My Pack', 50)")
+            db.execute("INSERT INTO instance_content_sets VALUES ('c1', 'ab-12', '1.21.8', ?, '0.17.2')", ("fabric" if fabric else "vanilla",))
+        else:
+            db.execute("CREATE TABLE profiles (path TEXT, name TEXT, last_played INTEGER, game_version TEXT, mod_loader TEXT, mod_loader_version TEXT)")
+            db.execute("INSERT INTO profiles VALUES ('My Pack', 'My Pack', 50, '1.21.8', ?, '0.17.2')", ("fabric" if fabric else "vanilla",))
+        db.commit()
+        db.close()
+        return top / "profiles/My Pack"
+    if kind == "curseforge":
+        g = world_in(home / "Documents/curseforge/minecraft/Instances/My Pack")
+        put_json(g / "minecraftinstance.json", {"name": "My Pack", "gameVersion": "1.21.8", "baseModLoader": {"name": "fabric-0.17.2-1.21.8"} if fabric else None})
+        return g
+    if kind == "multimc":
+        top = home / "MultiMC.app/Data/instances/My Pack"
+        g = world_in(top / ".minecraft")
+        (top / "instance.cfg").write_text("name=My Pack\nlastLaunchTime=5000\n")
+        put_json(top / "mmc-pack.json", {"components": [{"uid": "net.minecraft", "version": "1.21.8"}] + ([{"uid": "net.fabricmc.fabric-loader", "version": "0.17.2"}] if fabric else [])})
+        return g
+    if kind == "atlauncher":
+        g = world_in(up / ".atlauncher/instances/MyPack")
+        put_json(g / "instance.json", {"id": "1.21.8", "launcher": {"name": "My Pack", "loaderVersion": {"version": "0.17.2", "type": "Fabric"} if fabric else None}})
+        return g
+    if kind == "gdlauncher":
+        g = world_in(up / "gdlauncher_carbon/data/instances/mypack/instance")
+        put_json(g.parent / "instance.json", {"name": "My Pack", "game_configuration": {"version": {"release": "1.21.8", "modloaders": [{"type": "Fabric", "version": "0.17.2"}] if fabric else []}}})
+        return g
+    g = world_in(home / "mc")
+    put_json(g / "launcher_profiles.json", {"profiles": {"a": {"name": "Old", "lastUsed": "2020", "lastVersionId": "1.8.9"}, "b": {"name": "My Pack", "lastUsed": "2026", "lastVersionId": "fabric-loader-0.17.2-1.21.8" if fabric else "1.21.8"}}})
+    return g
+
+
+HOW = {"modrinth": "modrinth://launch/instance/ab-12?singleplayer_world=Base", "old modrinth": "modrinth://launch/instance/My%20Pack?singleplayer_world=Base", "curseforge": "press it on My Pack, then pick Base", "multimc": "", "atlauncher": "pick Base in Singleplayer", "gdlauncher": "press it on My Pack", "minecraft": "press it on My Pack"}
+
+
+@pytest.mark.parametrize("kind", list(HOW))
+def test_sets_up_every_launcher(prism, tmp_path, monkeypatch, kind):
+    ran = []
+    monkeypatch.setattr(nox, "run", ran.append)
+    game = make_launcher(kind, tmp_path)
+    g, = nox.LAUNCHERS.games()
+    assert (g.name, g.folder, g.version, bool(g.fabric)) == ("My Pack", game, "1.21.8", True) and nox.game_folder() == game
+    said = {"modrinth": "set up my world in modrinth", "old modrinth": "set up minecraft with the modrinth app", "minecraft": "set up minecraft", "curseforge": "set up my world called Base in CurseForge"}.get(kind, "set up minecraft")
+    assert nox.handle(said) == "Set up Minecraft 1.21.8 and open “Base”?"
+    done = nox.handle("yes")
+    assert "all set" in done and len(list((game / "mods").glob("*.jar"))) == 3
+    assert HOW[kind] in done or [["open", HOW[kind]]] == ran
+    assert (prism["launched"] == [("My Pack", "Base")]) == (kind == "multimc")
+
+
+@pytest.mark.parametrize("kind", ["modrinth", "curseforge", "gdlauncher", "minecraft"])
+def test_no_fabric_in_another_launcher_uses_prism(prism, tmp_path, kind):
+    game = make_launcher(kind, tmp_path, fabric=False)
+    nox.handle("set up minecraft")
+    assert "second Minecraft" in nox.PENDING.now["body"]
+    nox.handle("yes")
+    assert prism["launched"] == [("Nox 1.21.8", "Base")] and not (game / "mods").exists() and (game / "saves/Base/level.dat").exists()
+
+
+def test_broken_launchers_dont_hide_the_others(prism, tmp_path):
+    make_launcher("curseforge", tmp_path)
+    (tmp_path / "Support/ModrinthApp").mkdir(parents=True)
+    (tmp_path / "Support/ModrinthApp/app.db").write_text("not a database")
+    (tmp_path / "Support/gdlauncher_carbon/data/instances/x").mkdir(parents=True)
+    (tmp_path / "Support/gdlauncher_carbon/data/instances/x/instance.json").write_text("[1]")
+    assert "curseforge" in [g.launcher for g in nox.LAUNCHERS.games()]
