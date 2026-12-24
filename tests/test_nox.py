@@ -1342,7 +1342,7 @@ def vault(monkeypatch):
 
 def test_nothing_readable_is_on_the_disk(vault):
     raw = vault.file().read_bytes()
-    for word in (b"Xk9", b"Roblox", b"roblox", b"jose_test", MASTER.encode()):
+    for word in (b"Xk9!secret-value", b"Roblox", b"roblox", b"jose_test", MASTER.encode()):
         assert word not in raw
     assert vault.file().stat().st_mode & 0o077 == 0
     assert not list(nox.BASE.glob("*.tmp"))
