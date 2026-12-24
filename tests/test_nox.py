@@ -4195,3 +4195,203 @@ def test_broken_launchers_dont_hide_the_others(prism, tmp_path):
     (tmp_path / "Support/gdlauncher_carbon/data/instances/x").mkdir(parents=True)
     (tmp_path / "Support/gdlauncher_carbon/data/instances/x/instance.json").write_text("[1]")
     assert "curseforge" in [g.launcher for g in nox.LAUNCHERS.games()]
+
+
+# ---------------------------------------------------------------- dates, and reminders that repeat
+NOW = datetime.datetime(2026, 12, 24, 13, 0)                    # a Thursday, 1 PM
+WHENS = """remind me thursday at 5 to eat|Thu Dec 24 17:00|Eat
+remind me thursday at 9 am to eat|Thu Dec 31 09:00|Eat
+remind me this friday at 4 to eat|Fri Dec 25 16:00|Eat
+remind me next thursday at 5 to eat|Thu Dec 31 17:00|Eat
+remind me at 5 to study for the test on friday|Thu Dec 24 17:00|Study for the test on friday
+remind me to study for the test on friday at 5|Thu Dec 24 17:00|Study for the test on friday
+remind me tomorrow at 5 to study for friday's test|Fri Dec 25 17:00|Study for friday's test
+remind me to call mom tomorrow at 5|Fri Dec 25 17:00|Call mom
+remind me tomorrow to eat at 5|Fri Dec 25 17:00|Eat
+remind me tonight at 9 to eat|Thu Dec 24 21:00|Eat
+remind me at 9 tonight to eat|Thu Dec 24 21:00|Eat
+remind me tonight at midnight to eat|Fri Dec 25 00:00|Eat
+remind me tomorrow night at 9 to eat|Fri Dec 25 21:00|Eat
+remind me friday morning to eat|Fri Dec 25 08:00|Eat
+remind me friday at 7 in the morning to eat|Fri Dec 25 07:00|Eat
+remind me on the 5th of january to eat|Tue Jan 05 08:00|Eat
+remind me may 3 to eat|Mon May 03 08:00|Eat
+remind me at half past 3 to eat|Thu Dec 24 15:30|Eat
+remind me at quarter to 5 to eat|Thu Dec 24 16:45|Eat
+remind me at quarter past 1 to eat|Thu Dec 24 13:15|Eat
+remind me 5pm to eat|Thu Dec 24 17:00|Eat
+remind me at 5:30 to eat|Thu Dec 24 17:30|Eat
+remind me at 17:30 to eat|Thu Dec 24 17:30|Eat
+remind me in a couple of hours to eat|Thu Dec 24 15:00|Eat
+remind me in a few minutes to eat|Thu Dec 24 13:03|Eat
+remind me in a quarter of an hour to eat|Thu Dec 24 13:15|Eat
+remind me 30 minutes before 5 to leave|Thu Dec 24 16:30|Leave
+remind me to run 5 minutes at 6|Thu Dec 24 18:00|Run 5 minutes
+remind me to run for 20 minutes tomorrow at 6|Fri Dec 25 18:00|Run for 20 minutes
+remind me in 10 minutes to turn off the oven|Thu Dec 24 13:10|Turn off the oven
+remind me to turn off the oven in 10 minutes|Thu Dec 24 13:10|Turn off the oven
+remind me every day at 8 am to eat|Fri Dec 25 08:00|Eat
+remind me every night at 9 to pray|Thu Dec 24 21:00|Pray
+remind me every weekday at 7 am to eat|Fri Dec 25 07:00|Eat
+remind me every monday and wednesday at 5 to train|Mon Dec 28 17:00|Train
+remind me to take my vitamins every morning|Fri Dec 25 08:00|Take my vitamins
+remind me every 2 hours to drink water|Thu Dec 24 15:00|Drink water
+remind me to drink water every hour|Thu Dec 24 14:00|Drink water
+remind me every other day to water the plants|Sat Dec 26 08:00|Water the plants
+remind me daily at 6 pm to eat|Thu Dec 24 18:00|Eat
+remind me about the game on saturday|Sat Dec 26 08:00|The game
+remind me about soccer at 4|Thu Dec 24 16:00|Soccer
+remind me the day after tomorrow to eat|Sat Dec 26 08:00|Eat
+remind me next week to eat|Thu Dec 31 13:00|Eat
+remind me in 2 months to renew it|Wed Feb 24 13:00|Renew it
+remind me on february 29 to jump|Tue Feb 29 08:00|Jump
+remind me later to eat|Thu Dec 24 18:00|Eat
+remind me in the morning to eat|Fri Dec 25 08:00|Eat
+remind me this evening to eat|Thu Dec 24 18:00|Eat
+remind me to feed the dog tonight|Thu Dec 24 20:00|Feed the dog
+remind me to feed the dog in the morning|Fri Dec 25 08:00|Feed the dog
+remind me to say good night at 9|Thu Dec 24 21:00|Say good night
+remind me to buy the friday paper at 5|Thu Dec 24 17:00|Buy the friday paper
+remind me at 5 to watch the morning show|Thu Dec 24 17:00|Watch the morning show
+remind me at 2 to take 2 pills|Thu Dec 24 14:00|Take 2 pills
+set an alarm for 7|Thu Dec 24 19:00|Alarm
+set an alarm for 5 tomorrow|Fri Dec 25 05:00|Alarm
+set an alarm for 6:30 every weekday|Fri Dec 25 06:30|Alarm
+set an alarm for 7 am every day|Fri Dec 25 07:00|Alarm
+set a reminder for tomorrow at 3 to eat|Fri Dec 25 15:00|Eat
+set a timer for 2 minutes and 30 seconds|Thu Dec 24 13:02|Timer
+in 10 minutes to check the print|Thu Dec 24 13:10|Check the print
+remind me on friday the 25th to eat|Fri Dec 25 08:00|Eat
+remind me at 1 to eat|Fri Dec 25 13:00|Eat
+remind me when i get home to eat||
+remind me yesterday to eat||
+remind me on december 24 at 9 am to eat||
+remind me at 13 pm to eat||"""
+
+
+@pytest.mark.parametrize("line", WHENS.split("\n"))
+def test_every_way_to_say_when(line):
+    said, want, label = line.split("|")
+    if not want:
+        with pytest.raises(nox.NoxError):
+            nox.parse_when(said, NOW)
+        return
+    due, got, _ = nox.parse_when(said, NOW)
+    assert (datetime.datetime.fromtimestamp(due).strftime("%a %b %d %H:%M"), got) == (want, label)
+
+
+@pytest.mark.parametrize("said, want, label", [
+    ("recuérdame el viernes a las 5 de la tarde llamar a mamá", "Fri Dec 25 17:00", "Llamar a mamá"), ("recuérdame mañana a las 8 de la mañana ir a la tienda", "Fri Dec 25 08:00", "Ir a la tienda"),
+    ("recuérdame en 10 minutos estirarme", "Thu Dec 24 13:10", "Estirarme"), ("recuérdame a las 5 y media comer", "Thu Dec 24 17:30", "Comer"), ("recuérdame comer a las 6", "Thu Dec 24 18:00", "Comer"),
+    ("recuérdame todos los días a las 8 de la noche rezar", "Thu Dec 24 20:00", "Rezar"), ("recuérdame cada lunes a las 5 ir a entrenar", "Mon Dec 28 17:00", "Ir a entrenar"), ("recuérdame esta noche sacar la basura", "Thu Dec 24 20:00", "Sacar la basura"),
+    ("recuérdame en media hora comer", "Thu Dec 24 13:30", "Comer"), ("recuérdame el 5 de enero volver a la escuela", "Tue Jan 05 08:00", "Volver a la escuela"), ("despiértame a las 7 de la mañana", "Fri Dec 25 07:00", "Alarm"), ("recuérdame pasado mañana pagar", "Sat Dec 26 08:00", "Pagar"),
+    ("recuérdame en dos horas tomar agua por favor", "Thu Dec 24 15:00", "Tomar agua")])
+def test_when_in_spanish(said, want, label):
+    due, got, _ = nox.parse_when(nox.settle(said), NOW)
+    assert (datetime.datetime.fromtimestamp(due).strftime("%a %b %d %H:%M"), got) == (want, label), nox.settle(said)
+
+
+def test_a_reminder_that_repeats_keeps_its_time_when_the_clocks_change(monkeypatch):
+    monkeypatch.setenv("TZ", "America/Los_Angeles")
+    time.tzset()
+    try:
+        item = {"due": datetime.datetime(2027, 3, 12, 8, 0).timestamp(), "label": "Eat", "repeat": {"days": list(range(7))}}
+        seen = []
+        for _ in range(4):
+            item["due"] = nox.next_time(item, item["due"])
+            seen.append(datetime.datetime.fromtimestamp(item["due"]).strftime("%m-%d %H:%M"))
+        assert seen == ["03-13 08:00", "03-14 08:00", "03-15 08:00", "03-16 08:00"]
+        off = {"due": datetime.datetime(2027, 1, 4, 17, 0).timestamp(), "label": "Train", "repeat": {"days": [0]}}      # the Mac was off for weeks
+        assert datetime.datetime.fromtimestamp(nox.next_time(off, datetime.datetime(2027, 2, 3, 9, 0).timestamp())) == datetime.datetime(2027, 2, 8, 17, 0)
+    finally:
+        monkeypatch.undo()
+        time.tzset()
+
+
+def test_repeating_reminders_ring_and_come_back():
+    nox.handle("remind me every 2 hours to drink water")
+    nox.handle("remind me in 5 minutes to eat")
+    soon = time.time() + 7300
+    due, left = nox.take_due(soon)
+    assert sorted(i["label"] for i in due) == ["Drink water", "Eat"] and [i["label"] for i in left] == ["Drink water"] and left[0]["due"] > soon
+    with nox.reminders() as items:
+        items[0]["repeat"] = {"days": ["x"]}                    # damaged: it rings once and doesn't break the rest
+    assert nox.take_due(soon + 99999)[1] == []
+
+
+def test_cancels_only_the_one_you_mean():
+    def labels():
+        with nox.reminders() as items:
+            return sorted(i["label"] for i in items)
+    for r in ("remind me at 5 to feed the dog", "remind me tomorrow at 9 am to call mom", "remind me every day at 8 pm to pray", "remind me in 3 days to pay"):
+        nox.handle(r)
+    assert "Feed the dog" in nox.handle("what are my reminders") and "every day at 8:00 PM" in nox.handle("show me my reminders")
+    assert nox.handle("cancel the dog reminder") == "Canceled: Feed the dog" and labels() == ["Call mom", "Pay", "Pray"]
+    assert nox.handle("delete the last reminder") == "Canceled: Pay" and nox.handle("delete my reminder to call mom") == "Canceled: Call mom"
+    nox.handle("remind me at 6 to eat")
+    with pytest.raises(nox.NoxError, match="Which one"):
+        nox.handle("cancel my reminder")
+    with pytest.raises(nox.NoxError, match="don't see"):
+        nox.handle("cancel the volcano reminder")
+    assert labels() == ["Eat", "Pray"]
+    assert "2" in nox.handle("cancel all my reminders") and labels() == []
+
+
+def test_two_reminders_in_one_sentence():
+    said = nox.handle("remind me in 10 minutes to eat and in 20 minutes to drink")
+    assert said.startswith("Eat at") and "Drink at" in said
+
+
+def test_no_name_in_the_file_is_used_for_two_things():
+    """HALF meant two things once, and every reminder with a time broke."""
+    import ast
+    twice = []
+    whole = ast.parse(Path(nox.__file__).read_text())
+    for part in [whole] + [n for n in whole.body if isinstance(n, ast.ClassDef)]:      # and no class has two of the same method
+        seen = set()
+        for node in part.body:
+            names = [node.name] if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and not node.decorator_list else [n.id for x in getattr(node, "targets", []) for n in ast.walk(x) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)]
+            uses = {n.id for n in ast.walk(node) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+            twice += [n for n in names if n in seen and n not in uses]      # X = something made from X is fine
+            seen.update(names)
+    assert not twice
+
+
+# ---------------------------------------------------------------- everyday sentences that went wrong
+def test_everyday_sentences(monkeypatch, tmp_path):
+    for k in nox.FOLDERS:
+        (tmp_path / k).mkdir()
+    monkeypatch.setattr(nox, "FOLDERS", {k: tmp_path / k for k in nox.FOLDERS})
+    (tmp_path / "music" / "one.mp3").write_text("x")
+    assert nox.handle("ok") == "Okay" and nox.handle("okay cool") == "Okay"
+    assert "New folder," in nox.handle("make a folder") and "New folder 2" in nox.handle("make a new folder")
+    assert "homework" in nox.handle("make a homework folder")
+    assert nox.handle("how many songs do i have") == "1 song"
+    tomorrow = datetime.date.today() + datetime.timedelta(days=1)
+    assert nox.handle("what day is it tomorrow") == f"{tomorrow:%A, %B} {tomorrow.day}"
+    assert nox.handle("is this link safe https://roblox.com").startswith("Yes") and not nox.handle("is this link safe https://roblox.com.free-robux.xyz").startswith("Yes")
+    with pytest.raises(nox.NoxError, match="any passwords yet"):
+        nox.handle("what's my password for netflix")
+    assert "City news" in nox.handle("show me the news") and "City news" in nox.handle("what's the latest news")
+    assert nox.settle("pon mi playlist") == "play music" and nox.settle("pon mi playlist de gym") == "play my gym playlist"
+    with nox.history_db() as db:
+        db.execute("insert into history(ts, how, heard, did, ok) values(1, 'voice', 'open the moon', '', 1)")
+    assert nox.handle("what was the last thing i said") == "You said “open the moon”"
+
+
+def test_close_everything_except(monkeypatch):
+    monkeypatch.setattr(nox, "open_apps", lambda: ["Finder", "Spotify", "Notes", "Safari"])
+    monkeypatch.setattr(nox, "installed_apps", lambda: {"spotify": "Spotify", "notes": "Notes", "safari": "Safari"})
+    nox.handle("close everything except spotify and notes")
+    assert nox.PENDING.now["title"] == "Close Safari?"
+    nox.handle("no")
+    with pytest.raises(nox.NoxError, match="didn't close anything"):
+        nox.handle("close everything except blorbo")
+    assert not nox.PENDING.now
+
+
+def test_a_playlist_and_something_else(monkeypatch):
+    done = []
+    monkeypatch.setattr(nox.Beats, "playlist", lambda self, name, app, mix: done.append(name) or f"Playing {name}")
+    monkeypatch.setattr(nox, "do", lambda a, apps: done.append((a["type"], a["target"])) or "Volume 30")
+    assert nox.handle("play my gym playlist and turn the volume to 30").startswith("Playing gym") and done[0] == "gym" and len(done) == 2

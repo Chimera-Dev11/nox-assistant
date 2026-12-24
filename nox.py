@@ -5,7 +5,7 @@ Listener process: microphone + speech model. Ollama: language model.
 Turning Nox off kills the listener and unloads the language model, so the RAM really comes back.
 """
 import ast, base64, collections, concurrent.futures, contextlib, copy, csv, datetime, io, difflib, fcntl, functools, hashlib, hmac, json, math, mmap, os, queue
-import http.client, http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
+import calendar, http.client, http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
 import sqlite3, struct, subprocess, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request, wave, zipfile, zlib
 from pathlib import Path
 
@@ -48,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.51.0"
+VERSION = "0.52.0"
 
 
 class NoxError(Exception):
@@ -601,7 +601,7 @@ class SecondLook:
 
 GUARD = Guard()
 SECOND = SecondLook()
-SAFE_ASK = re.compile(r"(?:hey )?(?:is|are|check if) (?:(?P<this>this|that|the|it|my)(?: (?:web ?site|site|page|link|url|web ?page|tab|one))?|(?:the (?:site|website|link) )?(?P<site>\S+\.\S+?|\S+ dot \w+)) (?:is )?(?:(?P<good>safe|legit|real|okay to open|ok to open|trusted)|(?P<bad>(?:a )?(?:scam|virus|fake|dangerous|sketchy|sus|phishing|security risk|risky|a risk)))(?: or not| to (?:open|use|click))?", re.I)
+SAFE_ASK = re.compile(r"(?:hey )?(?:is|are|check if) (?:(?P<this>this|that|the|it|my)(?: (?:web ?site|site|page|link|url|web ?page|tab|one))?|(?:the (?:site|website|link) )?(?P<site>\S+\.\S+?|\S+ dot \w+)) (?:is )?(?:(?P<good>safe|legit|real|okay to open|ok to open|trusted)|(?P<bad>(?:a )?(?:scam|virus|fake|dangerous|sketchy|sus|phishing|security risk|risky|a risk)))(?: or not| to (?:open|use|click))?(?:[\s:,]+(?P<link>https?://\S+|[\w-]+(?:\.[\w-]+)+\S*))?", re.I)
 
 
 def guard_talk(text):
@@ -609,8 +609,8 @@ def guard_talk(text):
     t = clean(text).strip(" .!?")
     if not (m := SAFE_ASK.fullmatch(t)):
         return None
-    if m["site"]:
-        url = re.sub(r"\s+dot\s+", ".", m["site"], flags=re.I)
+    if m["site"] or m["link"]:
+        url = re.sub(r"\s+dot\s+", ".", m["link"] or m["site"], flags=re.I)
     else:
         copied = clipboard().strip() if re.search(r"\b(?:link|url)\b", t, re.I) else ""
         url = copied if re.fullmatch(r"(?:https?://)?[\w.-]+\.[a-z]{2,}(?:[:/?#]\S*)?", copied, re.I) else page_url("Click the page first, or copy the link")
@@ -1077,49 +1077,246 @@ REMIND = re.compile(r"^(?:remind me|(?:make|set|create|add|start|put)\s+(?:me\s+
                     r"(?:[\w.-]+\s+){0,3}?(?:reminder|timer|alarm)|timer|reminder|alarm)\b", re.I)
 
 
-PARTS_OF_DAY = ((r"tonight", ("8:00 pm", 0)), (r"this (?:afternoon|evening)|after school", ("4:00 pm", 0)), (r"(?:in the |this )?morning", ("8:00 am", 1)),
-                (r"(?:in the |tomorrow )?afternoon", ("3:00 pm", 0)), (r"(?:at |around )?noon|(?:at )?lunch(?: ?time)?", ("12:00 pm", 0)), (r"(?:at )?(?:bed ?time|midnight)", ("9:30 pm", 0)),
-                (r"later(?: today)?", ("6:00 pm", 0)), (r"tomorrow", ("8:00 am", 2)))
+WEEK = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+YEAR = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
+_DAY, _MONTH = "|".join(WEEK), "|".join(m[:3] + "(?:" + m[3:] + ")?" for m in YEAR if m != "may") + "|may"
+PART = r"(?: (?:in the |at )?(?P<part>morning|afternoon|evening|night))?"
+# (kind, words). Not "friday's test": that's what it's about, not when it is
+DATES = [(k, re.compile(rf"\b(?:{w})(?!['\u2019]s|\w)", re.I)) for k, w in (
+    ("every", rf"(?:every|each) (?P<n>\d+ )?(?P<what>other day|day|morning|afternoon|evening|night|weekday|weekend|week|hour|hours|minutes|(?:{_DAY})s?(?:(?:,| and|, and) (?:{_DAY})s?)*){PART}|(?P<daily>daily|weekly)"),
+    ("after", rf"(?:the )?day after tomorrow{PART}"), ("tomorrow", rf"tomorrow{PART}"), ("today", r"tonight|today"),
+    ("ahead", r"(?:in |after )(?P<n>\d+|an?|one|two|three|four|five|six|seven|ten) (?P<unit>days?|weeks?|months?)(?: from (?:now|today))?|(?P<n2>\d+|an?|one|two|three|four|five|six) (?P<unit2>days?|weeks?|months?) from (?:now|today)|(?P<next>next week|next month)"),
+    ("month", rf"(?:on |by )?(?:the )?(?P<month>{_MONTH})\.? (?:the )?(?P<d>\d{{1,2}})(?:st|nd|rd|th)?{PART}|(?:on |by )?(?:the )?(?P<d2>\d{{1,2}})(?:st|nd|rd|th)? of (?P<month2>{_MONTH})"),
+    ("slash", r"(?:on |by )(?P<m>\d{1,2})/(?P<d>\d{1,2})"), ("week", rf"(?:on |by )?(?P<which>this |next )?(?P<day>{_DAY})(?:,? the \d{{1,2}}(?:st|nd|rd|th))?{PART}"))]
+ABOUT_IT = re.compile(r"\b(?:test|exam|quiz|game|party|homework|project|essay|due|trip|appointment|meeting|practice|class|for|the|from|night's)\s+(?:is )?(?:on |due )*$", re.I)      # "the test on friday"
+DAY_HALF = {"morning": "am", "afternoon": "pm", "evening": "pm", "night": "pm"}
+USUAL = {"morning": 8, "afternoon": 15, "evening": 18, "night": 20}
+COUNT = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+
+
+def add_months(day, n):
+    y, m = divmod(day.year * 12 + day.month - 1 + n, 12)
+    return day.replace(year=y, month=m + 1, day=min(day.day, calendar.monthrange(y, m + 1)[1]))
+
+
+def find_day(t, now):
+    """The day in it: {"day", "part", "repeat", "at": (start, end)}. None when no day is said."""
+    today = now.date()
+    for kind, words in DATES:
+        m = words.search(t)
+        if not m:
+            continue
+        g = m.groupdict()
+        part, day, again = (g.get("part") or "").lower(), today, None
+        if kind == "every":
+            what, n = (g["what"] or "").lower(), int(g["n"] or 1)
+            if what.startswith(("hour", "minute")):
+                again = {"seconds": max(60, n * (3600 if what[0] == "h" else 60))}
+            elif "day" in what and any(d in what for d in WEEK):
+                again = {"days": sorted({i for i, d in enumerate(WEEK) if d in what})}
+            elif what == "weekday":
+                again = {"days": [0, 1, 2, 3, 4]}
+            elif what == "weekend":
+                again = {"days": [5, 6]}
+            elif what == "week" or (g["daily"] or "").lower() == "weekly":
+                again = {"days": [today.weekday()]}
+            elif what == "other day":
+                again = {"step": 2}
+            else:
+                again = {"step": n} if n > 1 else {"days": list(range(7))}
+                part = part or (what if what in DAY_HALF else "")
+        elif kind == "after":
+            day += datetime.timedelta(days=2)
+        elif kind == "tomorrow":
+            day += datetime.timedelta(days=1)
+        elif kind == "today":
+            part = "night" if m[0].lower() == "tonight" else ""
+        elif kind == "ahead":
+            n, unit = (1, g["next"][5:]) if g["next"] else (g["n"] or g["n2"], g["unit"] or g["unit2"])
+            n = n if isinstance(n, int) else COUNT.get(n.lower()) or int(n)
+            if n > 3000:
+                raise NoxError("That's too far away for me")
+            day = add_months(today, n) if unit.lower().startswith("month") else today + datetime.timedelta(days=n * (7 if unit.lower().startswith("week") else 1))
+        elif kind in ("month", "slash"):
+            month = int(g["m"]) if kind == "slash" else next(i + 1 for i, x in enumerate(YEAR) if x.startswith((g["month"] or g["month2"]).lower()[:3]))
+            d = int(g["d"] or g.get("d2"))
+            for year in range(today.year, today.year + 5):     # February 29th can take a few
+                with contextlib.suppress(ValueError):
+                    if (day := datetime.date(year, month, d)) >= today:
+                        break
+            else:
+                raise NoxError("I don't think that day exists")
+        else:
+            ahead = (WEEK.index(g["day"].lower()) - today.weekday()) % 7
+            day = today + datetime.timedelta(days=ahead or (7 if (g["which"] or "").lower().startswith("next") else 0))
+        return {"day": day, "part": part, "repeat": again, "at": m.span(), "kind": kind, "loose": kind == "week" and not ahead and not g["which"]}
+    return None
+
+
+def times(text):
+    """'5pm' -> 'at 5pm', 'half past 3' -> 'at 3:30', '2 and a half hours' -> '2.5 hours'."""
+    t = re.sub(r"\b(\d+|an?|one|two|three|four|five) (hour|minute)s? and a half\b", lambda m: f"{COUNT.get(m[1].lower(), m[1])}.5 {m[2]}s", text, flags=re.I)
+    t = re.sub(r"\b(\d+|one|two|three|four|five) and a half (hours?|minutes?)\b", lambda m: f"{COUNT.get(m[1].lower(), m[1])}.5 {m[2]}", t, flags=re.I)
+    t = re.sub(r"\b(?:a )?couple (?:of )?(?=minute|hour|day|week)", "2 ", t, flags=re.I)
+    t = re.sub(r"\ba few (?=minute|hour|day|week)", "3 ", t, flags=re.I)
+    t = re.sub(r"\b(?:an? |one )?quarter (?:of an )hour\b", "15 minutes", t, flags=re.I)
+    t = digits(t)
+    t = re.sub(r"\b(?:at )?half past (\d{1,2})\b", r"at \1:30", t, flags=re.I)
+    t = re.sub(r"\b(?:at )?(?:a )?quarter past (\d{1,2})\b", r"at \1:15", t, flags=re.I)
+    t = re.sub(r"\b(?:at )?(?:a )?quarter (?:to|til|till) (\d{1,2})\b", lambda m: f"at {(int(m[1]) - 2) % 12 + 1}:45", t, flags=re.I)
+    t = re.sub(r"\b(?:at |around |by )?(\d{1,2}(?::\d\d)? ?[ap]\.?m\b\.?|\d{1,2}:\d\d)", r"at \1", t, flags=re.I)
+    t = re.sub(r"\b(?:at )?(?:lunch(?: ?time)?)\b(?=$| to\b| \w+ing\b)", "at 12:00 pm", t, flags=re.I) if not re.search(r"\bat \d", t) else t
+    t = re.sub(r"\bat bed ?time\b", "at 9:30 pm", t, flags=re.I)
+    return re.sub(r"\b(?:right )?after school\b", "at 4:00 pm", t, flags=re.I) if not re.search(r"\bat \d", t) else t
+
+
+def parse_when(text, now=None):
+    """(due time as epoch seconds, label, how it repeats or None). Raises NoxError without a time."""
+    now = now or datetime.datetime.now()
+    t = re.sub(r"\s+", " ", times(text)).strip()
+    alarm, timer = bool(re.search(r"\balarm\b", t, re.I)), bool(re.search(r"\btimer\b", t, re.I))
+    if alarm:
+        t = re.sub(r"\b(?:for|to|at) (\d{1,2})(?=$| (?:tomorrow|on|every|this|next|in the|tonight)\b)", r"at \1", t, flags=re.I)
+    if timer:
+        t = re.sub(r"\bfor (\d{1,3})$", r"for \1 minutes", t, flags=re.I)
+    # "remind me WHEN to do something WHEN": a time in front wins, and one inside what you have to do is left alone
+    start = REMIND.match(t)
+    body = t[start.end():] if start else t
+    cut = re.search(r"(?:^|\s)(?:to|that|about)\s", body, re.I)
+    front, rest = (body[:cut.start()], body[cut.start():]) if cut else (body, "")
+    if start and not cut:
+        front, rest = ("", body) if not re.match(r"\s*(?:for|at|on|in|of|tomorrow|every|this|next|tonight|today|called|\d)", body, re.I) else (body, "")
+    whole = t[:start.end()] if start and timer else ""         # "set a ten minute timer"
+    span_words = SPAN if timer else re.compile(rf"\b(?:in|after)\s+(?:about |like )?{AMOUNT}(?:\s*(?:,|and)?\s*{AMOUNT})?(?:\s+from now)?|\b{AMOUNT}(?:\s*(?:,|and)?\s*{AMOUNT})?\s+from now", re.I)
+    before = re.compile(rf"\b{AMOUNT} before (?=at \d|\d)", re.I)
+    found = {}
+    pieces = {"front": front, "rest": rest, "whole": whole}
+    for where in ("whole", "front", "rest"):
+        p = pieces[where]
+        if not found.get("day") and (d := find_day(p, now)):
+            a, b = d["at"]
+            tail = re.sub(r"\s*\bat \d{1,2}(?:[:.]\d\d)?(?: ?[ap]\.?m\.?)?", "", p[b:], flags=re.I).strip(" .,!?")
+            if where != "rest" or not tail and not ABOUT_IT.search(p[:a]) or d["kind"] == "every":
+                found["day"], p = d, p[:a] + " " + p[b:]
+        if m := before.search(p):
+            found["early"], p = float(m[1]) * UNIT[m[2][0].lower()], p[:m.start()] + ("" if p[m.end():].startswith("at") else "at ") + p[m.end():]
+        if not found.get("clock") and not found.get("span") and (m := span_words.search(p)) and (where != "rest" or timer or not p[m.end():].strip(" .,!?") or found.get("day") is None and not CLOCK.search(p)):
+            got = [x for x in m.groups() if x]
+            found["span"], p = sum(float(a) * UNIT[b[0].lower()] for a, b in zip(got[::2], got[1::2])), p[:m.start()] + " " + p[m.end():]
+        if not found.get("clock") and not found.get("span") and (m := CLOCK.search(p)):
+            found["clock"], p = m, p[:m.start()] + " " + p[m.end():]
+        pieces[where] = p
+    if not found and (d := find_day(pieces["rest"], now)):     # "about the game on Saturday": that's the only day there is
+        a, b = d["at"]
+        found["day"], pieces["rest"] = d, pieces["rest"][:a] + " " + pieces["rest"][b:]
+    label = " ".join((pieces["front"], pieces["rest"]))
+    day, clock = found.get("day"), found.get("clock")
+    part = day["part"] if day else ""
+    if m := re.search(r"\b(?:(?:in )?(?:the |this ))?(morning|afternoon|evening)\b|\b(?:at )(night)\b|\b(later)(?: today)?\b", pieces["front"] if not clock else pieces["front"] or "", re.I) if not part else None:
+        word = (m[1] or m[2] or m[3]).lower()
+        part = {"later": "evening"}.get(word, word)
+        label = label.replace(m[0], " ", 1)
+    elif not part and not clock and "span" not in found and (m := re.search(r"\b(?:in the |this |at )(morning|afternoon|evening|night)[ .!?]*$|\b(later)(?: today)?[ .!?]*$", pieces["rest"], re.I)):
+        part, label = {"later": "evening"}.get((m[1] or m[2]).lower(), (m[1] or m[2]).lower()), label.replace(m[0], " ", 1)
+    repeat = day["repeat"] if day else None
+    if "span" in found and not repeat:
+        due = now + datetime.timedelta(seconds=found["span"])
+        if day and day["kind"] != "today":
+            due = datetime.datetime.combine(day["day"], due.time())
+    elif repeat and "seconds" in repeat:
+        due = now + datetime.timedelta(seconds=repeat["seconds"])
+    elif clock or day or part:
+        if clock:
+            hour, minute = int(clock[2]), int(clock[3] or 0)
+            half = (clock[4] or "").lower()[:1] or (DAY_HALF.get(part, "")[:1] if 1 <= hour <= 12 else "")
+            if hour > 23 or minute > 59 or half and not 1 <= hour <= 12:
+                raise NoxError("Didn't catch that time")
+            if half:
+                hour = hour % 12 + (12 if half == "p" and not (part == "night" and hour == 12 and not clock[4]) else 0)
+            elif (day and day["kind"] != "today" or repeat) and 1 <= hour < (4 if alarm else 7):
+                hour += 12                                     # "tomorrow at 5" is after school, "alarm at 5" isn't
+        elif day and day["kind"] == "ahead" and not part:
+            hour, minute, half = now.hour, now.minute, "x"     # "in 2 days": the same time
+        else:
+            hour, minute, half = USUAL.get(part, 8), 0, "x"
+            if part == "afternoon" and not day:
+                hour = 16
+            if day and day["kind"] == "today" and part != "night":
+                hour = 18
+        base = day["day"] if day else now.date()
+        if part == "morning" and not day and now.hour >= hour and not clock:
+            base += datetime.timedelta(days=1)
+        due = datetime.datetime.combine(base, datetime.time(hour, minute))
+        if clock and part == "night" and hour == 0 or clock and half == "a" and hour < 5 and day and day["part"] == "night":
+            due += datetime.timedelta(days=1)                  # "tonight at 12" is the end of the day
+        if repeat:
+            due = next_time({"due": due.timestamp(), "repeat": repeat}, now.timestamp(), first=True)
+            due = datetime.datetime.fromtimestamp(due)
+        elif not day or day["kind"] == "today" or day["loose"]:
+            while due <= now:                                  # "at 5" means the next 5 o'clock
+                due += datetime.timedelta(days=7) if day and day["loose"] else datetime.timedelta(hours=24 if half or hour > 12 or hour == 0 or day else 12)
+            if clock and not half and not day and due.hour < 6 and 1 <= int(clock[2]) <= 12:
+                due += datetime.timedelta(hours=12)            # nobody means 2 in the morning
+            elif clock and not half and day and due.date() != now.date() and day["kind"] == "today" and hour < 12:
+                due = datetime.datetime.combine(now.date(), datetime.time(hour + 12, minute))
+                due += datetime.timedelta(days=due <= now)
+            elif clock and not half and day and day["loose"] and 1 <= hour < 7:
+                due = due.replace(hour=hour + 12)
+        elif due <= now:
+            raise NoxError("That already went by")
+    else:
+        raise NoxError('Say when, like "in 10 minutes" or "on Friday at 4"')
+    if found.get("early"):
+        due -= datetime.timedelta(seconds=found["early"])
+        if due <= now:
+            raise NoxError("That already went by")
+    kind = "Timer" if timer else "Alarm" if alarm else "Reminder"
+    label = re.sub(r"^(?:\s|,|for me\b|to\b|that\b|about\b|for\b|called\b|on\b|at\b|and\b)+", "", re.sub(r"\s+", " ", label).strip(), flags=re.I)
+    label = clean(re.sub(r"\s+(?:on|at|in|and|,)$", "", label.strip(), flags=re.I))
+    return due.timestamp(), (label[:1].upper() + label[1:])[:60] or kind, repeat
 
 
 def parse_reminder(text, now=None):
     """(due time as epoch seconds, label). Raises NoxError without a time."""
-    now = now or datetime.datetime.now()
-    t = digits(text)
-    if not SPAN.search(t) and not re.search(r"\bat \d|\d ?(?:am|pm)\b|\d:\d\d", t, re.I):       # "tonight", "after school", "in the morning"
-        for words, at in PARTS_OF_DAY:
-            if m := re.search(rf"\b(tomorrow )?{words}\b", t, re.I):
-                t = f"{t[:m.start()]}{'tomorrow ' if m[1] or at[1] == 2 or at[1] and now.hour >= int(at[0].split(':')[0]) % 12 else ''}at {at[0]} {t[m.end():]}"
-                break
-    span, clock = SPAN.search(t), CLOCK.search(t)
-    if span:
-        due = now + datetime.timedelta(seconds=sum(
-            float(span[i]) * UNIT[span[i + 1][0].lower()] for i in (1, 3) if span[i]))
-        cut = span
-    elif clock:
-        hour, minute, tomorrow = int(clock[2]), int(clock[3] or 0), bool(clock[1] or clock[5])
-        half = (clock[4] or "").lower()[:1]
-        if hour > 23 or minute > 59 or (half and not 1 <= hour <= 12):
-            raise NoxError("Didn't catch that time")
-        if half:
-            hour = hour % 12 + (12 if half == "p" else 0)
-        elif tomorrow and 1 <= hour < 7:
-            hour += 12
-        due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-        if tomorrow:
-            due += datetime.timedelta(days=1)
-        while due <= now:              # "at 5" means the next 5 o'clock
-            due += datetime.timedelta(hours=24 if half or hour > 12 or hour == 0 else 12)
-        if not half and due.hour < 6 and 1 <= int(clock[2]) <= 12:
-            due += datetime.timedelta(hours=12)     # nobody means 2 in the morning
-        cut = clock
-    else:
-        raise NoxError('Say when, like "in 10 minutes"')
-    kind = "Timer" if re.search(r"\btimer\b", t, re.I) else "Alarm" if re.search(r"\balarm\b", t, re.I) else "Reminder"
-    label = REMIND.sub("", re.sub(r"\s+", " ", t[:cut.start()] + " " + t[cut.end():]).strip())
-    label = re.sub(r"^(?:\s|,|for me\b|to\b|that\b|about\b|for\b|called\b)+", "", label, flags=re.I)
-    label = clean(label)
-    return due.timestamp(), (label[:1].upper() + label[1:])[:60] or kind
+    return parse_when(text, now)[:2]
+
+
+def next_time(item, now, first=False):
+    """When a reminder that repeats goes off next. The clock time stays the same when the clocks change."""
+    r = item["repeat"]
+    if r.get("seconds"):
+        return item["due"] + r["seconds"] * max(1, math.ceil((now - item["due"] + 1) / r["seconds"]))
+    due = datetime.datetime.fromtimestamp(item["due"])
+    if not first:
+        due += datetime.timedelta(days=r.get("step") or 1)
+    for _ in range(40000):
+        if due.timestamp() > now and ("days" not in r or due.weekday() in r["days"]):
+            return due.timestamp()
+        due += datetime.timedelta(days=r.get("step") or 1)
+    raise ValueError("it never comes")
+
+
+def say_repeat(r):
+    if r.get("seconds"):
+        n = r["seconds"] // 60
+        return f"every {'hour' if n == 60 else f'{n // 60} hours' if not n % 60 else 'minute' if n == 1 else f'{n} minutes'}"
+    if r.get("step"):
+        return "every other day" if r["step"] == 2 else f"every {r['step']} days"
+    days = r.get("days", [])
+    return "every day" if len(days) == 7 else "every weekday" if days == [0, 1, 2, 3, 4] else "every weekend" if days == [5, 6] else "every " + listed([WEEK[d].title() for d in days])
+
+
+def say_when(item, now=None):
+    """'at 5:00 PM', 'at 8:00 AM tomorrow', 'on Friday at 4:00 PM', 'every Monday at 5:00 PM'."""
+    if item.get("repeat"):
+        return say_repeat(item["repeat"]) + ("" if item["repeat"].get("seconds") else f" at {nice_time(item['due'])}")
+    now = now or time.time()
+    day, today = datetime.date.fromtimestamp(item["due"]), datetime.date.fromtimestamp(now)
+    left = (day - today).days
+    at = f"at {nice_time(item['due'])}"
+    if left <= 0 or left == 1 and item["due"] - now < 6 * 3600:
+        return at
+    return f"{at} tomorrow" if left == 1 else f"on {day:%A} {at}" if left < 7 else f"on {day:%A, %B} {day.day}{f', {day.year}' if day.year != today.year else ''} {at}"
 
 
 @contextlib.contextmanager
@@ -1145,8 +1342,33 @@ TIMER_NAME = re.compile(r"\b(?:an?|the|my|new|another)\s+(?!\d|new\b|another\b)(
 
 
 def timer_talk(text):
-    """"Cancel the pizza timer", "how much time is left". None if it's something else."""
+    """"Cancel the pizza timer", "how much time is left", "what are my reminders". None if it's something else."""
     t = clean(text)
+    if re.fullmatch(r"(?:what(?:'s| is| are)?|show(?: me)?|read(?: me)?|list|tell me|check|do i have(?: any)?|any)(?: (?:all )?(?:my|the))? ?(?:reminders?|alarms?|coming up)(?: do i have| are there)?", t, re.I):
+        with reminders() as items:
+            mine = sorted((i for i in items if not i.get("timer")), key=lambda i: i["due"])
+        return ". ".join(f"{i['label']} {say_when(i)}" for i in mine[:6]) + (f". And {len(mine) - 6} more" if len(mine) > 6 else "") if mine else "Nothing coming up"
+    if m := re.fullmatch(r"(?:cancel|stop|delete|clear|remove|forget|turn off|get rid of) (?:the |my |that |this |a )?(?:(?P<which>.+?) )?(?P<kind>reminder|alarm)(?: (?:to|about|for|at|that says) (?P<about>.+))?", t, re.I):
+        words_ = " ".join(x for x in (m["which"], m["about"]) if x).strip()
+        with reminders() as items:
+            mine = sorted((i for i in items if not i.get("timer")), key=lambda i: i["due"])
+            if not mine:
+                return "No reminders set"
+            if re.fullmatch(r"(?:last|latest|newest|last one)", words_, re.I):
+                hit = [i for i in items if not i.get("timer")][-1]      # the one you made last
+            elif re.fullmatch(r"(?:next|first|next one)", words_, re.I):
+                hit = mine[0]
+            elif not words_ and len(mine) == 1:
+                hit = mine[0]
+            elif not words_:
+                raise NoxError(f"Which one? You have {listed([i['label'] for i in mine[:5]])}. Or say “cancel all my reminders”")
+            else:
+                near_ = lambda i: max(fit(words_, i["label"]), 1.0 if plain(words_) in plain(f"{i['label']} {say_when(i)}") else 0)
+                hit = max(mine, key=near_)
+                if near_(hit) < .6:
+                    raise NoxError(f"I don't see a reminder about {words_[:30]}")
+            items.remove(hit)
+        return f"Canceled: {hit['label']}"
     if re.fullmatch(r"(?:cancel|stop|delete|clear|end|turn off) (?:(?:the|my|all|that|this) ?)*timers?", t, re.I):      # not your reminders
         with reminders() as items:
             n = sum(1 for i in items if i.get("timer"))
@@ -1175,17 +1397,22 @@ def timer_talk(text):
 
 
 def add_reminder(text):
-    due, label = parse_reminder(text)
-    extra = {}
+    text = re.sub(r"\s+", " ", str(text)).strip()
+    if m := re.fullmatch(r"(remind me (?:at|in|on|tomorrow|tonight).+? to .+?),? and (?:then )?(?:remind me )?((?:at|in|on|tomorrow|tonight) .+? to .+)", text, re.I):      # two in one
+        return f"{add_reminder(m[1])}. {add_reminder('remind me ' + m[2])}"
+    if (m := re.fullmatch(r"(remind me to .+?),? and (?:then )?(?:remind me )?(to .+)", text, re.I)) and all(re.search(r"\b(?:in \d+ \w+|at \d{1,2}(?::\d\d)?(?: ?[ap]m)?)$", x, re.I) for x in m.groups()):
+        return f"{add_reminder(m[1])}. {add_reminder('remind me ' + m[2])}"
+    due, label, repeat = parse_when(text)
+    extra = {"repeat": repeat} if repeat else {}
     if re.search(r"\btimer\b", text, re.I) and SPAN.search(digits(text)):
         extra = {"timer": max(1, round(due - time.time()))}
         if label == "Timer" and (m := TIMER_NAME.search(digits(text))):
             label = m[1][0].upper() + m[1][1:]
     with reminders() as items:
-        items.append({"due": due, "label": label, **extra})
-    day = datetime.date.fromtimestamp(due)
-    when = nice_time(due) + (" tomorrow" if (day - datetime.date.today()).days == 1 and due - time.time() > 6 * 3600 else "")
-    return f"{label} timer set for {when}" if extra and label != "Timer" else f"{label} at {when}"
+        if len(items) >= 500:
+            raise NoxError("You have 500 reminders already. Delete some first")
+        items.append(item := {"due": due, "label": label, **extra})
+    return f"{label} timer set for {nice_time(due)}" if extra.get("timer") and label != "Timer" else f"{label} {say_when(item)}"
 
 
 def read_time(text):
@@ -1420,9 +1647,11 @@ SAME_AS = [(re.compile(p, re.I), to) for p, to in (
     (r"(?:(?:give|get|set|start|make|do|run|put on|put|i need|i want)(?: me)? )?(?:up )?(?:an? |the )?(\d+(?:\.\d+)?|half(?: an?)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|forty[- ]five|sixty|ninety)[ -](seconds?|secs?|minutes?|mins?|hours?|hrs?) (?:timer|countdown)", r"set a timer for \1 \2"),
     (r"(?:time|count down|countdown)(?: me)?(?: for| from)? (\d+|\w+) (seconds?|minutes?|mins?|hours?)", r"set a timer for \1 \2"),
     (r"(?:cancel|stop|delete|clear|end|kill|turn off|shut off|forget)(?: (?:the|my|that|this|all|all my|all the))* timers?|(?:no more|never ?mind the) timers?", "cancel my timers"),
-    (r"(?:cancel|stop|delete|clear|turn off|shut off|forget)(?: (?:the|my|that|this|all|all my|all the))* (?:alarms?|reminders?)", "cancel my reminders"),
+    (r"(?:cancel|stop|delete|clear|turn off|shut off|forget)(?: (?:the|my|all|all my|all the))* (?:alarms|reminders)", "cancel my reminders"),
     (r"(?:how (?:much|many) (?:time|minutes)|how long|what)(?: is|'s| do (?:i|we) have| have (?:i|we) got)?(?: left)?(?: on)?(?: (?:the|my))? (?:timer|timers)(?: left| at)?|time left|when does (?:the|my) timer (?:end|go off|finish)", "how much time is left"),
-    (r"wake me(?: up)?(?: (?:tomorrow|in the morning))?(?: at)? (\d{1,2}(?::\d\d)?)(?: ?(am|a\.m\.?|in the morning))?(?: tomorrow)?", r"set an alarm for \1 am"),
+    (r"wake me(?: up)? in (\d{1,3})(?: (?:min|mins|minutes))?", r"set an alarm in \1 minutes"), (r"wake me(?: up)? in (.+)", r"set an alarm in \1"),
+    (r"wake me(?: up)? (tomorrow|on \w+|every \w+)(?: morning)?(?: at)? (\d{1,2}(?::\d\d)?)(?: ?(?:am|a\.m\.?|in the morning))?", r"set an alarm for \1 at \2 am"),
+    (r"wake me(?: up)?(?: in the morning)?(?: at)? (\d{1,2}(?::\d\d)?)(?: ?(?:am|a\.m\.?|in the morning))?((?: (?:tomorrow|on \w+|every \w+|this \w+|next \w+))*)", r"set an alarm for \1 am\2"),
     (r"(?:show|read|tell)(?: me)? (?:my |the )?(?:reminders?|alarms?)|(?:what|any) reminders(?: do i have)?", "what is my next reminder"),
     (r"(?:show|tell|give|check)(?: me)? (?:the )?(?:weather|temperature|forecast)|(?:the )?weather(?: today)?", "what is the weather"),
     # jokes, dice and numbers
@@ -1532,6 +1761,8 @@ SMALL_TALK = [(re.compile(p, re.I), trick, answers) for p, trick, answers in (
 def small_talk(text):
     """Hello, thanks, how are you. It never needs the AI, and never a setting."""
     t = re.sub(r"\s+", " ", text).replace("’", "'").strip(" .!?,")
+    if re.fullmatch(r"(?:ok(?:ay)?|k|kk|alright|all right|got it|sounds good|vale)(?: (?:ok(?:ay)?|then|nox|cool|got it))?", t, re.I):
+        return "Okay"
     for words, trick, answers in SMALL_TALK:
         if words.fullmatch(t):
             if trick:
@@ -1589,10 +1820,16 @@ def list_talk(text):
     return f"Added {', '.join(items)} to your to-do list"
 
 
-def close_all():
-    names = [a for a in open_apps() if a not in ("Finder", "Nox")]
+def close_all(but=""):
+    apps, keep = installed_apps(), {"Finder", "Nox"}
+    for word in re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+", but) if but else ():
+        if not (name := app_or_site(word, apps)):
+            raise NoxError(f"I don't know the app {word[:30]}, so I didn't close anything")
+        keep.add(name)
+    keep = {k.lower() for k in keep}
+    names = [a for a in open_apps() if a.lower() not in keep]
     if not names:
-        return "Nothing's open"
+        return "Nothing else is open" if but else "Nothing's open"
 
     def go():
         apps = installed_apps()
@@ -1661,7 +1898,7 @@ def parse_exact(cmd, apps):
         return [{"type": "stop", "target": ""}]
     if NEW_WORLD.search(cmd):
         return [parse_world(cmd)]
-    if re.match(r"(?:cancel|delete|stop|clear)\b.*\b(?:reminders?|timers?|alarms?)$", cmd, re.I):
+    if re.fullmatch(r"(?:cancel|delete|stop|clear|remove)(?: (?:all|every|my|the|of|those|these))* (?:reminders|alarms|timers|timers and reminders|reminders and timers)", cmd, re.I):
         return [{"type": "cancel_reminders", "target": ""}]
     if REMIND.match(cmd):
         return [{"type": "reminder", "target": cmd}]
@@ -2507,7 +2744,7 @@ def unstutter(text):
 
 # ---- when they mess up the sentence and fix it: "open, close, bad, oh sorry, open Discord"
 FIX_WORD = (r"(?:oh |oops |ah |um |no |wait |yeah )*(?:no+,? wait(?:,? no)?|wait,? no+|no,? no(?:,? no)*|no,? not that(?: one)?|not that(?: one)?|no,? sorry|(?:i'm |im )?(?:so )?sorry(?:,? sorry)*(?: about that)?|my bad|oops|whoops|"
-            r"i mean(?:t)?(?: to say)?|i said|or rather|scratch that|that's (?:wrong|not (?:it|right))|(?:wait,? )?let me (?:start (?:over|again)|try (?:that )?again|say (?:it|that) again|think)|start(?:ing)? over|hold on|wait wait(?: wait)*|"
+            r"i mean(?:t)?(?: to say)?|(?<!thing )(?<!what )(?<!command )i said|or rather|scratch that|that's (?:wrong|not (?:it|right))|(?:wait,? )?let me (?:start (?:over|again)|try (?:that )?again|say (?:it|that) again|think)|start(?:ing)? over|hold on|wait wait(?: wait)*|"
             r"never ?mind(?: that)?|forget (?:that|it)|cancel that|perd[oó]n|no,? espera|espera,? no|digo|mejor dicho|(?:ugh|argh|dang|darn|shoot)\b)")
 WEAK = r"(?:no+|bad|wrong|wait|actually|well|okay|ok|hmm+|ay|ah+|oh)"          # only when it stands alone between commas
 NOT_NO = r"(?! (?:one|more|hands|cap|sound|problem|way|idea|longer|limit|internet|matter)\b)"
@@ -2646,11 +2883,45 @@ ES_VERB = (r"(?:[aá]bre(?:me)?|abrir|cierra|cerrar|busca(?:me)?|buscar|pon(?:me
            r"guarda|descarga|escribe|anota|apunta|bloquea|dime|cu[eé]ntame|qu[eé]|cu[aá]l|cu[aá]nto|nueva|siguiente|det[eé]n|para)")
 ES_JOIN = re.compile(rf"\s*(?:,|\b(?:y|and|luego|despu[eé]s|entonces)\b)(?:\s+(?:y|luego|despu[eé]s|tambi[eé]n|entonces|and|then))*\s+(?={ES_VERB}\b)", re.I)
 N = r"(\d+|" + "|".join(ES_NUMBERS) + r"|media)"
+ES_DAYS = {"lunes": "monday", "martes": "tuesday", "miercoles": "wednesday", "jueves": "thursday", "viernes": "friday", "sabado": "saturday", "domingo": "sunday"}
+ES_MONTHS = dict(zip("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(), YEAR))
+
+
+def es_reminder(text):
+    """'recuérdame el viernes a las 5 llamar a mamá' -> 'remind me on friday at 5 to llamar a mamá'"""
+    t, when = text.strip(" .!?"), []
+    flat = lambda w: unicodedata.normalize("NFKD", w.lower()).encode("ascii", "ignore").decode()
+    kind = "set an alarm" if re.match(r"despi|.*alarma", t, re.I) else "remind me"
+    t = re.sub(r"^(?:recu[eé]rdame|pon(?:me)? (?:un recordatorio|una alarma)|despi[eé]rtame)\s*(?:que |de |para )?", "", t, flags=re.I)
+    days, months = r"lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?", "|".join(ES_MONTHS)
+    number = lambda w: str(ES_NUMBERS.get(flat(w), w))
+    half = r"(?: (?:de|en|por) la (?P<h>ma[ñn]ana|tarde|noche))?"
+
+    def clock(x):
+        h, extra = number(x["n"]), (x["x"] or "").lower()
+        extra = ":30" if "media" in extra else ":15" if "cuarto" in extra else extra
+        return f"at {h}{extra}" + ({"m": " am", "t": " pm", "n": " pm"}[x["h"][0].lower()] if x["h"] else "")
+    for words, out in 2 * ((rf"(?:todos los d[ií]as|cada d[ií]a|diario|diariamente)", "every day"), (rf"(?:todos los|cada) ({days})", lambda x: "every " + ES_DAYS[flat(x[1]).rstrip("s") + ("s" if flat(x[1]).rstrip("s") + "s" in ES_DAYS else "")]),
+                       (r"cada (\w+) (minuto|hora)s?", lambda x: f"every {number(x[1])} {'minutes' if x[2].lower() == 'minuto' else 'hours'}"), (r"pasado ma[ñn]ana", "the day after tomorrow"),
+                       (r"a las? (?P<n>\d{1,2}|" + "|".join(ES_NUMBERS) + r")\b(?P<x>:\d\d| y media| y cuarto)?" + half, clock), (r"(?:ma[ñn]ana (?:en|por) la (ma[ñn]ana|tarde|noche))", lambda x: "tomorrow " + {"m": "morning", "t": "afternoon", "n": "night"}[x[1][0].lower()]),
+                       (r"ma[ñn]ana", "tomorrow"), (r"esta noche", "tonight"), (r"esta tarde", "this afternoon"), (r"hoy", "today"), (rf"(?:el |este |el pr[oó]ximo )?({days})(?: que viene)?", lambda x: "on " + ES_DAYS[flat(x[1]).rstrip("s") + ("s" if flat(x[1]).rstrip("s") + "s" in ES_DAYS else "")]),
+                       (rf"(?:el )?(\d{{1,2}}) de ({months})", lambda x: f"on {ES_MONTHS[x[2].lower()]} {x[1]}"), (r"(?:en|dentro de) (media hora)", "in 30 minutes"),
+                       (r"(?:en|dentro de) (\w+) (segundo|minuto|hora|d[ií]a|semana|mes)(?:es|s)?", lambda x: f"in {number(x[1])} " + {"s": "seconds", "m": "minutes", "h": "hours", "d": "days"}[x[2][0].lower()] if x[2].lower() not in ("semana", "mes") else f"in {number(x[1])} " + ("weeks" if x[2].lower() == "semana" else "months"))):
+        if x := re.search(rf"\b(?:{words})(?!\w)", t, re.I):
+            if x.start() and t[x.end():].strip(" ,.") and not re.match(r"[\s,]*(?:a las?|en|el|de|hoy|ma[ñn]ana)\b", t[x.end():], re.I):
+                continue                                       # it's in the middle of what you have to do
+            when.append(out(x) if callable(out) else out)
+            t = (t[:x.start()] + " " + t[x.end():]).strip()
+    task = re.sub(r"^(?:\s|,|que\b|de\b|para\b|a\b)+", "", re.sub(r"\s+", " ", t), flags=re.I).strip(" ,.")
+    when = sorted(dict.fromkeys(when), key=lambda w: w.startswith("at "))
+    return re.sub(r"\b1 (second|minute|hour|day|week|month)s\b", r"1 \1", f"{kind} {' '.join(when)}") + (f" to {task}" if task else "")
+
+
 ES_RULES = [(re.compile(p, re.I), out) for p, out in (
     (r"(?:cierra|cerrar) (?:la |esta |esa )?pesta[nñ]a", "close tab"), (r"(?:[aá]bre(?:me)? (?:una )?)?(?:nueva pesta[nñ]a|pesta[nñ]a nueva)", "new tab"),
     (r"(?:haz|crea|[aá]bre) un (?:nuevo mundo|mundo nuevo)(?: (?:de|en) minecraft)?", "open minecraft and make a new world"),
     (r"(?:pon|poner|haz) (?:el )?volumen (?:en|al|a) (\d+)", r"volume \1"), (r"s[uú]bele(?: (?:al|el) volumen)?|sube el volumen", "louder"), (r"b[aá]jale(?: (?:al|el) volumen)?|baja el volumen", "quieter"),
-    (r"silencio|qu[ií]tale el sonido", "mute"), (r"pon(?:me)? (?:la )?m[uú]sica", "play music"), (r"pausa(?: la)?(?: m[uú]sica)?", "pause the music"),
+    (r"silencio|qu[ií]tale el sonido", "mute"), (r"pon(?:me)? (?:la |mi )?(?:m[uú]sica|playlist)", "play music"), (r"pon(?:me)? mi playlist (?:de )?(.+)", r"play my \1 playlist"), (r"pausa(?: la)?(?: m[uú]sica)?", "pause the music"),
     (r"(?:pon la )?siguiente canci[oó]n", "next song"), (r"(?:pon la )?canci[oó]n anterior", "previous song"),
     (r"pon(?:me)? un (?:temporizador|timer|cron[oó]metro) (?:de|en|por) " + N + r" (minuto|segundo|hora)s?", "set a timer for #1 #2"),
     (r"recu[eé]rdame en " + N + r" (minuto|segundo|hora)s? (?:que |de |a )?(.+)", "remind me in #1 #2 to #3"),
@@ -2682,6 +2953,8 @@ def from_spanish(text):
         return ES_NUMBERS.get(key) or ES_THINGS.get(key) or {"minuto": "minutes", "segundo": "seconds", "hora": "hours"}.get(key) \
             or re.sub(r" (?:y|and) ", " and ", re.sub(r"^(?:carpeta de |app de )", "", words))
 
+    if m := re.fullmatch(r"(?:(?:oye|por favor|me puedes|puedes)[\s,]+)*((?:recu[eé]rdame|pon(?:me)? (?:un recordatorio|una alarma)|despi[eé]rtame) .+?)(?:[\s,]+por favor)?[ .!?]*", text.strip(), re.I):
+        return es_reminder(m[1])                               # all of it, because "a las 5 y media" has an "y" in it
     parts, found = ES_JOIN.split(text.strip()), 0
     for i, part in enumerate(parts):
         bare = re.sub(r"^(?:oye|por favor|puedes|me puedes|quiero que|ahora|tambi[eé]n)\s+|\s+por favor$", "", part.strip(" .!?¿¡,"), flags=re.I)
@@ -4120,7 +4393,7 @@ def copy_secret(text):
     t.start()
 
 
-COPY_PASSWORD = re.compile(r"(?:copy|get|give me|find|show(?: me)?|what is|what's|tell me|i need)\s+(?:my |the )?(.+?)\s+(?:password|passcode)", re.I)
+COPY_PASSWORD = re.compile(r"(?:copy|get|give me|find|show(?: me)?|what is|what's|tell me|i need)\s+(?:my |the )?(.+?)\s+(?:password|passcode)|(?:copy|get|give me|find|show(?: me)?|what is|what's|tell me|i need)\s+(?:my |the )?(?:password|passcode) (?:for|to|on|of) (?:my |the )?(.+)", re.I)
 PASSWORD_WORD = r"(?:passwords?|passcode|pass code|contraseña)"
 SAVE_PASSWORD = re.compile(rf"(?:please )?(?:save|remember|add|store|keep|change|update|put)\b.*\b{PASSWORD_WORD}\b.*", re.I)
 WHOSE = (re.compile(rf"\b{PASSWORD_WORD} (?:for|to|of|on) (?:my |the |our )?([\w .'-]{{2,30}}?)(?= is\b| are\b|[:=,.]|$)", re.I),
@@ -4158,9 +4431,9 @@ def password_talk(text):
     if not VAULT.key:
         if not VAULT.made():
             raise NoxError("You haven't saved any passwords yet")
-        HOOKS["passwords"](do="copy", name=m[1][:40])
+        HOOKS["passwords"](do="copy", name=(m[1] or m[2])[:40])
         return "Unlock it up top and I'll copy it"
-    return copy_named(m[1])
+    return copy_named(m[1] or m[2])
 
 
 def copy_named(name):
@@ -4853,7 +5126,7 @@ class Shelf:
         ("rename", r"(?:rename|change the name of) (?P<a>.+?) (?:to|as) (?P<b>.+)"), ("folder", r"(?:make|create|add)(?: me)? (?:a |an )?(?:new |empty )?folder (?:called|named) (?P<a>.+?)(?: (?:on|in|inside) (?:my |the )?(?P<b>" + PLACES + r")(?: folder)?)?"),
         ("move", r"(?:move|put) (?P<a>.+? (?:in|from|on|off) (?:my |the )?(?:" + PLACES + r")(?: folder)?) (?:to|in|into|on|onto) (?P<b>.+)"),
         ("copy", r"(?:make a copy of|copy|duplicate) (?P<a>.+?)(?: (?:to|in|into|on|onto) (?P<b>.+))?"), ("move", r"(?:move|put|transfer|drag|stick|send) (?P<a>.+?) (?:to|in|into|on|onto|inside) (?P<b>.+)"),
-        ("unzip", r"(?:unzip|extract|unpack|decompress|uncompress) (?P<a>.+)"), ("zip", r"(?:zip(?: up)?|compress) (?P<a>.+)"), ("trash", r"(?:delete|trash|throw (?:away|out)|get rid of|remove|erase) (?P<a>.+?)(?: file)?"),
+        ("unzip", r"(?:unzip|extract|unpack|decompress|uncompress) (?P<a>.+)"), ("zip", r"(?:zip(?: up)?|compress) (?P<a>.+?)(?: up)?"), ("trash", r"(?:delete|trash|throw (?:away|out)|get rid of|remove|erase) (?P<a>.+?)(?: file)?"),
         ("sort", r"(?:sort|clean(?: up)?|organi[sz]e|tidy(?: up)?)(?: out)? (?:my |the )?(?P<a>" + PLACES + r")(?: folder)?"), ("count", r"how many (?P<a>.+?) (?:are(?: there)?|do i have|is) (?:in|on) (?:my |the )?(?P<b>" + PLACES + r"|everything)(?: folder)?"),
         ("which", r"(?:what(?:'s| is| was)|which(?: one)? is|show me|tell me) (?:the |my )?(?P<a>biggest|largest|newest|latest|oldest|smallest|last) (?:file|thing|one|download)(?: (?:in|on) (?:my |the )?(?P<b>" + PLACES + r")(?: folder)?)?"),
         ("size", r"size of (?P<a>.+)"), ("date", r"date of (?P<a>.+)"), ("list", r"list my (?P<a>" + PLACES + r")"),
@@ -4885,7 +5158,7 @@ class Shelf:
         (r"^change (?:the name of )?(.+?)(?:'s| file's)? (?:name|title) (?:to|into) (.+)$", r"rename \1 to \2"), (r"^give (.+?) (?:a new|another|the) name,? (?:like |of |called )?(.+)$", r"rename \1 to \2"),
         (r"^(?:is there|are there|do we have) (?:a |an |any |my )?(?=.+ (?:in|on) (?:my |the )?(?:downloads?|desktop|documents?|pictures?|music|movies)$)", "where is "), (r"^(?:how big is|what(?:'s| is) the size of|how much space does) (.+?)(?: take(?: up)?)?$", r"size of \1"),
         (r"^when did i (?:download|save|make|get|change|edit) (.+)$", r"date of \1"), (r"^(?:a )?new folder", "make a folder"), (r"^(?:make|create|add|start)(?: me)?(?: a| an)?(?: new)? folder (?:on|in|inside) (?:my |the )?(\S+) (?:called|named) (.+)$", r"make a folder called \2 on my \1"),
-        (r"^(?:make|create|add|start)(?: me)?(?: a| an)?(?: new)? folder for (?:my )?(.+)$", r"make a folder called \1"), (r"^(?:make|create|add|start)(?: me)?(?: a| an)?(?: new)? (?!new\b|folder\b)(\w+) folder((?: (?:on|in|inside) (?:my |the )?\w+)?)$", r"make a folder called \1\2"),
+        (r"^(?:make|create|add|start)(?: me)?(?: a| an)?(?: new)? folder for (?:my )?(.+)$", r"make a folder called \1"), (r"^(?:make|create|add|start)(?: me)?(?: a| an)?(?: new)? (?!new\b|folder\b|an?\b|me\b|another\b|the\b|empty\b)(\w+) folder((?: (?:on|in|inside) (?:my |the )?\w+)?)$", r"make a folder called \1\2"),
         (r"^how many (.+?) (?:do i have|are there|have i got|i have)$", r"how many \1 are in everything"), (r"^what(?:'s| is) (?:taking up|using|eating)(?: up)? (?:the most|all(?: of)?(?: the| my)?|so much) (?:space|room|storage)", "what's the biggest file"),
         (r"^(?:make|create) (?:a |another )?(?:duplicate|copy) of", "copy"), (r"^(?:where (?:did (?:my |the )?(.+?) go|do i have (.+)))$", r"where is \1\2"))]
     NEXT = re.compile(r"(?:,? (?:and then|and|then) |, )(?=(?:move|put|copy|rename|call|name|zip|unzip|open|delete|trash)\b)", re.I)
@@ -5131,6 +5404,8 @@ class Shelf:
 
     def work(self, do, m):
         a, b = (m[k].strip() if k in m.re.groupindex and m[k] else "" for k in ("a", "b"))
+        if do == "rename" and re.search(r"\bplaylist\b", a, re.I):
+            return None                                        # that's music, not a file
         if do == "folder":
             if n := re.fullmatch(r"(?:called|named) (.+?) and (.+)", a, re.I):      # "two folders called math and science"
                 return ". ".join(self.one(f"make a folder called {x}" + (f" on my {b}" if b else "")) for x in n.groups())
@@ -5144,7 +5419,7 @@ class Shelf:
             if not self.kind(a) and not re.fullmatch(r"screen ?shots?", a, re.I):
                 return None                                    # "how many planets are there"
             files, _ = self.pick("all " + a.rstrip("s") + "s")
-            return f"{len(files)} {a}" if files else None
+            return f"{len(files)} {a[:-1] if len(files) == 1 and a.lower().endswith('s') else a}" if files else None
         if do in ("count", "which", "last"):
             files = [p for p in self.every(self.here(b) if b else FOLDERS["downloads"]) if p.is_file() and (do != "count" or p.parent == self.here(b))]
             if do == "count":
@@ -5153,7 +5428,7 @@ class Shelf:
                 if not kinds and not re.fullmatch(r"files?|things?|items?", what, re.I):
                     return None
                 n = sum(not kinds or p.suffix.lower() in kinds for p in files)
-                return f"{n} {what}"
+                return f"{n} {what[:-1] if n == 1 and what.lower().endswith('s') else what}"
             if not files:
                 return "There's nothing there"
             how = a.lower() or "newest"
@@ -5252,7 +5527,7 @@ class Shelf:
             return self.back()
         if self.TRAIN.fullmatch(t):
             return self.practice()
-        if "{" in t or len(t) > 200:
+        if "{" in t or len(t) > 200 or re.search(r"\b(?:thing|command) i (?:said|asked|told)\b", t, re.I):
             return None
         parts = self.NEXT.split(self.simply(t))
         if len(parts) > 1:
@@ -5276,6 +5551,8 @@ class Shelf:
 
     def one(self, t):
         t = self.simply(t)
+        if m := re.fullmatch(r"(?:make|create|add)(?: me)?(?: an?| another)?(?: new| empty)? folder( (?:on|in) (?:my |the )?\w+)?", t, re.I):
+            t = f"make a folder called {self.new_name(m[1])}{m[1] or ''}"    # no name yet, so the one Finder gives
         for do, words_ in self.DO:
             if (m := words_.fullmatch(t)) and (did := self.work(do, m)) is not None:
                 if self.missed and time.time() - self.missed[1] < 60:      # what he should have understood a moment ago
@@ -5283,6 +5560,10 @@ class Shelf:
                     self.missed = None
                 return did
         return self.loose(t)
+
+    def new_name(self, where):
+        spot = self.here(re.sub(r"^ (?:on|in) (?:my |the )?", "", where, flags=re.I)) if where else FOLDERS["desktop"]
+        return next(n for n in ["New folder", *(f"New folder {i}" for i in range(2, 9999))] if not (spot / n).exists())
 
     MAYBE = re.compile(r"\b(?:zip|unzip|unpack|extract|compress|rename|relocate|delete|trash|erase|wipe|nuke|throw|ditch|duplicate|spare|storage|download(?:ed)?|setup|report|budget|homework|photo|picture|project|paper|notes|\w+\.(?:pdf|docx?|txt|png|jpe?g|mp[34]|zip|dmg|csv|xlsx?|pptx?))\b", re.I)
     ABOUT = re.compile(rf"\b(?:files?|folders?|zip|{PLACES}|screen ?shots?|pdfs?|essays?|worksheets?|trash)\b", re.I)
@@ -6993,7 +7274,7 @@ class CityNews:
 
 
 CITY_NEWS = CityNews()
-NEWS_ASK = re.compile(r"(?:what(?:'s| is| has)? ?(?:happened|happening|going on|new)|any(?:thing)? (?:new|news|happening)|(?:tell|give|read) me (?:the|my)?(?: local| city)? ?news|what(?:'s| is) the (?:local |city )?news)"
+NEWS_ASK = re.compile(r"(?:what(?:'s| is| has)? ?(?:happened|happening|going on|new)|any(?:thing)? (?:new|news|happening)|(?:tell|give|read|show) me (?:the|my)?(?: local| city| latest)* ?news|what(?:'s| is| are) the (?:local |city |latest )*news)"
                       r"(?: (?:in|around|near) (?:my|the) (?:city|town|area)| near me| around here| here| today| right now| lately)*", re.I)
 
 
@@ -7108,7 +7389,7 @@ class Beats:
     LIST = re.compile(START + rf"(?P<go>{GO}) (?:on )?(?:(?:my|the|that) )?(?:(?P<name>.+?) )?playlist(?: (?:called|named) (?P<name2>.+?))?(?: on)?{ON}(?: on)?(?: (?P<mix>on shuffle|shuffled))?", re.I)
     LIKED = re.compile(START + rf"(?P<go>{GO}) (?:my |the )?(?:liked|favou?rite|saved) (?:songs|music|tracks){ON}(?: (?P<mix>on shuffle))?", re.I)
     TOP = re.compile(START + r"(?P<go>find|play|show|tell|what(?:'s| is| are)|put on|get|which|open)(?: me)? (?:is )?(?:my |the )?(?:(?:song|songs|music) (?:that )?i(?:'ve)? (?:listen(?:ed)? to|play(?:ed)?|hear) (?:the )?most|(?:top|most[- ](?:listened|played|heard|streamed)(?:[- ]to)?|number one) (?:songs?|tracks?|music))" + ON + r"(?: and play it| and play them)?", re.I)
-    KEEP = re.compile(START + r"(?:this is|save this as|remember this as|add this as|save this(?: link)?(?: as)?|call this) (?:my |the )?(?:(?P<name>.+?) )?playlist", re.I)
+    KEEP = re.compile(START + r"(?:this is|save this as|remember this as|add this as|save this(?: link)?(?: as)?|call this) (?:my |the )?(?:(?P<name>.+?) )?playlist|" + START + r"(?:rename|call|name) (?:this|that) playlist (?:to |as )?(?P<name2>.+)", re.I)
     ALL = re.compile(START + r"(?:what(?:'s| are| is)?|which|show me|list|tell me) (?:all )?(?:my |the )?playlists?(?: do (?:i|you) have| do you know| are there)?", re.I)
     DROP = re.compile(START + r"(?:forget|delete|remove) (?:my |the )?(?:(?P<name>.+?) )?playlist", re.I)
     COUNT = re.compile(START + r"(?P<off>stop )?(?:count|counting|track|tracking|keep track of) (?:my |the )?(?:songs?|music)(?: i (?:listen to|play|hear))?", re.I)
@@ -7279,12 +7560,15 @@ class Beats:
         t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?")
         t = re.sub(r"[\s,]+(?:please|for me|thanks|nox|real quick|right now)$", "", t, flags=re.I)
         app = ""
+        parts = SPLIT.split(t)                                 # "play my gym playlist and turn the volume to 30"
+        if len(parts) > 1 and not self.FIRST.fullmatch(t) and self.LIST.fullmatch(parts[0]) and all(quick_parse(p, installed_apps()) for p in parts[1:]):
+            return ". ".join(str(x).rstrip(".") for x in (self.talk(parts[0]), *(handle(p) for p in parts[1:])))
         if m := self.FIRST.fullmatch(t):                       # "open Spotify and find my most listened song" is one thing, not two
             app, t = m[1], m[2]
         if len(t) > 140:
             return None
         if m := self.KEEP.fullmatch(t):
-            return self.keep(m["name"])
+            return self.keep(m["name"] or m["name2"])
         if m := self.TOP.fullmatch(t):
             return self.most(m["go"], m["app"] or app)
         if self.ALL.fullmatch(t):
@@ -7431,7 +7715,7 @@ def quick_answer(text):
         return briefing()
     if re.fullmatch(r"(?:what is|when is) my next (?:reminder|alarm|timer)|do i have (?:any )?reminders", t):
         item = next_reminder()
-        return f"{item['label']} at {nice_time(item['due'])}" if item else "Nothing coming up"
+        return f"{item['label']} {say_when(item)}" if item else "Nothing coming up"
     if re.fullmatch(r"(?:flip|toss) a coin|heads or tails", t):
         return random.choice(("Heads", "Tails"))
     if re.fullmatch(r"roll (?:a |the )?(?:dice|die)", t):
@@ -7459,6 +7743,15 @@ def quick_answer(text):
     if re.fullmatch(r"what is (?:playing|this song|the song|on)|what song is (?:this|it|playing|on)|(?:who sings|who is) this(?: song)?|what(?: am| are) (?:i|we) listening to", t):
         song = now_playing()
         return f"{song['track']} by {song['artist']}" if song.get("track") else "Nothing's playing"
+    if re.fullmatch(r"what (?:was|is) the last (?:thing|command) i (?:said|asked|told you)(?: you)?|what did i (?:just )?(?:say|ask|tell you)(?: last| you)?", t):
+        with history_db() as db:
+            row = db.execute("select heard from history order by id desc limit 1").fetchone()
+        return f"You said “{row[0]}”" if row else "Nothing yet"
+    if m := re.fullmatch(r"what(?: is|'s)? (?:the )?(?:day|date)(?: (?:is it|is|will it be|it is|of the week is it))? (tomorrow|the day after tomorrow|yesterday|(?:in )?(\w+) (day|week)s?(?: from now)?)", t):
+        n = {"tomorrow": 1, "the day after tomorrow": 2, "yesterday": -1}.get(m[1]) or int(COUNT.get(m[2], m[2]) if str(COUNT.get(m[2], m[2])).isdigit() else 0) * (7 if m[3] == "week" else 1)
+        if 0 < abs(n) < 40000:
+            day = datetime.date.today() + datetime.timedelta(days=n)
+            return f"{day:%A, %B} {day.day}"
     if m := re.fullmatch(r"(?:what day is|when is|what day of the week is|what day is it on) (.+)", t):
         day = due_date({"christmas": "12/25", "new year": "1/1", "new years": "1/1", "halloween": "10/31", "valentine's day": "2/14", "christmas eve": "12/24"}.get(m[1], m[1]))
         if day:
@@ -10256,8 +10549,8 @@ def handle(text, early=()):
         return "Type it up top, so it's exactly right. I didn't keep what you said"
     if answer := web_talk(text) or secret_talk(text) or small_talk(text) or list_talk(text):
         return answer
-    if re.fullmatch(r"(?:close|quit|exit|kill|shut)(?: down)? (?:all(?: of)?(?: (?:my|the))?(?: (?:apps|windows|open apps))?|everything|every app)", clean(text), re.I):
-        return close_all()
+    if m := re.fullmatch(r"(?:close|quit|exit|kill|shut)(?: down)? (?:all(?: of)?(?: (?:my|the))?(?: (?:apps|windows|open apps))?|everything|every app)(?:,? (?:except|but|besides|apart from|other than)(?: for)? (?:my |the )?(.+))?", clean(text), re.I):
+        return close_all(m[1] or "")
     text = once_more(text) or text
     if clean(text).lower() == "pause" and not autopilot_running():
         text = "pause the music"
@@ -11624,10 +11917,15 @@ def ring(label):
 
 
 def take_due(now):
-    """Remove and return reminders that are due, plus what's still waiting."""
+    """Remove and return reminders that are due, plus what's still waiting. One that repeats goes back in for its next time."""
     with reminders() as items:
         due = [i for i in items if i["due"] <= now]
-        items[:] = sorted((i for i in items if i["due"] > now), key=lambda i: i["due"])
+        again = []
+        for i in due:
+            if isinstance(i.get("repeat"), dict):
+                with contextlib.suppress(TypeError, ValueError, KeyError, OverflowError):
+                    again.append({**i, "due": next_time(i, now)})
+        items[:] = sorted([*(i for i in items if i["due"] > now), *again], key=lambda i: i["due"])
         return due, list(items)
 
 
