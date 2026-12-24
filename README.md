@@ -39,6 +39,7 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Make a mod with a lightning sword" | Makes a small Minecraft mod in a second |
 | "Read the CSV in my downloads", then "what's the total price?" | Reads the table and does the math |
 | "Move the math worksheet to my desktop", "unzip project", "sort my downloads" | Handles your files. Asks before deleting, and "undo" puts the last thing back |
+| "Train yourself" | Practices understanding you on made-up sentences, and tells you his score before and after |
 | "Close the popup", "fill out the form: name Leo, city Dallas" | Says no to the pop-up. Fills in the form, but never sends it |
 | "I want a modern house with a pool", then "make the roof red" | Picks from over 1,900 houses he designed, changes what you say, and builds it in your Minecraft world |
 | "Build an iron farm", "make a road to my house" | Farms that run by themselves, roads, castles and more |

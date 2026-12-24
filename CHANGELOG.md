@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.48.0
+
+**New**
+- Nox trained himself to understand how people talk about their files. He made up 60,000 sentences, answered them, and learned from the ones he got wrong. On 42 sentences he had never seen, he went from 13 right to 38
+- When he isn't sure what you mean, he asks "Move song.mp3 to my music?" first. Your yes or no teaches him, and if you say it another way after a no, he learns what you meant
+- "Train yourself" (with heavy mode on): the AI makes up new sentences, he practices on them, and he tells you his score before and after. If it made him worse, he forgets it. No real files are touched
+- What he learns stays on this Mac, without file names or words he doesn't know
+
+**Fixed**
+- "Should I delete the setup file?" and "never delete my report" don't offer to delete it anymore
+
 ## 0.47.0
 
 **New**

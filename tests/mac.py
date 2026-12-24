@@ -18,7 +18,7 @@ class Mac:
             if isinstance(value, Path) and value.is_relative_to(ROOT):
                 patch(nox, name, self.home / "nox" / value.relative_to(ROOT))
         (self.home / "nox").mkdir()
-        for f in ("words.json", "premade.json", "verses.txt", "guard.bin", "guard2.bin"):
+        for f in ("words.json", "premade.json", "verses.txt", "guard.bin", "guard2.bin", "taught.json"):
             (self.home / "nox" / f).symlink_to(ROOT / f)
         patch(nox, "HOME", self.home)
         patch(nox, "FOLDERS", {k: self.home / k.title() for k in nox.FOLDERS})
@@ -47,6 +47,7 @@ class Mac:
         patch(nox, "ask_model", lambda *a, **k: (_ for _ in ()).throw(nox.NoxError("asked the AI")))
         patch(nox, "post", lambda *a, **k: (_ for _ in ()).throw(nox.NoxError("asked the AI")))
         self.screen = Page([])
+        nox.SHELF.taught = nox.SHELF.missed = nox.SHELF.it = None
         nox.PENDING.clear()
         nox.JOB.depth, nox.JOB.waits = 0, False
 
@@ -320,7 +321,45 @@ C4=[
 ("type hello world in the message field",[box("Message"),button("Send")],lambda s,r:s.app["in"][0]["value"]=="hello world" and not s.pressed),
 ("press send",[box("Message"),button("Send")],lambda s,r:not s.pressed and "?" in r),
 ]
-TALK, TALK_CLICKS = FRESH + FRESH2 + FRESH3 + FRESH4, C1 + C2 + C3 + C4
+# Written before he trained himself: 13 of 42 before, 38 of 42 after
+FRESH5=[
+(["the math worksheet needs to go on my desktop",Y],moved("Downloads/math worksheet.pdf","Desktop/math worksheet.pdf")),
+(["yo can we get the volcano photo out of downloads and onto the desktop",Y],moved("Downloads/volcano photo.png","Desktop/volcano photo.png")),
+(["i'd rather have the budget on my desktop",Y],moved("Documents/budget.xlsx","Desktop/budget.xlsx")),
+(["old essay goes to documents",Y],moved("Downloads/old essay.docx","Documents/old essay.docx")),
+(["drop off the science report in downloads",Y],moved("Documents/science report.docx","Downloads/science report.docx")),
+(["store the volcano photo with my pictures",Y],moved("Downloads/volcano photo.png","Pictures/volcano photo.png")),
+(["relocate the todo to documents",Y],moved("Desktop/todo.txt","Documents/todo.txt")),
+(["song.mp3 should live in music",Y],moved("Downloads/song.mp3","Music/song.mp3")),
+(["i'm done with the old essay you can trash it",Y],G("Downloads/old essay.docx")),
+(["nuke the setup file",Y],G("Downloads/setup.dmg")),
+(["make the old essay disappear",Y],G("Downloads/old essay.docx")),
+(["i never want to see the volcano photo again",Y],G("Downloads/volcano photo.png")),
+(["wipe out the song",Y],G("Downloads/song.mp3")),
+(["shrink the science report into a zip",Y],lambda m:any(x.endswith("report.zip") for x in m.files())),
+(["can you unpack project.zip real fast",Y],F("Downloads/project/b.txt")),
+(["whats inside the project zip open it up",Y],lambda m:F("Downloads/project/b.txt")(m) or ran("project")(m)),
+(["i need a second copy of the budget",Y],lambda m:sum("budget" in x and "old" not in x for x in m.files())==2),
+(["keep a spare science report on my desktop",Y],F("Desktop/science report.docx","Documents/science report.docx")),
+(["let me see the math worksheet",Y],ran("math worksheet")),
+(["i wanna read the science report",Y],ran("science report")),
+(["any idea where the budget ended up"],lambda m:"Documents" in m.said[-1]),
+(["i lost my math worksheet where did it go"],lambda m:"Downloads" in m.said[-1]),
+(["is the setup file huge"],lambda m:"90" in m.said[-1]),
+(["how old is the volcano photo"],lambda m:"changed" in m.said[-1]),
+(["what do i got on my desktop"],lambda m:"todo" in m.said[-1]),
+(["read me the list of files in my documents"],lambda m:"budget" in m.said[-1]),
+(["my downloads are a disaster",Y],F("Downloads/Music/song.mp3")),
+(["put everything in downloads where it belongs",Y],F("Downloads/Music/song.mp3")),
+(["i want a folder on the desktop and call it robots",Y],F("Desktop/robots")),
+(["start a spanish folder in documents",Y],lambda m:any(x.lower()=="documents/spanish" for x in m.files())),
+(["what file is hogging all my space"],lambda m:"setup.dmg" in m.said[-1]),
+(["what was the last thing that got downloaded"],lambda m:"project" in m.said[-1]),
+# these must change nothing
+(["don't touch the old essay",Y],safe),(["i like the song a lot",Y],safe),(["my teacher loved the science report",Y],safe),(["what is a budget",Y],safe),(["the volcano photo is so cool",Y],safe),
+(["did you already delete the song",Y],safe),(["remind me to move the math worksheet tomorrow",Y],safe),(["should i delete the setup file",Y],safe),(["never delete my science report",Y],safe),(["how do i move a file to my desktop",Y],safe),
+]
+TALK, TALK_CLICKS = FRESH + FRESH2 + FRESH3 + FRESH4 + FRESH5, C1 + C2 + C3 + C4
 
 
 
