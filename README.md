@@ -38,6 +38,8 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Easy mode" | One screen with big words and big buttons |
 | "Make a mod with a lightning sword" | Makes a small Minecraft mod in a second |
 | "Read the CSV in my downloads", then "what's the total price?" | Reads the table and does the math |
+| "Move the math worksheet to my desktop", "unzip project", "sort my downloads" | Handles your files. Asks before deleting, and "undo" puts the last thing back |
+| "Close the popup", "fill out the form: name Leo, city Dallas" | Says no to the pop-up. Fills in the form, but never sends it |
 | "Build a little house", "make a road to my house" | Builds it in your Minecraft world, right where you stand |
 | "Set up Minecraft" | Gets the mods from Modrinth, puts them where they go, and opens your world |
 | "Add Sodium from Modrinth" | Finds the mod for your version and downloads it |

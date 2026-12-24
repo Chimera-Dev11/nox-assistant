@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.46.0
+
+**New**
+- Your files, by voice: "move the math worksheet to my desktop", "rename the old essay to final essay", "unzip project", "make a folder called science and move the volcano photo in it", "sort my downloads", "how big is the setup file", "where did I put the budget". Works in Downloads, Desktop, Documents, Pictures, Movies and Music
+- He never writes over a file, asks before he deletes, and asks which one when two files fit. Deleting means the Trash. "Undo" puts the last thing back, and "no, the music folder" fixes it
+- "Close the popup" presses the button that says no. He never says yes for you
+- "Fill out the form: name Leo, city Dallas" fills it in and stops there. He doesn't send it, and he doesn't type in password or card boxes
+- "Press the second save button", "click the last delete", "click save at the bottom". If a pop-up is in the way, he tells you instead of clicking behind it
+- In heavy mode, when he doesn't know how you said something about your files, the AI puts it in plain words and he checks with you first
+- A pretend Mac for testing (`tests/mac.py`), with 204 normal tasks
+
 ## 0.45.0
 
 **New**
