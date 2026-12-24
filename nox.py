@@ -47,7 +47,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.45.0"
+VERSION = "0.46.0"
 
 
 class NoxError(Exception):
@@ -2470,7 +2470,7 @@ DROP_IT = re.compile(r"\b(?:never ?mind|forget (?:that|it)|cancel that|scratch t
 ALL_OVER = re.compile(r"\bstart(?:ing)? (?:over|again)|\btry (?:that )?again|\bsay (?:it|that) again", re.I)
 HALF = r"(?:open|close|launch|start|put|turn|set|go|go to|make|add|remind me|find|show|show me|can you|could you|i want(?: you)?(?: to)?|please|quit|pull up|set a|put on|turn on|turn off|the|to|a|and|then)"
 SPEECH_FILL = re.compile(r"(?:(?<=[\s,])|(?<=^))(?:how do you say(?: it)?|what(?:'s| is) it called|what do you call it|what was it|what's the word|let me think|i don't know|i forgot(?: the name)?|"
-                         r"you know(?: what i mean)?|the thing|that thing|the one|whatchamacallit|hmm+|like)[\s,.]+(?=(?:the |my |to |and |like |you know )*\S)", re.I)
+                         r"you know(?: what i mean)?|the thing|that thing|the one|whatchamacallit|hmm+|like(?! button))[\s,.]+(?=(?:the |my |to |and |like |you know )*\S)", re.I)
 TIME_BIT = r"(?:(?:in|at|for|after) )?(?:about )?\d+(?::\d\d)?(?: ?(?:seconds?|minutes?|mins?|hours?|days?|percent|%|a\.?m\.?|p\.?m\.?|o'?clock))?"
 FRESH = (rf"(?:(?:can|could|will|would) you |please |i (?:want|need)(?: you)? to |i wanna |let's )*(?:{VERB}|take|check|explain|translate|(?:volume|brightness|what|what's|who|who's|when|where|how|why|"
          r"mute|unmute|dark mode|light mode|hands ?free|(?:next|previous) (?:song|track))|(?:in|after|at) \d[\w: ]{0,14}?,? (?:open|close|put|play|pause|turn|lock|mute|start|remind))\b")      # a whole new command
@@ -4552,6 +4552,40 @@ class Screen:
                 break
         return best
 
+    def all(self, label):
+        """Everything with that label, top to bottom: [(item, label)]."""
+        out = []
+        for item, role in self.walk():
+            if role in PRESSABLE:
+                name = max(self.words(item) or [" ".join(self.text(item))[:80]], key=lambda n: fit(label, n))
+                if fit(label, name) >= .85:
+                    out.append((item, name))
+        return out
+
+    def popup(self):
+        """The pop-up on top, or None."""
+        for item, role in self.walk(most=3000, seconds=2):
+            if role in ("AXSheet", "AXDialog") or self.get(item, "AXSubrole") in ("AXDialog", "AXSystemDialog", "AXApplicationDialog", "AXApplicationAlertDialog"):
+                if item != self.window():
+                    return item
+        return None
+
+    def boxes(self):
+        """The places to type in, with what each one is called: [(item, [names])]. Often the name is just the words before it."""
+        out, before = [], ""
+        for item, role in self.walk():
+            if role == "AXStaticText":
+                before = str(self.get(item, "AXValue") or "")
+            elif role in ("AXTextField", "AXTextArea", "AXComboBox", "AXSearchField"):
+                names = [n for n in self.words(item) if n]
+                out.append((item, names or ([before] if before else [])))
+                before = ""
+        return out
+
+    def point(self, item):
+        """Puts the cursor in a box."""
+        return self.AX.AXUIElementSetAttributeValue(item, "AXFocused", True) == 0
+
     def spot(self, item):
         """(x, y, width, height) from the top left of the main screen, or None."""
         place, size = self.get(item, "AXPosition"), self.get(item, "AXSize")
@@ -4608,10 +4642,23 @@ def click(label, app, apps):
     if name in HANDS_OFF:
         raise NoxError(f"I don't click in {name}. Do that one yourself")
     screen = Screen(pid)
+    if re.fullmatch(r"(?:the )?(?:x|ex|close)(?: button)?", label.strip(), re.I) and screen.popup() is not None:
+        return FORMS.close()
+    label = re.sub(r"^(?:the )?(.+?)(?: button)? (?:at|on) the (top|bottom)$", r"\2 \1", label.strip(), flags=re.I) if screen.find(label)[0] < 0.95 else label
+    label = re.sub(r"^(?:the )?bottom (?=\w)", "last ", re.sub(r"^(?:the )?top (?=\w)", "first ", label.strip(), flags=re.I), flags=re.I) if screen.find(label)[0] < 0.95 else label
     score, item, found = screen.find(label)
     if score < 0.68:
         pause(0.8)                          # web-style apps need a moment the first time
         score, item, found = screen.find(label)
+    if m := re.fullmatch(r"(?:the )?(first|second|third|fourth|fifth|last|1st|2nd|3rd|4th|5th)(?: (?:one|button))?(?: (?:that|which) says| called| named)? (.+)", label.strip(), re.I):
+        same = screen.all(m[2]) if score < 0.95 else []      # "First name" can really be a label
+        if same:
+            n = -1 if m[1].lower() == "last" else ("first", "second", "third", "fourth", "fifth").index(m[1].lower()) if m[1][0].isalpha() else int(m[1][0]) - 1
+            if n >= len(same):
+                raise NoxError(f"I only see {len(same)} of those")
+            score, (item, found) = 1, same[n]
+    if (over := screen.popup()) is not None and item is not None and all(i is not item and i != item for i, _ in screen.walk(over)):
+        raise NoxError(f"There's a pop-up in the way{': ' + screen.text(over)[0][:60] if screen.text(over) else ''}. Say “close the popup” first")
     if score < 0.68:
         raise NoxError(f"I don't see {label[:30]} in {name}")
 
@@ -4624,6 +4671,604 @@ def click(label, app, apps):
         return PENDING.ask(f"Click {found[:40]} in {name}?", "", go,
                            always=bool(FOREVER.search(found) or FOREVER.search(label)))
     return go()
+
+
+class Forms:
+    """Pop-ups and boxes to type in. It never presses the button that sends a form."""
+    START = r"(?:(?:can|could|will) you )?(?:please )?"
+    CLOSE = re.compile(START + r"(?:(?:close(?: out(?: of)?)?|dismiss|get rid of|exit|kill|hide|x out(?: of)?|remove|stop|clear|no thanks to|there's an? {W}(?: in the way)?,? (?:so |can you |please )?(?:close|dismiss|get rid of)(?= it$)|(?:hit|press|click|tap)(?: the)? (?:x|close|ex) (?:on|in|of)) (?:it$|(?:this|that|the|these|those) (?:annoying |stupid |dumb )?{W})"
+                       r"|skip (?:this |the )?ad|(?:tell|answer) (?:this|that|the) {W} no|get (?:this|that|the|these) {W} (?:off|out of|away)(?: .{0,20})?|(?:i don't|i do not|don't) want (?:this|that|the|these) {W}|make (?:this|that|the) (?:annoying |stupid |dumb )?{W} (?:go away|disappear|leave|stop)|(?:say no to|reject|decline|refuse|deny|no to) (?:the |all |all the |these |those )?(?:cookies|{W}))".replace("{W}", r"(?:pop ?-?ups?|dialog|banner|cookie (?:banner|thing|pop ?-?up|message)|ad|message box)(?: thing| window)?"), re.I)
+    TYPE = re.compile(START + r"(?:type|write|put|enter|add) (?P<text>.+?) (?:in|into|on|inside) (?:the |my |that |where it says )?(?P<box>[\w' -]{2,40}?) (?:box|field|bar|blank|space|spot|part|section|textbox)", re.I)
+    SEARCH = re.compile(START + r"(?:search|look)(?: for)? (?P<text>.+?) (?:on|in) (?:this|the) (?:page|site|website|app)", re.I)
+    FOR = re.compile(START + r"(?:for|in|on|where it says) (?:the |my )?(?P<box>[\w' -]{2,30}?),? (?:put|type|write|enter)(?: in)? (?P<text>.+)", re.I)
+    ENTER = re.compile(START + r"(?:enter|type|write|put) (?P<text>.+?) (?:for|as|under) (?:the |my )?(?P<box>[\w' -]{2,30})", re.I)
+    SHORT = re.compile(START + r"fill (?:in|out) (?:my )?(?P<what>[^,]+,.+)", re.I)
+    FILL = re.compile(START + r"(?:fill|complete|do) (?:out |in |up )?(?:the|this|that|my|it)(?: (?:form|page|thing|sheet))?(?: out| in)?(?:\s*[:,]\s*| with | (?=(?:my )?\w+ is ))(?:my )?(?P<what>.+)", re.I)
+    # the ones that say no come first. It never says yes for you
+    NO = ("reject all", "reject", "decline", "deny", "no thanks", "no, thanks", "not now", "maybe later", "remind me later", "later", "skip", "close", "dismiss", "cancel", "never mind", "no", "x", "\u00d7", "\u2715")
+
+    @staticmethod
+    def here():
+        name, pid = app_in_use("", {})
+        if name in HANDS_OFF:
+            raise NoxError(f"I don't touch {name}. Do that one yourself")
+        return name, pid, Screen(pid)
+
+    def close(self):
+        name, pid, screen = self.here()
+        over = screen.popup()
+        if over is None:
+            raise NoxError(f"I don't see a pop-up in {name}")
+        buttons = {}
+        for item, role in screen.walk(over):
+            if role in ("AXButton", "AXLink"):
+                for w in screen.words(item) or [" ".join(screen.text(item))]:
+                    buttons.setdefault(re.sub(r"[.!]+$", "", w.strip().lower()), item)
+        pick = next((w for w in self.NO if w in buttons), None) or next((b for w in self.NO[:-4] for b in buttons if re.match(rf"{re.escape(w)}\b", b)), None)
+        if not pick and len(buttons) == 1 and next(iter(buttons)) in ("ok", "okay", "got it", "done", "i understand"):
+            pick = next(iter(buttons))
+        if pick:
+            screen.press(buttons[pick])
+            return f"Closed it with “{pick}”"
+        Keyboard(pid, name).key(53)
+        pause(0.3)
+        if screen.popup() is not None:
+            raise NoxError(f"I couldn't close it without saying yes to something. The buttons are {listed(list(buttons)[:5])}" if buttons else "I couldn't close it")
+        return "Closed it"
+
+    @staticmethod
+    def box(screen, label):
+        """The box they mean."""
+        found = screen.boxes()
+        best = max(((max((fit(label, n) for n in names), default=0), -i) for i, (_, names) in enumerate(found)), default=(0, 0))
+        if best[0] < .6 and len(found) == 1 and re.search(r"search|text|chat|message|address|this", label, re.I):
+            best = (1, 0)
+        if best[0] < .6:
+            raise NoxError(f"I don't see a box called {label[:30]}")
+        item = found[-best[1]][0]
+        if screen.get(item, "AXSubrole") == "AXSecureTextField" or re.search(r"password|passcode|\bpin\b|cvv|card number|social security", " ".join([label, *found[-best[1]][1]]), re.I):
+            raise NoxError("I don't type in password or card boxes. Do that one yourself")
+        return item
+
+    def write(self, screen, pid, name, label, text):
+        item = self.box(screen, label)
+        if not screen.point(item):
+            screen.press(item)
+        pause(0.2)
+        Keyboard(pid, name).type(text)
+
+    def fill(self, what):
+        name, pid, screen = self.here()
+        names = [n for _, l in screen.boxes() for n in l]
+        if not names:
+            raise NoxError("I don't see a form here")
+        pairs = []
+        what = re.sub(r"[\s,]+(?:and |then |and then )*(?:press|click|hit|tap|submit|send)(?: (?:it|send|submit|enter|the .+|done|next))?$", "", what, flags=re.I)      # it never sends it
+        what = re.sub(r" (?=(?:my )?\w+ is )", ", ", what)      # "name is Leo city is Dallas"
+        for part in re.split(r"\s*(?:,|;|\band\b)\s*(?:my |the )?", what):
+            ws = part.split()
+            cut = max(range(1, len(ws)), key=lambda n: (max(fit(" ".join(ws[:n]), x) for x in names), -n), default=0)
+            if cut and max(fit(" ".join(ws[:cut]), x) for x in names) >= .6:
+                pairs.append((" ".join(ws[:cut]), re.sub(r"^(?:is|as|to|:|=)\s+", "", " ".join(ws[cut:]))))
+            elif pairs:                                        # "city Los Angeles and San Diego"
+                pairs[-1] = (pairs[-1][0], f"{pairs[-1][1]}, {part}")
+            else:
+                raise NoxError(f"I'm not sure where {part[:30]} goes. The boxes are {listed(names[:6])}")
+        for label, _ in pairs:                                 # all of them first, so it isn't half done
+            self.box(screen, label)
+        for label, text in pairs:
+            check_stop()
+            self.write(screen, pid, name, label, text)
+        return f"Filled in {listed([l for l, _ in pairs])}. I didn't send it. Check it, then say “click” and the button's name"
+
+    def talk(self, text):
+        t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?")
+        if self.CLOSE.fullmatch(t):
+            return self.close()
+        t = re.sub(r"^my (\w+) is (.+?),? (?:so )?(?:put|type|write) (?:that|it) in (?:the|my) .+$", r"put \2 in the \1 box", t, flags=re.I)
+        if m := self.FILL.fullmatch(t) or self.SHORT.fullmatch(t):
+            return self.fill(m["what"])
+        if m := self.SEARCH.fullmatch(t):
+            name, pid, screen = self.here()
+            self.write(screen, pid, name, "search", m["text"])
+            Keyboard(pid, name).key(36)
+            return f"Searched for {m['text'][:40]} here"
+        if (m := self.TYPE.fullmatch(t) or self.FOR.fullmatch(t) or self.ENTER.fullmatch(t)):
+            try:
+                name, pid, screen = self.here()
+                if not self.TYPE.fullmatch(t):                 # "put on tunes for the gym" isn't about a box
+                    self.box(screen, m["box"])
+            except NoxError as e:
+                if self.TYPE.fullmatch(t) or "password" in str(e):
+                    raise
+                return None
+            said = re.sub(rf"^(?:my |the )?{re.escape(m['box'])}(?: is|,|:)? (?=\S)", "", m["text"], flags=re.I)      # "my name Leo in the name box"
+            self.write(screen, pid, name, m["box"], said.strip("\u201c\u201d\"'"))
+            return f"Typed it in {m['box']}"
+        return None
+
+
+FORMS = Forms()
+
+
+class Shelf:
+    """Your files: move, copy, rename, zip, unzip, sort, find and throw away. Only in Downloads, Desktop, Documents, Pictures, Movies and Music.
+    It never writes over a file, throwing away means the Trash and always asks, and the last thing can be undone."""
+    PLACES = r"downloads?|desktop|documents?|pictures?|photos?|movies|videos?|music"
+    PLACE = {"download": "downloads", "document": "documents", "picture": "pictures", "photo": "pictures", "photos": "pictures", "video": "movies", "videos": "movies"}
+    TYPES = {"pictures": (r"pictures?|photos?|images?|pics?", {".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".svg", ".tiff", ".bmp"}), "movies": (r"videos?|movies?|clips?", {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v"}),
+             "music": (r"songs?|music|audio|sounds?", {".mp3", ".wav", ".m4a", ".flac", ".aac", ".ogg", ".aiff"}), "documents": (r"documents?|docs?|essays?|papers?", {".pdf", ".doc", ".docx", ".txt", ".pages", ".rtf", ".md", ".xls", ".xlsx", ".csv", ".numbers", ".ppt", ".pptx", ".key"}),
+             "zips": (r"zips?|zip files?|archives?", {".zip"}), "installers": (r"installers?|dmgs?", {".dmg", ".pkg"})}
+    EXACT = {r"pdfs?": {".pdf"}, r"word (?:files?|docs?)": {".doc", ".docx"}, r"spreadsheets?": {".xlsx", ".xls", ".csv", ".numbers"}, r"text files?": {".txt", ".md"}}
+    DO = [(k, re.compile(r"(?:(?:can|could|will|would) you )?(?:please )?" + w, re.I)) for k, w in (
+        ("trash", r"(?:put|move|throw|send) (?P<a>.+?) (?:in|to|into) (?:the |my )?(?:trash|bin|garbage)(?: can)?"),
+        ("rename", r"(?:rename|change the name of) (?P<a>.+?) (?:to|as) (?P<b>.+)"), ("folder", r"(?:make|create|add)(?: me)? (?:a |an )?(?:new |empty )?folder (?:called|named) (?P<a>.+?)(?: (?:on|in|inside) (?:my |the )?(?P<b>" + PLACES + r")(?: folder)?)?"),
+        ("move", r"(?:move|put) (?P<a>.+? (?:in|from|on|off) (?:my |the )?(?:" + PLACES + r")(?: folder)?) (?:to|in|into|on|onto) (?P<b>.+)"),
+        ("copy", r"(?:make a copy of|copy|duplicate) (?P<a>.+?)(?: (?:to|in|into|on|onto) (?P<b>.+))?"), ("move", r"(?:move|put|transfer|drag|stick|send) (?P<a>.+?) (?:to|in|into|on|onto|inside) (?P<b>.+)"),
+        ("unzip", r"(?:unzip|extract|unpack|decompress|uncompress) (?P<a>.+)"), ("zip", r"(?:zip(?: up)?|compress) (?P<a>.+)"), ("trash", r"(?:delete|trash|throw (?:away|out)|get rid of|remove|erase) (?P<a>.+?)(?: file)?"),
+        ("sort", r"(?:sort|clean(?: up)?|organi[sz]e|tidy(?: up)?)(?: out)? (?:my |the )?(?P<a>" + PLACES + r")(?: folder)?"), ("count", r"how many (?P<a>.+?) (?:are(?: there)?|do i have|is) (?:in|on) (?:my |the )?(?P<b>" + PLACES + r"|everything)(?: folder)?"),
+        ("which", r"(?:what(?:'s| is| was)|which(?: one)? is|show me|tell me) (?:the |my )?(?P<a>biggest|largest|newest|latest|oldest|smallest|last) (?:file|thing|one|download)(?: (?:in|on) (?:my |the )?(?P<b>" + PLACES + r")(?: folder)?)?"),
+        ("size", r"size of (?P<a>.+)"), ("date", r"date of (?P<a>.+)"), ("list", r"list my (?P<a>" + PLACES + r")"),
+        ("last", r"what did i (?:just )?download(?: last| recently| just now)?|what(?:'s| is| was) (?:my |the )?(?:last|latest|newest) download"), ("find", r"(?:where(?:'s| is| did i (?:put|save))|find|locate|look for) (?P<a>.+)"), ("open", r"open(?: up)? (?P<a>.+)"))]
+    UNDO = re.compile(r"(?:undo(?: that| it| the last (?:one|thing|move))?|(?:bring|get|give me) (?:it|them|that)(?: file)? back|put (?:it|them|that) back|take (?:it|that) back|i didn't mean (?:to do )?that)", re.I)
+
+    def __init__(self):
+        self.last, self.at = [], 0                             # [(where it is now, where it was)], for undo
+        self.it, self.when = None, 0                           # the last file or folder we talked about
+
+    # How people really say it, turned into the plain way. Checked top to bottom, each one once.
+    ES = (("mueve|mover|pon|pasa", "move"), ("borra|elimina|tira", "delete"), ("abre", "open"), ("copia", "copy"), ("descomprime", "unzip"), ("comprime", "zip"), ("ordena|organiza|limpia", "sort"), ("c[aá]mbiale el nombre a|renombra", "rename"),
+          ("(?:crea|haz|hazme)(?: una)? carpeta(?: llamada)?", "make a folder called"), ("d[oó]nde est[aá]", "where is"), ("busca", "find"))
+    PLAIN = [(re.compile(a, re.I), b) for a, b in (
+        (r"^(?:(?:um+|uh+|like|so|ok|okay|hey|yo|and|well|alright|please|just|now|also|nox|real quick|go ahead and|(?:can|could|will|would) (?:you|u)|i (?:want|need|would like) (?:you )?to|i'd like (?:you )?to|help me|let's|try to)[\s,]+)+", ""),
+        (r",? (?:um+|uh+|like|you know|real quick)(?=[ ,])", ""), (r"[\s,]+(?:please|for me|thanks|thank you|nox|real quick|right now|instead)$", ""), (r"\b(?:over|back) (to|in|into|on|onto) ", r"\1 "),
+        (r"^(?:take|grab|get) (.+?),? and (?:put|move|stick|drag|throw|drop) (?:it|them|that) ((?:in|to|into|on|onto|inside) .+)$", r"move \1 \2"), (r"^(?:i (?:want|need)(?! an? (?:new )?folder)|(?:it'?d|it would) be nice to have) (.+?) ((?:in|on|inside) (?:my |the ).+)$", r"move \1 \2"),
+        (r"^i (?:don'?t|do not) (?:need|want) (.+?)(?: anymore| any more| no more)?(?:[,.]? (?:so |and |just |you can )*(?:delete|trash|remove|get rid of|throw away|throw out)(?: (?:it|that|them))?(?: away| out)?)$", r"delete \1"),
+        (r"^(?:my |the )?(downloads?|desktop|documents?|pictures?) (?:folder )?(?:is|are|looks?)(?: (?:so|really|super|a|kinda|very|such a))* (?:messy|mess|dirty|full|cluttered|disorgani[sz]ed)[,.]? (?:so |and |can you |please )*(?:clean|sort|organi[sz]e|tidy|fix)(?: (?:it|that))?(?: up| out)?$", r"sort my \1"),
+        (r"^(?:i (?:can'?t|cannot|can not) find|do i (?:still )?have|have you seen|i lost) (?:a |an |any )?(?:file called )?", "where is "), (r"^wh(?:ich|at) (?:file|thing|one|download)?(?: ?is|'s)? ?(?:the )?(biggest|largest|newest|oldest|smallest)(?: (?:file|thing|one))?", r"what's the \1 file"),
+        (r"^(?:clean|clear) out", "clean up"), (r"^((?:sort|clean|clean up|organi[sz]e|tidy|tidy up) .+?) (?:by (?:type|kind)|into folders)$", r"\1"), (r"^(?:what(?: files| stuff| things)?(?:'s| is| are| do i have)|list(?: the| my)? files|show me what(?:'s| is))(?: there)? (?:in|on) (?:my |the )?(\w+)(?: folder)?$", r"list my \1"),
+        (r"^(?:get|put|move|group|gather) (all (?:of )?(?:my |the )?(\w+)) (?:in|into|to) (?:a|one|the same|a single) folder$", r"move \1 to a folder called \2"), (r"^(?:the |my )?(.+?) (?:should|needs to) be (?:called|named) (.+)$", r"rename \1 to \2"),
+        (r"^(?:i need|give me|i want) (?:a|an) (?=(?:new )?folder\b)", "make a "),
+        (r"^(?:make|create|add)(?: me)? (?:two|2) folders (called|named) ", r"make a folder called \1 "), (r"^(?:make|create|add)(?: me)?(?: a| an)?(?: new)? folder (?!called|named|for|on|in|inside)(?=\w)", "make a folder called "),
+        (r"^(?:slide|shift|shove|toss|drop|throw|bring|get) (?!rid|away|out|it back|them back)(.+?) (?=(?:in|to|into|on|onto|inside) (?!the trash|my trash|the bin|the garbage))", r"move \1 "), (r"^(?:toss|chuck|dump|ditch|bin)(?: out| away)? ", "delete "), (r"^(?:pull up|bring up|launch|show me) (?=(?:my|the) )", "open "),
+        (r"^declutter ", "clean up "), (r"^set up (a|an) (?=.*folder)", r"make \1 "), (r"^back(?: ?up)? (.+?) (?:to|on|onto) ", r"copy \1 to "), (r"^(?:make|create) a zip (?:file )?(?:of|from|out of|with) ", "zip "), (r"^rename (.+?),? (?:and )?(?:call|name) it ", r"rename \1 to "),
+        (r"^(?:tell|show) me where (.+?) is$", r"where is \1"), (r"^(?:which|what) folder (?:is|has) (.+?)(?: in(?: it)?)?$", r"where is \1"), (r"^what did i (?:save|put|leave|have) (?:in|on) (?:my |the )?(\w+)$", r"list my \1"),
+        (r"^change (?:the name of )?(.+?)(?:'s| file's)? (?:name|title) (?:to|into) (.+)$", r"rename \1 to \2"), (r"^give (.+?) (?:a new|another|the) name,? (?:like |of |called )?(.+)$", r"rename \1 to \2"),
+        (r"^(?:is there|are there|do we have) (?:a |an |any |my )?(?=.+ (?:in|on) (?:my |the )?(?:downloads?|desktop|documents?|pictures?|music|movies)$)", "where is "), (r"^(?:how big is|what(?:'s| is) the size of|how much space does) (.+?)(?: take(?: up)?)?$", r"size of \1"),
+        (r"^when did i (?:download|save|make|get|change|edit) (.+)$", r"date of \1"), (r"^(?:a )?new folder", "make a folder"), (r"^(?:make|create|add|start)(?: me)?(?: a| an)?(?: new)? folder (?:on|in|inside) (?:my |the )?(\S+) (?:called|named) (.+)$", r"make a folder called \2 on my \1"),
+        (r"^(?:make|create|add|start)(?: me)?(?: a| an)?(?: new)? folder for (?:my )?(.+)$", r"make a folder called \1"), (r"^(?:make|create|add|start)(?: me)?(?: a| an)?(?: new)? (?!new\b|folder\b)(\w+) folder((?: (?:on|in|inside) (?:my |the )?\w+)?)$", r"make a folder called \1\2"),
+        (r"^how many (.+?) (?:do i have|are there|have i got|i have)$", r"how many \1 are in everything"), (r"^what(?:'s| is) (?:taking up|using|eating)(?: up)? (?:the most|all(?: of)?(?: the| my)?|so much) (?:space|room|storage)", "what's the biggest file"),
+        (r"^(?:make|create) (?:a |another )?(?:duplicate|copy) of", "copy"), (r"^(?:where (?:did (?:my |the )?(.+?) go|do i have (.+)))$", r"where is \1\2"))]
+    NEXT = re.compile(r"(?:,? (?:and then|and|then) |, )(?=(?:move|put|copy|rename|call|name|zip|unzip|open|delete|trash)\b)", re.I)
+
+    def simply(self, t):
+        for a, b in self.PLAIN:
+            t = a.sub(b, t).strip()
+        for a, b in self.ES:
+            if re.match(rf"(?:{a}) ", t, re.I):
+                t = re.sub(rf"^(?:{a}) ", b + " ", t, flags=re.I)
+                for x, y in ((r"\b(?:a|en|al)(?: mi| el| la| mis| las| los)? (?=(?:escritorio|descargas|documentos|im[aá]genes|fotos|m[uú]sica|videos)\b)", "to my "), (r"\bescritorio\b", "desktop"), (r"\bdescargas\b", "downloads"), (r"\bdocumentos\b", "documents"),
+                             (r"\bim[aá]genes\b", "pictures"), (r"\bm[uú]sica\b", "music"), (r"^(\w+) (?:el|la|los|las|mi|mis) (?:archivo |foto |hoja |imagen |canci[oó]n |documento |carpeta )?", r"\1 "), (r"^(rename .+?) (?:a|por) ", r"\1 to ")):
+                    t = re.sub(x, y, t, flags=re.I)
+                break
+        if (m := re.fullmatch(r"change (.+?) (?:to|into) (.+)", t, re.I)) and self.near(m[1]) >= .9:
+            t = f"rename {m[1]} to {m[2]}"
+        if (m := re.fullmatch(rf"(?:i (?:meant|said) )?(?:to |in )?(?:the |my )?({self.PLACES})(?: folder)?", t, re.I)) and self.it and time.time() - self.when < 60:
+            t = f"move it to my {m[1]}"                        # "no, the music folder"
+        if m := re.fullmatch(r"(?:call|name) (.+)", t, re.I):       # "call the old essay history essay": where does the file's name stop?
+            ws = m[1].split()
+            cut = max(range(1, len(ws)), key=lambda n: (self.near(" ".join(ws[:n])), -n), default=0)
+            close = cut and self.near(" ".join(ws[:cut]))
+            cut += bool(cut and cut < len(ws) - 1 and (self.kind(ws[cut]) or ws[cut].lower() == "file"))      # "the dog picture"
+            if cut and (ws[0].lower() in ("it", "that") or close >= .9):
+                t = f"rename {' '.join(ws[:cut])} to {' '.join(ws[cut:])}"
+        return t
+
+    def near(self, words):
+        """How close that is to a real file's name, 0 to 1."""
+        w = plain(re.sub(r"^(?:the|my|this|that)\s+", "", words, flags=re.I))
+        return max((1.0 if w == plain(re.sub(r"[_\-.]+", " ", p.stem)) else fit(w, p.stem) * .95 for p in self.every()), default=0)
+
+    # ---- finding what they mean
+    @staticmethod
+    def here(name):
+        name = (name or "").lower()
+        return FOLDERS[Shelf.PLACE.get(name, name)]
+
+    @staticmethod
+    def every(folder=None):
+        """The files you'd see, newest first. Two folders deep, without apps' insides."""
+        out = []
+        for top in [folder] if folder else FOLDERS.values():
+            for p in [*top.glob("*"), *top.glob("*/*"), *([] if folder else top.glob("*/*/*"))]:
+                if not any(x.startswith(".") for x in p.relative_to(top).parts) and p.suffix not in (".crdownload", ".part", ".download") and not any(q.suffix in (".app", ".photoslibrary", ".band", ".flp") for q in p.parents):
+                    out.append(p)
+        return sorted(dict.fromkeys(out), key=lambda p: -p.stat().st_mtime)
+
+    def kind(self, word):
+        """'pdfs' -> {".pdf"}, or None."""
+        word = word.strip().lower()
+        return next((e for w, e in [*self.EXACT.items(), *((w, e) for w, e in self.TYPES.values())] if re.fullmatch(w, word)), None)
+
+    def pick(self, words):
+        """The files they mean: ([paths], was it "all of them"). [] when there's no such file."""
+        w = re.sub(r"\s+", " ", words.strip(" .,'\"\u201c\u201d")).strip()
+        if re.fullmatch(r"(?:it|that|this|that (?:one|file|folder)|this (?:one|file|folder)|them)", w, re.I):
+            return ([self.it] if self.it and self.it.exists() and time.time() - self.when < 600 else []), False
+        if re.search(r"\b(?:reminders?|notes?|timers?|alarms?|events?|apps?|tabs?|messages?|emails?|playlists?|widgets?|passwords?|buttons?|windows?|worlds?|mods?|sequence|command|table|row|schedule)$", w, re.I):
+            return [], False                                   # those are Nox's own things, not files
+        w = re.sub(r"(?<=\w) (?:that )?i (?:just )?(?:got|have|made|saved)$", "", w, flags=re.I)
+        folder = None
+        if m := re.fullmatch(rf"(.+?) (?:in|from|on|out of|off)(?: of)? (?:my |the )?({self.PLACES})(?: folder)?", w, re.I):
+            w, folder = m[1], self.here(m[2])
+        files = [p for p in self.every(folder) if p.is_file()]
+        if re.fullmatch(r"(?:(?:the|my|those|these) )?(?:\w+s|word files|zip files)", w, re.I) and (self.kind(re.sub(r"^\w+ (?=\w)", "", w)) or re.search(r"screen ?shots$", w, re.I)) and not re.search(r"\bmusic$", w, re.I):
+            w = "all " + w                                      # "my screenshots" is all of them
+        if re.fullmatch(r"everything|all of it", w, re.I) and folder:
+            w = "all files"
+        if (m := re.fullmatch(r"(?:the )?(biggest|largest|smallest|oldest)(?: (?:file|thing|one|download))?", w, re.I)) and files:
+            here = [p for p in files if folder or p.parent == FOLDERS["downloads"]]
+            by = (lambda p: p.stat().st_mtime) if m[1].lower() == "oldest" else (lambda p: p.stat().st_size)
+            return [(max if m[1].lower() in ("biggest", "largest") else min)(here, key=by)] if here else [], False
+        if m := re.fullmatch(r"(?:all|every)(?: of)?(?: (?:the|my|those|these))? (.+?)", w, re.I):
+            if re.fullmatch(r"screen ?shots?", m[1], re.I):
+                return [p for p in files if re.match(r"screen ?shot|captura", p.stem, re.I)], True
+            kinds = self.kind(m[1])
+            return ([p for p in files if p.suffix.lower() in kinds and (folder or p.parent in FOLDERS.values())] if kinds else [p for p in files if p.parent == folder] if folder and re.fullmatch(r"files?|things?|stuff", m[1], re.I) else []), True
+        w = re.sub(r"^(?:the|my|this|that|a|an)\s+", "", w, flags=re.I)
+        if re.fullmatch(r"(?:(?:newest|latest|last|most recent|new)(?: (?:file|thing|one|download|item))?|(?:(?:newest|latest|last) )?(?:file|thing|one)(?: that)? i (?:just |last )?(?:downloaded|got)(?: last)?)", w, re.I):
+            new = [p for p in files if folder or p.parent == FOLDERS["downloads"]]
+            return new[:1], False
+        things = self.every(folder)
+        clean_ = lambda s: re.sub(r"[_\-.]+", " ", s)
+        for p in things:
+            if w.lower() == p.name.lower():
+                return [p], False
+        want, only = re.sub(r"\s+(?:file|folder|document)$", "", w, flags=re.I), None
+        if (m := re.fullmatch(r"(.+?) (\w+)", want)) and (kinds := self.kind(m[2])):
+            only = (m[1], kinds)
+        rated = []
+        for i, p in enumerate(things):
+            stem = clean_(p.stem)
+            s = 1.0 if plain(want) == plain(stem) else fit(want, stem)
+            if only and p.suffix.lower() in only[1]:
+                s = max(s, fit(only[0], stem) + .02)
+            mine, theirs = set(plain(stem).split()), set(plain(want).split())
+            if theirs and theirs < mine and len("".join(theirs)) >= 4:      # "the essay" for old essay.docx
+                s = max(s, .86)
+            if mine and mine < theirs and len("".join(mine)) >= 4 and len(theirs - mine) == 1 and theirs - mine <= {"list", "sheet", "paper", "page", "doc", "report", "essay", "project", "assignment", "homework", "hoja", "one"}:      # "the todo list" for todo.txt
+                s = max(s, .82)
+            rated.append((s, -i, p))
+        best = max(rated, default=(0, 0, None))
+        if best[0] < .8:
+            kinds = self.kind(w)
+            same = [p for p in files if p.suffix.lower() in kinds] if kinds else []
+            if len(same) > 1 and ".zip" not in kinds:
+                self.unsure(same)
+            return same[:1], False
+        if best[0] < .95:
+            tied = [p for r, _, p in rated if r > best[0] - .02 and p.is_file()]
+            if len(tied) > 1:
+                self.unsure(tied)
+        return [best[2]], False
+
+    @staticmethod
+    def unsure(found):
+        """It never guesses between files."""
+        raise NoxError(f"Which one? I see {listed([p.name for p in found[:4]])}{' and more' if len(found) > 4 else ''}. Say it again with the whole name")
+
+    def where(self, words):
+        """A folder to put things in. None if it isn't one."""
+        if re.fullmatch(r"(?:it|there|that(?: folder)?|the (?:new )?folder)", words.strip(), re.I):
+            return self.it if self.it and self.it.is_dir() and time.time() - self.when < 600 else None
+        w = re.sub(r"^(?:the|my|a|an)\s+", "", re.sub(r"\s+", " ", words.strip(" .,'\"")), flags=re.I)
+        if m := re.fullmatch(rf"({self.PLACES})(?: folder)?", w, re.I):
+            return self.here(m[1])
+        if m := re.fullmatch(rf"(?:new )?folder (?:called|named) (.+?)(?: (?:on|in|inside) (?:my |the )?({self.PLACES})(?: folder)?)?", w, re.I) or re.fullmatch(rf"(.+?) folder(?: (?:on|in|inside) (?:my |the )?({self.PLACES})(?: folder)?)?", w, re.I):
+            top = self.here(m[2]) if m[2] else None
+            old = next((p for p in self.every(top) if p.is_dir() and plain(p.name) == plain(m[1])), None)
+            return old or (top or FOLDERS["desktop"]) / self.safe(m[1])
+        return next((p for p in self.every() if p.is_dir() and plain(p.name) == plain(w)), None)
+
+    @staticmethod
+    def safe(name):
+        name = re.sub(r"[/\\:\0\n]", "-", str(name)).strip(" .'\"\u201c\u201d")[:120]
+        if not name:
+            raise NoxError("It needs a name")
+        return name
+
+    @staticmethod
+    def free(path):
+        """That name, or 'name 2' if it's taken."""
+        i, out = 2, path
+        while out.exists():
+            out, i = path.with_name(f"{path.stem} {i}{path.suffix}"), i + 1
+        return out
+
+    @staticmethod
+    def place(p):
+        try:
+            return " in ".join(reversed(p.parent.relative_to(HOME).parts))
+        except ValueError:
+            return p.parent.name
+
+    # ---- doing it
+    def carry(self, pairs):
+        """Moves them and remembers, so it can be undone."""
+        done = []
+        try:
+            for old, new in pairs:
+                check_stop()
+                new.parent.mkdir(parents=True, exist_ok=True)
+                new = self.free(new)
+                shutil.move(str(old), str(new))
+                done.append((new, old))
+        finally:
+            self.last, self.at = done, time.time()
+        return done
+
+    @staticmethod
+    def bin(p):
+        """To the Trash. Gives back where it went."""
+        try:
+            from Foundation import NSURL, NSFileManager
+        except ImportError:
+            top = HOME / ".Trash"
+            top.mkdir(exist_ok=True)
+            to = Shelf.free(top / p.name)
+            shutil.move(str(p), str(to))
+            return to
+        ok, url, error = NSFileManager.defaultManager().trashItemAtURL_resultingItemURL_error_(NSURL.fileURLWithPath_(str(p)), None, None)
+        if not ok:
+            raise NoxError("macOS didn't let me throw that away")
+        return Path(str(url.path()))
+
+    def back(self):
+        if not self.last or time.time() - self.at > 600:
+            return None
+        pairs, self.last = self.last, []
+        n = 0
+        for now, was in reversed(pairs):
+            try:
+                if now.exists():
+                    was.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(now), str(self.free(was)))
+                    n += 1
+            except PermissionError:                            # macOS guards the Trash unless Nox has Full Disk Access
+                raise NoxError(f"macOS won't let me take things out of the Trash. Open the Trash, right-click {now.name} and pick Put Back")
+        for folder in {now.parent for now, _ in pairs}:        # a folder I made that's empty again
+            if folder not in FOLDERS.values() and folder.is_dir() and not any(folder.iterdir()):
+                folder.rmdir()
+        return f"Put {'it' if n == 1 else f'{n} things'} back" if n else "They're not there anymore"
+
+    def unzip(self, p):
+        if p.suffix.lower() != ".zip":
+            raise NoxError(f"{p.name} isn't a zip")
+        to = self.free(p.with_suffix(""))
+        try:
+            with zipfile.ZipFile(p) as z:
+                items = [i for i in z.infolist() if not i.filename.startswith("__MACOSX/") and not i.is_dir()]
+                if sum(i.file_size for i in items) > 5_000_000_000 or len(items) > 50_000:
+                    raise NoxError("That zip is too big for me. Double-click it instead")
+                for i in items:
+                    check_stop()
+                    out = (to / i.filename).resolve()
+                    if not out.is_relative_to(to.resolve()) or (i.external_attr >> 16) & 0o170000 == 0o120000:      # one that tries to land somewhere else
+                        raise NoxError("That zip has files that try to go outside its folder, so I didn't open it")
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    with z.open(i) as a, open(out, "wb") as b:
+                        shutil.copyfileobj(a, b)
+        except Exception as e:
+            shutil.rmtree(to, ignore_errors=True)              # no half-open folders. "to" is always one I just made
+            if isinstance(e, (RuntimeError, zipfile.BadZipFile)) and not isinstance(e, NoxError):
+                raise NoxError("That zip is broken" if isinstance(e, zipfile.BadZipFile) else "That zip has a password. Open it yourself")
+            raise
+        self.it = to
+        return f"Unzipped it into {to.name}, {self.place(to)}. It has {len(items)} file{'s' * (len(items) != 1)}"
+
+    def work(self, do, m):
+        a, b = (m[k].strip() if k in m.re.groupindex and m[k] else "" for k in ("a", "b"))
+        if do == "folder":
+            if n := re.fullmatch(r"(?:called|named) (.+?) and (.+)", a, re.I):      # "two folders called math and science"
+                return ". ".join(self.one(f"make a folder called {x}" + (f" on my {b}" if b else "")) for x in n.groups())
+            to = (self.here(b) if b else FOLDERS["desktop"]) / self.safe(a)
+            if to.exists():
+                return f"You already have a folder called {to.name} there"
+            to.mkdir(parents=True)
+            self.it, self.when = to, time.time()
+            return f"Made the folder {to.name}, in {to.parent.name}"
+        if do == "count" and b.lower() == "everything":
+            files, _ = self.pick("all " + a.rstrip("s") + "s")
+            return f"{len(files)} {a}" if files else None
+        if do in ("count", "which", "last"):
+            files = [p for p in self.every(self.here(b) if b else FOLDERS["downloads"]) if p.is_file() and (do != "count" or p.parent == self.here(b))]
+            if do == "count":
+                what = re.sub(r"^(?:of )?(?:the |my )?", "", a, flags=re.I)
+                kinds = self.kind(what)
+                if not kinds and not re.fullmatch(r"files?|things?|items?", what, re.I):
+                    return None
+                n = sum(not kinds or p.suffix.lower() in kinds for p in files)
+                return f"{n} {what}"
+            if not files:
+                return "There's nothing there"
+            how = a.lower() or "newest"
+            p = max(files, key=lambda p: p.stat().st_size) if how in ("biggest", "largest") else min(files, key=lambda p: p.stat().st_size) if how == "smallest" else files[-1] if how == "oldest" else files[0]
+            return f"{p.name}, {size_words(p.stat().st_size)}"
+        if do == "list":
+            names = [p.name for p in self.every(self.here(a)) if p.parent == self.here(a)]
+            return f"{len(names)} things: {listed(names[:10])}" + (f", and {len(names) - 10} more" if len(names) > 10 else "") if names else "Nothing. It's empty"
+        if do == "sort":
+            top = self.here(a)
+            pairs = [(p, top / k.title() / p.name) for p in top.iterdir() if p.is_file() and not p.name.startswith(".") for k, (_, e) in self.TYPES.items() if p.suffix.lower() in e]
+            if not pairs:
+                return f"{top.name} is already clean"
+            kinds = list(dict.fromkeys(new.parent.name for _, new in pairs))
+            return PENDING.ask(f"Sort {len(pairs)} files in {top.name}?", f"They go into folders there: {listed(kinds)}. Nothing is deleted, and you can say “undo”.", lambda: f"Sorted {len(self.carry(pairs))} files. Say “undo” to put them back", always=True)
+        files, many = self.pick(a)
+        if do == "open":
+            if not files or many or not re.search(r"\b(?:newest|latest|last|just|recent|download(?:ed)?|i got|zip file)\b", a, re.I) and self.near(a) < .95 and not (re.match(r"(?:my|the) ", a, re.I) and re.search(r" (?:file|list|report|essay|worksheet|homework|project|photo|picture|pdf|document)$", a, re.I)) and a.lower() != files[0].name.lower():
+                return None
+            return open_path(files[0])
+        if not files and do in ("move", "trash") and " and " in a:
+            return None                                        # two files by name
+        if not files:
+            if do == "move" and " and " not in a and re.match(r"(?:my|the) ", a, re.I) and re.fullmatch(rf"(?:my |the )?(?:{self.PLACES})(?: folder)?", b, re.I) and not re.search(r"\b(?:window|widget|app|mouse|cursor|volume|moon|fire(?:place)?)s?\b", a, re.I):
+                raise NoxError(f"I don't see {a[:40]} in your folders")
+            if do in ("rename", "unzip", "zip") or re.search(r"\b(?:file|pdf|photo|picture|screenshots?|zip|folder|video)\b", a, re.I) and do != "find":
+                raise NoxError(f"I don't see {a[:40]} in your folders")
+            return None
+        p, to = files[0], self.where(b) if b and do in ("move", "copy") else files[0].parent      # "in it" is the last folder, so look before "it" changes
+        if do == "copy" and not b and re.fullmatch(r"it|that|this|them", a, re.I):
+            return None                                        # "copy that" is the clipboard
+        self.it, self.when = p, time.time()
+        if do == "size":
+            return f"{p.name} is {size_words(sum(x.stat().st_size for x in p.rglob('*') if x.is_file()) if p.is_dir() else p.stat().st_size)}"
+        if do == "date":
+            return f"{p.name} was last changed {time.strftime('%A, %B %-d', time.localtime(p.stat().st_mtime))}"
+        if do == "find":
+            return f"{p.name} is in {self.place(p)}"
+        if do == "rename":
+            new = self.safe(b)
+            if Path(new).suffix.lower() != p.suffix.lower() and p.is_file():
+                new += p.suffix
+            if (p.parent / new).exists():
+                raise NoxError(f"There's already a {new} there")
+            self.carry([(p, p.parent / new)])
+            self.it = p.parent / new
+            return f"Now it's called {new}"
+        if do == "unzip":
+            return self.unzip(p)
+        if do == "zip" and many:
+            to = self.free(FOLDERS["desktop"] / (self.safe(re.sub(r"^(?:all |my |the |of )+", "", a, flags=re.I)) + ".zip"))
+            with zipfile.ZipFile(to, "w", zipfile.ZIP_DEFLATED) as z:
+                for i, f in enumerate(files):
+                    z.write(f, f.name if f.name not in z.namelist() else f"{f.stem} {i}{f.suffix}")
+            return f"Made {to.name} on your desktop, with {len(files)} files in it"
+        if do == "zip":
+            to = self.free(p.with_suffix(".zip"))
+            with zipfile.ZipFile(to, "w", zipfile.ZIP_DEFLATED) as z:
+                for f in [p] if p.is_file() else [x for x in p.rglob("*") if x.is_file()]:
+                    z.write(f, f.relative_to(p.parent))
+            return f"Made {to.name}, in {self.place(to)}"
+        if do == "trash":
+            def go():
+                self.last, self.at = [(self.bin(f), f) for f in files], time.time()
+                return f"{p.name if len(files) == 1 else f'{len(files)} files'} went to the Trash. Say “undo” to get {'it' if len(files) == 1 else 'them'} back"
+            return PENDING.ask(f"Throw away {p.name if len(files) == 1 else f'{len(files)} files'}?", ", ".join(f"{f.name} ({self.place(f)})" for f in files[:6]), go, always=True)
+        if to is None:
+            return None
+        if do == "copy":
+            out = []
+            for f in files:
+                new = self.free(to / f.name) if to != f.parent else self.free(f.with_name(f"{f.stem} copy{f.suffix}"))
+                to.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(f, new) if f.is_dir() else shutil.copy2(f, new)
+                out.append(new)
+            self.it = out[-1]                                  # so "and call it backup" is about the copy
+            return f"Copied {out[0].name if len(out) == 1 else f'{len(out)} files'} to {to.name}"
+        files = [f for f in files if f.parent != to and f != to and f not in to.parents]
+        if not files:
+            return "It's already there"
+
+        def go():
+            self.it, self.when = self.carry([(f, to / f.name) for f in files])[-1][0], time.time()
+            return f"Moved {files[0].name if len(files) == 1 else f'{len(files)} files'} to {to.name}"
+        return PENDING.ask(f"Move {len(files)} files to {to.name}?", ", ".join(f.name for f in files[:8]), go, always=True) if len(files) > 1 else go()
+
+    def talk(self, text):
+        t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?")
+        t = re.sub(r"[\s,]+(?:please|for me|thanks|nox)$", "", t, flags=re.I)
+        t = re.sub(r"^(?:(?:no+|wait|oh|oops|actually|sorry|never ?mind|hold on|my bad)[\s,]+)+(?=\S)", "", t, flags=re.I)
+        if self.UNDO.fullmatch(t):
+            return self.back()
+        if "{" in t or len(t) > 200:
+            return None
+        parts = self.NEXT.split(self.simply(t))
+        if len(parts) > 1:
+            done = []
+            for i, part in enumerate(parts):
+                try:
+                    did = self.one(part)
+                except NoxError as e:
+                    if not done:
+                        raise
+                    raise NoxError(f"{'. '.join(done)}. But then: {e}")
+                if did is None:
+                    if not done:
+                        return None
+                    raise NoxError(f"{'. '.join(done)}. But I didn't get “{part}”")
+                done.append(did)
+                if PENDING.now and i < len(parts) - 1:
+                    return f"{did} Say the rest after that"
+            return ". ".join(done)
+        return self.one(t)
+
+    def one(self, t):
+        t = self.simply(t)
+        for do, words_ in self.DO:
+            if (m := words_.fullmatch(t)) and (did := self.work(do, m)) is not None:
+                return did
+        return self.loose(t)
+
+    ABOUT = re.compile(rf"\b(?:files?|folders?|zip|{PLACES}|screen ?shots?|pdfs?|essays?|worksheets?|trash)\b", re.I)
+
+    def reword(self, text):
+        """Heavy mode: the AI turns it into one of the plain sentences. None if it can't. It never does anything itself."""
+        reply = post("/api/chat", {"model": brain(), "stream": False, "keep_alive": -1, "options": {"temperature": 0, "num_ctx": CONTEXT, "num_predict": 120},
+            "format": {"type": "object", "properties": {"plain": {"type": "string"}}, "required": ["plain"]},
+            "messages": [{"role": "system", "content": "Rewrite what the user wants done with their files as ONE of these sentences, or \"none\" if it isn't about files:\n"
+                          "move FILE to PLACE | copy FILE to PLACE | rename FILE to NAME | delete FILE | open FILE | where is FILE | zip FILE | unzip FILE | make a folder called NAME on my PLACE | sort my PLACE | how many files are in my PLACE | list my PLACE\n"
+                          "PLACE is downloads, desktop, documents, pictures, movies, music, or \"a folder called NAME\". FILE is one of these exact names, or \"all TYPE in my PLACE\":\n" + "\n".join(p.name for p in self.every()[:60])},
+                         {"role": "user", "content": text[:300]}]})
+        try:
+            said = str(json.loads(reply["message"]["content"])["plain"]).strip(" .\"")
+        except (KeyError, TypeError, ValueError):
+            return None
+        m = next((x for x in ((do, w.fullmatch(said)) for do, w in self.DO) if x[1]), None)
+        if not m or len(said) > 200:
+            return None
+        if m[0] in ("open", "find", "list", "count", "trash", "sort"):      # these change nothing, or ask anyway
+            return self.work(*m)
+        return PENDING.ask(f"{said[0].upper() + said[1:]}?", "That's what I think you mean", lambda: self.work(*m) or "I couldn't do that", always=True)
+
+    def loose(self, t):
+        """Said some way I don't know: a file's real name, a folder and a doing word are enough, but then it asks first."""
+        w = f" {plain(t)} "
+        doing = [k for k, v in (("trash", r"delete|trash|erase|get rid of|remove"), ("copy", r"copy|duplicate"), ("move", r"move|put|throw|toss|drop|stick|shove|bring|get(?! rid)|transfer|drag|belongs?|goes?|should be|want|send"), ("other", r"rename|call|zip|unzip|open|make|create")) if re.search(rf" (?:{v}) ", w)]
+        do = doing[0] if len(doing) == 1 and doing != ["other"] else None      # two doing words: it could mix up which file is for which
+        spot = re.search(rf"(?:\b(?:in|to|into|on|onto|inside|the|my|a|mi|el|las|los) )({self.PLACES})\b(?!.* (?:{self.PLACES}) )", w)
+        if not do or do != "trash" and not spot or re.search(r"\b(?:reminder|note|timer|alarm|app|tab|message|email|playlist|widget|password|window|world|mod|don t|not)s?\b", w):
+            return None
+        files = []
+        for p in self.every():
+            name, kind = plain(re.sub(r"[_\-.]+", " ", p.stem)), next((k for k, (_, ends) in self.TYPES.items() if p.suffix.lower() in ends), None)
+            if p.is_file() and (len(name) >= 4 and f" {name} " in w or kind and any(re.search(rf" {re.escape(x)} (?:{self.TYPES[kind][0]}) ", w) for x in name.split() if len(x) > 2)):
+                files.append(p)
+        files = [f for f in files if not any(f is not g and plain(f.stem) in plain(g.stem) and f" {plain(g.stem)} " in w for g in files)]
+        to = self.here(spot[1]) if spot and do != "trash" else None
+        files = [f for f in files if f.parent != to][:20]
+        if not files:
+            return None
+        what = files[0].name if len(files) == 1 else f"{len(files)} files"
+
+        def go():
+            if do == "trash":
+                self.last, self.at = [(self.bin(f), f) for f in files], time.time()
+                return f"{what} went to the Trash. Say “undo” to get {'it' if len(files) == 1 else 'them'} back"
+            if do == "copy":
+                for f in files:
+                    shutil.copy2(f, self.free(to / f.name))
+                return f"Copied {what} to {to.name}"
+            self.it, self.when = self.carry([(f, to / f.name) for f in files])[-1][0], time.time()
+            return f"Moved {what} to {to.name}"
+        return PENDING.ask(f"{dict(trash='Throw away', copy='Copy', move='Move')[do]} {what}{f' to {to.name}' if to else ''}?", ", ".join(f"{f.name} ({self.place(f)})" for f in files[:6]), go, always=True)
+
+
+SHELF = Shelf()
+
+
+def size_words(n):
+    return next(f"{n / d:.1f} {u}".replace(".0 ", " ") for u, d in (("GB", 1e9), ("MB", 1e6), ("KB", 1e3), ("bytes", 1)) if n >= d or d == 1)
 
 
 # ================================================================ windows: side by side, or down in the Dock
@@ -9043,7 +9688,7 @@ def handle(text, early=()):
         return reply
     if reply := panic_talk(text):
         return reply
-    if reply := easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or BUILD.talk(text) or TABLES.talk(text):
+    if reply := easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or BUILD.talk(text) or FORMS.talk(text) or SHELF.talk(text) or TABLES.talk(text):
         return reply
     if picked := READER.pick(text):                       # "which one should I read?"
         return picked
@@ -9086,6 +9731,8 @@ def handle(text, early=()):
             text = f"open {name} on {browser}"
     polite = re.match(r"(?:can|could|will|would) you\b", text.strip(), re.I)     # "can you open..." is an order
     asks = bool(QUESTION.search(text.strip()) or re.match(r"[¿\s]*(?:qui[eé]n|qu[eé]|cu[aá]l) (?:es|son|fue|era|significa) ", text, re.I)) and not polite
+    if heavy and Shelf.ABOUT.search(text) and quick_parse(text, apps) is None and (did := SHELF.reword(text)):
+        return did
     if asks and not APP_TALK.search(text) and quick_parse(text, apps) is None:
         LOOKUP.pages = []
         try:
