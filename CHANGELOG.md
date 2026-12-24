@@ -2,6 +2,12 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.43.0
+
+**New**
+- Give him a CSV file. Drag it onto the window, add it in Knowledge, or say "read the CSV in my downloads". Then ask "what's the total price?", "how many are red?", "who has the highest score?" or "what's the email for Leo?". He does the math himself, so he can't make numbers up
+- A CSV of passwords goes in the vault instead: Passwords, then "Import a CSV". It's never kept as plain text, and it only works on the Mac
+
 ## 0.42.0
 
 **New**

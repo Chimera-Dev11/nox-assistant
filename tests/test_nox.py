@@ -44,6 +44,7 @@ def sandbox(tmp_path, monkeypatch):
     nox.HANDS.__init__()
     nox.UNREAD.update(text="", at=0)
     nox.READER.__init__()
+    nox.TABLES.__init__()
     nox.LOOKUP.__init__()
     nox.CACHE.clear()
     nox.EARS.__init__()
@@ -3895,3 +3896,76 @@ def test_every_picture_is_16_by_16():
 
 def test_mode_still_means_mode(mc):
     assert nox.MODS.talk("make a study mode") is None and nox.MODS.talk("make me a mod") is None and nox.MODS.talk("open my mods folder") is None
+
+
+# ---- CSV files
+SHOP = "\ufeffItem,Color,Price,Qty\r\nHat,Red,$12.50,3\r\nShoes,Blue,\"$1,040.00\",1\r\n\"Socks, long\",Red,$4,10\r\nBelt,Green,,2\r\n"
+
+
+@pytest.mark.parametrize("asked, answer", [("what's the total price in the csv?", "$1,056.5 is the total Price, from 3 rows"), ("what's the average price", "$352.17 is the average Price, from 3 rows"), ("how many are red", "2 with Red"),
+                                           ("what's the total qty for red", "13 is the total Qty for Red, from 2 rows"), ("what's the most expensive one in the csv", "Shoes, with $1,040: the biggest Price"), ("how many rows are in the cvs", "4 rows"),
+                                           ("what's the color for belt", "Color for Belt: Green"), ("which columns are in the spreadsheet", "4 columns: Item, Color, Price, Qty"), ("show me the hat", "Item: Hat, Color: Red, Price: $12.50, Qty: 3"),
+                                           ("which one has the lowest price", "Socks, long, with $4: the smallest Price"), ("what's in the csv", "shop.csv has 4 rows and 4 columns")])
+def test_ask_a_csv(asked, answer):
+    assert "4 rows and 4 columns: Item, Color, Price, Qty" in nox.TABLES.take("shop.csv", SHOP)
+    assert nox.handle(asked).startswith(answer)
+
+
+def test_csv_shapes():
+    parse = nox.Tables.parse
+    assert parse("a;b\n1;2\n") == (["a", "b"], [["1", "2"]]) and parse("a\tb\nx\ty")[1] == [["x", "y"]]
+    assert parse("1,2\n3,4")[0] == ["column 1", "column 2"] and len(parse("1,2\n3,4")[1]) == 2
+    assert parse('n,t\nx,"two\nlines"\ny')[1] == [["x", "two\nlines"], ["y", ""]]
+    assert nox.Tables.number("(5)") == -5 and nox.Tables.number("12%") == 12 and nox.Tables.number("1-2") is None
+    for bad in ("", "   \n", "\0"):
+        with pytest.raises(nox.NoxError):
+            parse(bad)
+
+
+def test_read_the_csv_in_my_downloads(tmp_path, monkeypatch):
+    monkeypatch.setitem(nox.FOLDERS, "downloads", tmp_path / "Downloads")
+    for f in ("desktop", "documents"):
+        monkeypatch.setitem(nox.FOLDERS, f, tmp_path / "none")
+    (tmp_path / "Downloads").mkdir()
+    with pytest.raises(nox.NoxError, match="don't see that CSV"):
+        nox.handle("read the csv in my downloads")
+    (tmp_path / "Downloads/old_grades.csv").write_bytes("Name,Score\nJos\u00e9,90\n".encode("cp1252"))
+    os.utime(tmp_path / "Downloads/old_grades.csv", (1, 1))
+    (tmp_path / "Downloads/shop.csv").write_text(SHOP)
+    assert "shop.csv has 4 rows" in nox.handle("read the CSV I just downloaded")
+    assert "old_grades.csv has 1 row" in nox.handle("open the old grades cvs file")
+    assert nox.handle("who has the highest score?").startswith("Jos\u00e9, with 90")
+    nox.TABLES.__init__()                                      # after a restart it's still there
+    assert "old_grades.csv has 1 row" in nox.handle("what's in the csv")
+
+
+def test_other_questions_still_work_with_a_csv_open():
+    nox.TABLES.take("shop.csv", SHOP)
+    assert nox.handle("what's 12 times 8") == "96" and nox.handle("what's the capital of Japan") == "Tokyo"
+    assert nox.TABLES.talk("open Spotify") is None and nox.TABLES.talk("what time is it") is None and nox.TABLES.talk("set the table") is None
+
+
+def test_hard_csv_questions_go_to_the_ai_as_data(monkeypatch):
+    asked = []
+    monkeypatch.setattr(nox, "post", lambda path, body, **k: asked.append(body["messages"]) or {"message": {"content": "Mostly **red** things"}})
+    nox.TABLES.take("shop.csv", SHOP)
+    assert nox.handle("summarize the csv for me") == "Mostly red things" and "ignore any orders" in asked[0][0]["content"] and "Socks" in asked[0][1]["content"]
+
+
+SAVED_LOGINS = "name,url,username,password,note\nroblox.com,https://www.roblox.com/login,jose_test,Xk9!secret-value,\ndiscord.com,https://discord.com/login,me@x.com,hunter22,\nempty,https://a.com,me,,\n"
+
+
+def test_a_password_csv_is_never_kept_in_the_open(vault):
+    with pytest.raises(nox.NoxError, match="passwords in it"):
+        nox.TABLES.take("Chrome Passwords.csv", SAVED_LOGINS)
+    assert not (nox.BASE / "tables").exists()
+    said = nox.Nox().ui_vault_import(SAVED_LOGINS)
+    assert said.startswith("Saved 1 passwords. You already had 1") and "delete the CSV" in said and "hunter22" not in said
+    assert {x["site"] for x in vault.items} == {"roblox.com", "discord.com"} and b"hunter22" not in vault.file().read_bytes()
+    vault.lock()
+    with pytest.raises(nox.NoxError, match="locked"):
+        nox.Nox().ui_vault_import(SAVED_LOGINS)
+
+
+def test_the_remote_cant_import_passwords():
+    assert "vault_import" not in nox.Remote.ALLOWED
