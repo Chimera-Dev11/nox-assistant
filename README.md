@@ -34,6 +34,7 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "It's spelled C H I M E R A" | Remembers how to write a name |
 | "Answer on the screen" | No sound, just words. "Talk to me out loud" brings his voice back |
 | "Talk from my iPad" | His voice comes from there |
+| "Panic mode" | Stops everything and turns off the Wi-Fi |
 | "Is this site safe?" | Yes, maybe or no, from its address |
 | "Rainfall" | Rain puts the fire out, and he goes to sleep |
 | "Hey Nox", while he's asleep | Asks if he should wake up. Say "yeah" |

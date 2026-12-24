@@ -2,6 +2,12 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.40.0
+
+**New**
+- Panic mode. Say "panic mode" or "I'm being hacked": he stops everything, locks your passwords, disconnects your iPad, turns off the Wi-Fi, and tells you what he found and what to do next
+- He watches for three signs: another computer connected to your Mac, somebody guessing your iPad code, and new things that start by themselves. The first two start a 10 second countdown you can stop with "It's me". He can't catch every kind of hacking. You can turn it off in Settings
+
 ## 0.39.0
 
 **New**
