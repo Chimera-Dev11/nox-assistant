@@ -9,6 +9,8 @@ import http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
 import sqlite3, struct, subprocess, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request, wave, zipfile, zlib
 from pathlib import Path
 
+import builds as BUILDS
+
 CONTEXT = 8192                   # how much the model can read at once
 TEMPLATE_WORLD = "NoxTemplate"   # the world Nox copies to make new ones
 
@@ -25,6 +27,7 @@ RATE, BLOCK = 16000, 480         # 30 ms of audio per block
 PRISM_APP = Path("/Applications/Prism Launcher.app")
 PRISM_DATA = HOME / "Library/Application Support/PrismLauncher"
 VANILLA = HOME / "Library/Application Support/minecraft"
+MULTIMC, ATLAUNCHER = Path("/Applications/MultiMC.app"), Path("/Applications/ATLauncher.app")
 
 SITES = {
     "youtube": "https://www.youtube.com", "gmail": "https://mail.google.com",
@@ -44,7 +47,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.44.0"
+VERSION = "0.45.0"
 
 
 class NoxError(Exception):
@@ -7453,8 +7456,134 @@ def create_world(saves, name="", mode="survival"):
     return folder
 
 
-def launch_prism(instance, world=None):
-    cmd = [str(PRISM_APP / "Contents/MacOS/prismlauncher"), "--launch", instance]
+# ---- the other Minecraft launchers. The folders and files are from each launcher's own code or help pages
+Game = collections.namedtuple("Game", "launcher id name folder version fabric last")
+SUPPORT = HOME / "Library/Application Support"
+
+
+@functools.lru_cache(maxsize=200)
+def read_json(path, changed):
+    """A launcher's own notes. Read again only when the file changes."""
+    return json.loads(Path(path).read_text(errors="replace"))
+
+
+class Launchers:
+    """Finds every Minecraft you have, in any launcher, and opens it the best way that launcher allows."""
+    NAMES = {"prism": r"prism(?: launcher)?", "modrinth": r"modrinth(?: app)?", "curseforge": r"curse ?forge", "multimc": r"multi ?mc", "atlauncher": r"at ?launcher", "gdlauncher": r"gd ?launcher",
+             "minecraft": r"(?:normal|official|regular|minecraft) launcher|vanilla", "lunar": r"lunar(?: client)?", "feather": r"feather(?: client)?", "badlion": r"badlion(?: client)?"}
+    APPS = {"prism": "Prism Launcher", "modrinth": "Modrinth App", "curseforge": "CurseForge", "multimc": "MultiMC", "atlauncher": "ATLauncher", "gdlauncher": "GDLauncher", "minecraft": "Minecraft", "lunar": "Lunar Client", "feather": "Feather Launcher", "badlion": "Badlion Client"}
+    CLOSED = ("lunar", "feather", "badlion")                  # they come with their own mods and don't use a normal mods folder
+    WORLDS = ("prism", "modrinth", "multimc")                 # these can be told which world to open
+
+    @staticmethod
+    def notes(path):
+        try:
+            d = read_json(str(path), path.stat().st_mtime_ns)
+            return d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def prism(self):
+        for name, game, last in prism_instances() if PRISM_APP.exists() else []:
+            version, fabric = SetUp.parts(PRISM_DATA / "instances" / name)
+            yield Game("prism", name, name, game, version, fabric, last / 1000)
+
+    def multimc(self):
+        top = MULTIMC / "Data/instances"
+        for cfg in top.glob("*/instance.cfg"):
+            game = next((cfg.parent / d for d in ("minecraft", ".minecraft") if (cfg.parent / d).is_dir()), None)
+            if game:
+                text = cfg.read_text(errors="ignore")
+                version, fabric = SetUp.parts(cfg.parent)
+                name, last = re.search(r"^name=(.+)$", text, re.M), re.search(r"^lastLaunchTime=(\d+)", text, re.M)
+                yield Game("multimc", cfg.parent.name, name[1] if name else cfg.parent.name, game, version, fabric, int(last[1]) / 1000 if last else 0)
+
+    def modrinth(self):
+        top = SUPPORT / "ModrinthApp"
+        if not (top / "app.db").exists():
+            return
+        with contextlib.closing(sqlite3.connect(f"file:{urllib.parse.quote(str(top / 'app.db'))}?mode=ro", uri=True, timeout=1)) as db:       # only reads
+            try:
+                rows = db.execute("SELECT i.id, i.path, i.name, i.last_played, c.game_version, c.loader, c.loader_version FROM instances i LEFT JOIN instance_content_sets c ON c.id = i.applied_content_set_id").fetchall()
+            except sqlite3.Error:                              # the app before June 2026
+                rows = [(p, *r) for p, *r in db.execute("SELECT path, path, name, last_played, game_version, mod_loader, mod_loader_version FROM profiles").fetchall()]
+        for key, path, name, last, version, loader, loader_version in rows:
+            if (top / "profiles" / path).is_dir():
+                yield Game("modrinth", key, name, top / "profiles" / path, version or "", (loader_version or "yes") if loader == "fabric" else "", last or 0)
+
+    def curseforge(self):
+        for f in (HOME / "Documents/curseforge/minecraft/Instances").glob("*/minecraftinstance.json"):
+            d = self.notes(f)
+            loader = str((d.get("baseModLoader") or {}).get("name", ""))
+            yield Game("curseforge", f.parent.name, str(d.get("name") or f.parent.name), f.parent, str(d.get("gameVersion", "")), loader if loader.startswith("fabric") else "", f.stat().st_mtime)
+
+    def atlauncher(self):
+        for top in (SUPPORT / ".atlauncher", SUPPORT / "ATLauncher", ATLAUNCHER / "Contents/Java"):
+            for f in (top / "instances").glob("*/instance.json"):
+                d = self.notes(f)
+                mine = d.get("launcher") or {}
+                loader = mine.get("loaderVersion") or {}
+                yield Game("atlauncher", f.parent.name, str(mine.get("name") or f.parent.name), f.parent, str(d.get("id", "")), str(loader.get("version") or "yes") if str(loader.get("type", "")).lower() == "fabric" else "", f.stat().st_mtime)
+
+    def gdlauncher(self):
+        for f in (SUPPORT / "gdlauncher_carbon/data/instances").glob("*/instance.json"):
+            d = self.notes(f)
+            v = (d.get("game_configuration") or {}).get("version")
+            v = v if isinstance(v, dict) else {}
+            fabric = next((str(m.get("version") or "yes") for m in v.get("modloaders", []) if str(m.get("type", "")).lower() == "fabric"), "")
+            game = f.parent / "instance"
+            yield Game("gdlauncher", f.parent.name, str(d.get("name") or f.parent.name), game if game.is_dir() else f.parent, str(v.get("release", "")), fabric, f.stat().st_mtime)
+
+    def minecraft(self):
+        if not VANILLA.is_dir():
+            return
+        best = max((self.notes(VANILLA / "launcher_profiles.json").get("profiles") or {}).values(), key=lambda p: str(p.get("lastUsed", "")), default={})
+        using = str(best.get("lastVersionId", ""))
+        m = re.fullmatch(r"fabric-loader-([\w.+]+)-(\d[\w.]*)", using)
+        folder = Path(best["gameDir"]) if best.get("gameDir") and Path(best["gameDir"]).is_dir() else VANILLA
+        yield Game("minecraft", str(best.get("name") or using), str(best.get("name") or "Minecraft"), folder, m[2] if m else using if re.fullmatch(r"\d+(?:\.\d+)+", using) else "", m[1] if m else "", 0)
+
+    def games(self, only=""):
+        """Every one, the one you played last first."""
+        found = []
+        for name in ("prism", "modrinth", "curseforge", "multimc", "atlauncher", "gdlauncher", "minecraft"):
+            if not only or name == only:
+                try:
+                    found += getattr(self, name)()
+                except (OSError, ValueError, TypeError, AttributeError, sqlite3.Error) as e:      # one broken launcher shouldn't hide the others
+                    print("launcher:", name, repr(e), file=sys.stderr, flush=True)
+
+        def played(g):
+            with contextlib.suppress(OSError):
+                return max(g.last, (g.folder / "logs/latest.log").stat().st_mtime)
+            return g.last
+        return sorted(found, key=lambda g: -played(g))
+
+    def open(self, g, world=None):
+        """Starts it. Says what you have to do yourself, or ''."""
+        if g.launcher in ("prism", "multimc"):
+            launch_prism(g.id, world, None if g.launcher == "prism" else MULTIMC / "Contents/MacOS/MultiMC")
+            return ""
+        if g.launcher == "modrinth":
+            run(["open", f"modrinth://launch/instance/{urllib.parse.quote(g.id, safe='')}" + (f"?singleplayer_world={urllib.parse.quote(world, safe='')}" if world else "")])
+            return ""
+        pick = f", then pick {world} in Singleplayer" if world else ""
+        if g.launcher == "atlauncher":
+            run(["open", "-n", "-a", "ATLauncher", "--args", "--launch", g.id])
+            return f"When the game opens, pick {world} in Singleplayer" if world else ""
+        run(["open", "-a", self.APPS[g.launcher]])
+        return f"{self.APPS[g.launcher]} doesn't let me press Play, so press it on {g.name}{pick}"
+
+    def named(self, text):
+        """The launcher they said, or ''."""
+        return next((k for k, w in self.NAMES.items() if re.search(rf"\b(?:in|on|with|using|from|use|open)\s+(?:the |my )?(?:{w})\b", text, re.I)), "")
+
+
+LAUNCHERS = Launchers()
+
+
+def launch_prism(instance, world=None, app=None):
+    cmd = [str(app or PRISM_APP / "Contents/MacOS/prismlauncher"), "--launch", instance]
     if world:
         cmd += ["--world", world]
     subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
@@ -7529,8 +7658,11 @@ def autopilot_command(text):
 
 
 def game_folder():
-    instances = prism_instances() if PRISM_APP.exists() else []
-    return instances[0][1] if instances else VANILLA
+    """The one you picked in Settings, or the one you played last in any launcher."""
+    if load_settings()["minecraft_instance"] and PRISM_APP.exists() and (spots := prism_instances()):
+        return spots[0][1]
+    games = LAUNCHERS.games()
+    return games[0].folder if games else VANILLA
 
 
 def has_baritone(game):
@@ -8037,40 +8169,44 @@ class SetUp:
         part.replace(mods / name)
 
     # ---- the plan, then doing it
-    def worlds(self):
-        """[(world, Prism folder name, game folder)], the one you played last first."""
-        found = [(w.parent, inst, game) for inst, game, _ in prism_instances() for w in (game / "saves").glob("*/level.dat") if w.parent.name != TEMPLATE_WORLD]
-        return [(w, i, g) for w, i, g in sorted(found, key=lambda x: -(x[0] / "level.dat").stat().st_mtime)]
+    @staticmethod
+    def worlds(spots):
+        """[(world, its Minecraft)], the one you played last first."""
+        found = [(w.parent, g) for g in spots for w in (g.folder / "saves").glob("*/level.dat") if w.parent.name != TEMPLATE_WORLD]
+        return sorted(found, key=lambda x: -(x[0] / "level.dat").stat().st_mtime)
 
-    def start(self, name="", new=False):
-        if not PRISM_APP.exists():
-            raise NoxError("I need Prism Launcher for this, because the normal launcher can't be told what to open. Get it at prismlauncher.org and sign in once")
+    def start(self, name="", new=False, launcher=""):
+        if launcher in Launchers.CLOSED:
+            raise NoxError(f"{Launchers.APPS[launcher]} only uses its own mods, so I can't set it up. I can use {listed([Launchers.APPS[k] for k in Launchers.APPS if k not in Launchers.CLOSED])}")
         if minecraft_pid():
             raise NoxError("Close Minecraft first, then ask me again")
-        spots = prism_instances()
+        spots = LAUNCHERS.games(launcher)
         if not spots:
-            raise NoxError("Make a Minecraft in Prism Launcher and open it once first, so I know your version")
-        world, inst, game = None, spots[0][0], spots[0][1]
-        if not new and (worlds := self.worlds()):
+            raise NoxError(f"I don't see any Minecraft{' in ' + Launchers.APPS[launcher] if launcher else ''}. Open it once first, so I know your version")
+        world, g = None, spots[0]
+        if not new and (worlds := self.worlds(spots)):
             if name:
                 worlds = sorted(worlds, key=lambda w: -fit(name, w[0].name))
                 if fit(name, worlds[0][0].name) < .6:
                     raise NoxError(f"I don't see a world called {name[:40]}. Say “set up a new world called {name[:40]}” to make one")
-            world, inst, game = worlds[0]
+            world, g = worlds[0]
         elif name and not new:
             raise NoxError(f"I don't see a world called {name[:40]}")
-        version, fabric = self.parts(PRISM_DATA / "instances" / inst)
+        game, version, fabric = g.folder, g.version, g.fabric
         if not version:
             raise NoxError("I can't tell which Minecraft version that is")
         gets = [n for n, w in (("Fabric API", "fabric-api"), ("Baritone", "baritone")) if not fabric or not self.has(game / "mods", w)]
+        if not fabric and not PRISM_APP.exists():
+            raise NoxError(f"Your Minecraft in {Launchers.APPS[g.launcher]} has no Fabric. Make one with Fabric there, or get Prism Launcher at prismlauncher.org and I'll do it for you")
         what = f"“{world.name}”" if world else "a new world"
         say = f"Set up Minecraft {version} and open {what}?"
-        body = (f"I'll download {' and '.join(gets)}, " if gets else "You have the mods already. I'll ") + "add the Nox helper, and start the game."
+        body = (f"I'll download {' and '.join(gets)}, " if gets else "You have the mods already. I'll ") + f"add the Nox helper, and open {Launchers.APPS[g.launcher] if fabric else 'Prism Launcher'}."
         if not fabric:
             body += " That one has no Fabric, so I'll make a second Minecraft called “Nox” with it" + (", and copy the world there. Your old one stays the same." if world else ".")
-        return PENDING.ask(say, body, lambda: self.go(world, inst, game, version, fabric, new, name), always=True)
+        return PENDING.ask(say, body, lambda: self.go(world, g, new, name), always=True)
 
-    def go(self, world, inst, game, version, fabric, new, name):
+    def go(self, world, g, new, name):
+        game, version, fabric = g.folder, g.version, g.fabric
         if minecraft_pid():
             raise NoxError("Close Minecraft first, then ask me again")
         missed = []
@@ -8078,6 +8214,7 @@ class SetUp:
             HOOKS["step"]("Making a Minecraft with Fabric")
             old = game
             inst, game = self.make_instance(version)
+            g = Game("prism", inst, inst, game, version, "yes", 0)
             if (old / "saves" / TEMPLATE_WORLD).is_dir() and not (game / "saves" / TEMPLATE_WORLD).exists():
                 shutil.copytree(old / "saves" / TEMPLATE_WORLD, game / "saves" / TEMPLATE_WORLD)
         mods = game / "mods"
@@ -8107,7 +8244,8 @@ class SetUp:
             opened_ = create_world(game / "saves", name)
         elif not world:
             missed.append(f"make one world in the game named {TEMPLATE_WORLD}, and after that I can make new worlds myself")
-        launch_prism(inst, opened_)
+        if by_you := LAUNCHERS.open(g, opened_):
+            missed.insert(0, by_you)
         return (f"It's all set. Opening {opened_}" if opened_ else "The mods are in. Opening Minecraft") + (". One thing: " + ". Also, ".join(missed) if missed else "")
 
     def make_instance(self, version):
@@ -8133,11 +8271,8 @@ class SetUp:
 
     def add(self, what):
         """"Add Sodium from Modrinth": finds it, says who made it, and waits for a yes."""
-        spots = prism_instances() if PRISM_APP.exists() else []
-        game = spots[0][1] if spots else VANILLA
-        version, fabric = self.parts(PRISM_DATA / "instances" / spots[0][0]) if spots else ("", "")
-        if not spots and (m := re.search(r"Loading Minecraft (\S+) with Fabric", read_log(VANILLA)[:20000])):
-            version, fabric = m[1], "yes"
+        spots = LAUNCHERS.games()
+        game, version, fabric = (spots[0].folder, spots[0].version, spots[0].fabric) if spots else (VANILLA, "", "")
         if not version or not fabric:
             raise NoxError("Your Minecraft doesn't have Fabric yet. Say “set up Minecraft” first")
         HOOKS["step"](f"Looking for {what[:30]}")
@@ -8164,14 +8299,270 @@ class SetUp:
     def talk(self, text):
         t = re.sub(r"\s+", " ", re.sub(r"\bmodern\b(?=$| and)", "modrinth", re.sub(r"\bmod ?r(?:inth|int|ith)\b|\bmodrin\b", "modrinth", text, flags=re.I), flags=re.I)).replace("\u2019", "'").strip(" .!?,")
         t = re.sub(r"^(?:hey|hi|ok|okay)?[\s,]*(?:claude|nox)[\s,]+", "", t, flags=re.I)
+        launcher = LAUNCHERS.named(t)
+        if launcher:
+            t = re.sub(rf"\s*\b(?:in|on|with|using|from)\s+(?:the |my )?(?:{Launchers.NAMES[launcher]})\b", "", t, flags=re.I).strip() if not self.ADD.fullmatch(t) else t
         if (m := self.GO.fullmatch(t)) and re.search(r"minecraft|world|modded", t, re.I) and re.search(r"\b(?:set ?up|up|ready)\b", t, re.I):
-            return self.start((m["name"] or "").strip(), bool(m["new"]))
+            return self.start((m["name"] or "").strip(), bool(m["new"]), launcher)
         if m := self.ADD.fullmatch(t):
             return self.add(m["what"].strip())
         return None
 
 
 SETUP = SetUp()
+
+
+# ---- building things in your world
+class Builder:
+    """Builds what you ask for, right in front of you. With cheats on it takes a second. Without cheats Baritone builds it by hand from the blocks you carry.
+    The builds themselves are in builds.py, and tests/practice.py is the pretend world they were tested in."""
+    ASK = re.compile(r"(?:(?:can|could|will|would) you )?(?:please )?(?:make|build|create|construct|put)(?: me| us)?(?: up)? (?P<what>.+?)(?: (?:in|on|inside) (?:my )?(?:minecraft|game|world))?(?: (?:right )?(?:here|in front of me|for me|please|there))*", re.I)
+    NOT = re.compile(r"\b(?:mods?|widgets?|modes?|lists?|playlists?|timers?|reminders?|folders?|files?|worlds?|servers?|songs?|images?|pictures?|websites?|essays?|notes?|schedule|sequence)\b", re.I)
+    UNDO = re.compile(r"(?:undo|remove|delete|take (?:down|away|back)|tear down|destroy|get rid of) (?:the |that |my |what you |your )?(?:last )?(?:build|built|(?P<what>[a-z ]+?))(?: (?:in minecraft|you (?:built|made)|down|away))*", re.I)
+    HERE = re.compile(r"(?:remember|save|call|name|mark) this (?:place|spot|location|area)(?: as)? (?:my |the )?(?P<name>[\w' ]{2,30})|this (?:place|spot) is (?:my |the )?(?P<name2>[\w' ]{2,30})", re.I)
+    GOTO = re.compile(r"(?:go|walk|travel|run|take me|bring me)(?: back)? to (?:my |the )?(?P<name>[\w' ]{2,30}?)(?: in minecraft)?", re.I)
+    CAN = re.compile(r"what (?:can|could) you (?:build|make)(?: (?:in|for) (?:minecraft|me))+", re.I)
+
+    @staticmethod
+    def book():
+        try:
+            d = json.loads((BASE / "places.json").read_text())
+            return {"places": dict(d["places"]), "built": list(d["built"])}
+        except (OSError, ValueError, KeyError, TypeError):
+            return {"places": {}, "built": []}
+
+    def note(self, **changes):
+        with FILE_LOCK:
+            write_json(BASE / "places.json", {**self.book(), **changes})
+
+    # ---- where you are, and which world
+    @staticmethod
+    def spot(game):
+        """((x, y, z), which way you look), from the helper mod."""
+        said = helper_says(game)
+        if not said:
+            raise NoxError("I need the Nox helper mod to see where you're standing. Say “set up Minecraft” and I'll put it in")
+        tell_helper(game, "nox look")
+        said = helper_says(game) or {}
+        m = re.fullmatch(r"(-?\d+) (-?\d+) (-?\d+)", said.get("where", ""))
+        if not m:
+            raise NoxError("I can't see where you are. Join a world and try again")
+        try:
+            return tuple(map(int, m.groups())), float(said.get("facing") or 0)
+        except ValueError:
+            raise NoxError("Your Nox helper mod is old. Say “install the Minecraft helper”, then open Minecraft again")
+
+    @staticmethod
+    def world(game):
+        """The folder of the world you're in: its lock file is the newest."""
+        found = [p for p in (game / "saves").glob("*/session.lock") if (p.parent / "level.dat").exists()]
+        return max(found, key=lambda p: p.stat().st_mtime).parent if found else None
+
+    @staticmethod
+    def cheats(world):
+        import nbtlib
+        try:
+            data = nbtlib.load(world / "level.dat")
+            data = data.get("Data", data)
+            return bool(int(data.get("allowCommands", 0)))
+        except Exception:                                      # a world file I can't read: build it by hand, that always works
+            return False
+
+    def turn_on_cheats(self, name=""):
+        """Only while Minecraft is closed. Keeps a copy of the old file next to it."""
+        import nbtlib
+        if minecraft_pid():
+            raise NoxError("Close Minecraft first, then ask me again")
+        worlds = SETUP.worlds(LAUNCHERS.games())
+        if name and worlds:
+            worlds = [w for w in sorted(worlds, key=lambda w: -fit(name, w[0].name)) if fit(name, w[0].name) >= .6]
+        if not worlds:
+            raise NoxError("I don't see that world")
+        world = worlds[0][0]
+
+        def go():
+            level = nbtlib.load(world / "level.dat")
+            data = level.get("Data", level)
+            data["allowCommands"] = nbtlib.Byte(1)
+            shutil.copy2(world / "level.dat", world / "level.dat_before_nox")
+            level.save()
+            return f"Cheats are on in {world.name}"
+        return PENDING.ask(f"Turn on cheats in “{world.name}”?", "Then I can build things and make roads in a second. I keep a copy of the old file.", go, always=True)
+
+    # ---- the two ways to build
+    def instantly(self, world, parts):
+        """Puts the commands in a small data pack in this world, and runs it. parts: {function name: lines}."""
+        key = secrets.token_hex(3)
+        pack = world / "datapacks/nox"
+        shutil.rmtree(pack, ignore_errors=True)
+        for folder in ("function", "functions"):               # its name changed in Minecraft 1.21
+            (pack / "data/nox" / folder).mkdir(parents=True)
+            for name, lines in parts.items():
+                text = "\n".join(lines).replace("@KEY@", key)
+                (pack / "data/nox" / folder / f"{name}_{key}.mcfunction").write_text(text + "\n")
+        (pack / "pack.mcmeta").write_text(json.dumps({"pack": {"description": "What Nox builds", "pack_format": 81, "supported_formats": {"min_inclusive": 15, "max_inclusive": 9999}, "min_format": 15, "max_format": 9999}}))
+        game, keys = world.parent.parent, Keyboard(minecraft_pid())
+        size = (game / "logs/latest.log").stat().st_size
+        keys.chat("/reload")
+        pause(2.5)
+        keys.chat(f"/function nox:{next(iter(parts))}_{key}")
+        for _ in range(80):
+            pause(0.25)
+            if f"Nox finished {key}" in read_log(game, size):
+                return
+        raise NoxError("Minecraft didn't run it. Close any menu, make sure cheats are on, and ask me again")
+
+    DONE = 'tellraw @a {"text":"Nox finished @KEY@","color":"yellow"}'
+
+    def by_hand(self, game, blocks):
+        lo, data = BUILDS.schematic(blocks)
+        (game / "schematics").mkdir(exist_ok=True)
+        (game / "schematics/nox-build.schem").write_bytes(data)
+        key = tell_helper(game, f"build nox-build.schem {lo[0]} {lo[1]} {lo[2]}")
+        AUTOPILOT.update(active=True, game=game, helper=key, asked="the build")
+        AUTOPILOT["from"] = 0
+
+    def ready(self):
+        """(game folder, where, which way, world folder or None, are cheats on)"""
+        game = game_folder()
+        if not minecraft_pid():
+            raise NoxError("Open Minecraft and join your world first")
+        server = current_server(read_log(game))
+        allowed = {a.split(":")[0] for a in re.split(r"[,\s]+", load_settings()["servers"].lower()) if a}
+        if server and server not in allowed:
+            raise NoxError(f"I don't build on {server}. Many servers ban bots")
+        at, yaw = self.spot(game)
+        world = None if server else self.world(game)
+        return game, at, yaw, world, bool(world) and self.cheats(world)
+
+    def build(self, want):
+        game, at, yaw, world, cheats = self.ready()
+        p, look = BUILDS.plan(want), BUILDS.LOOKS[want["look"]]
+        if not cheats:
+            p = BUILDS.by_hand(p, look)
+        blocks = BUILDS.turn(p, at, yaw)
+        wide, long_ = max(k[0] for k in p) - min(k[0] for k in p) + 1, max(k[2] for k in p) - min(k[2] for k in p) + 1
+        name = " ".join(w for w in (("little", "", "big")[want["size"]], want["look"].replace("_", " ") if want["kind"] not in ("lighthouse", "pyramid", "nether portal", "pool", "statue") else "", want["kind"]) if w)
+        body = f"It goes right in front of you, {wide} wide and {long_} long. Anything standing there gets replaced."
+        if not cheats:
+            need = [f"{n:,} {b.replace('_', ' ')}" for n, b in BUILDS.shopping(p)[:4]]
+            body += f" Cheats are off, so I'll build a simple one by hand. Carry about {', '.join(need)}. Doors, beds and water are up to you."
+
+        def go():
+            if cheats:
+                HOOKS["step"](f"Building a {name}")
+                self.instantly(world, {"build": [*BUILDS.commands(blocks), self.DONE]})
+            else:
+                self.by_hand(game, blocks)
+            d = self.book()
+            d["built"] = [*d["built"], {"want": want, "at": at, "yaw": yaw, "world": world.name if world else "", "hand": not cheats}][-30:]
+            d["places"].setdefault(want["kind"], {"at": at, "world": world.name if world else ""})
+            self.note(**d)
+            return f"Your {name} is ready" if cheats else f"I'm building the {name}. Say “stop autopilot” to stop me"
+        return PENDING.ask(f"Build a {name} here?", body, go, always=True)
+
+    def road(self, words):
+        m = re.search(r"\b(?:to|towards?|until|all the way to)\s+(?:that\s+|the\s+|my\s+)?(.+)$", re.sub(r"\b(?:minus|negative)\s+", "-", digits(words)), re.I)
+        game, at, yaw, world, cheats = self.ready()
+        if not m:
+            fwd = BUILDS.STEP[BUILDS.COMPASS[BUILDS.side(yaw)]]
+            n = re.search(r"\b(\d{1,4})\s*(?:blocks?|long)\b", words)
+            n = int(n[1]) if n else 60
+            to, where = (at[0] + fwd[0] * n, at[2] + fwd[1] * n), f"{n} blocks, the way you're looking"
+        elif len(nums := re.findall(r"-?\d+", m[1])) in (2, 3):
+            to, where = (int(nums[0]), int(nums[-1])), f"to {nums[0]} {nums[-1]}"
+        else:
+            place = self.find(m[1], world)
+            to, where = (place[1]["at"][0], place[1]["at"][2]), f"to your {place[0]}"
+        try:
+            parts = BUILDS.road((at[0], at[2]), to)
+        except ValueError as e:
+            raise NoxError(str(e))
+        if not cheats:
+            raise NoxError("I can only make roads in a world with cheats on. Close Minecraft and say “turn on cheats in my world”, and I'll do it")
+        n = max(abs(to[0] - at[0]), abs(to[1] - at[2]))
+
+        def go():
+            HOOKS["step"]("Making a road")
+            out = {}
+            for i, (box, cmds) in enumerate(parts):
+                spots = " ".join(map(str, box))
+                after = f"function nox:load{i + 1}_@KEY@" if i + 1 < len(parts) else self.DONE
+                out["road" if i == 0 else f"load{i}"] = [f"forceload add {spots}", f"schedule function nox:lay{i}_@KEY@ 2s"]
+                out[f"lay{i}"] = [*cmds, f"forceload remove {spots}", after]
+            self.instantly(world, out) if len(parts) < 6 else self.start_long(world, out)
+            return f"Your road is ready. It's {n:,} blocks long" if len(parts) < 6 else f"I'm making it. It's {n:,} blocks, so it takes about {len(parts) * 2} seconds"
+        return PENDING.ask(f"Make a road {where}?", f"It's {n:,} blocks long and 3 wide. It follows the ground, cuts through trees, and goes over water as a bridge. I can't undo a road.", go, always=True)
+
+    def start_long(self, world, out):
+        first = next(iter(out))
+        out[first] = [*out[first], self.DONE]
+        self.instantly(world, out)
+
+    def find(self, name, world=None):
+        """(name, place)"""
+        places = {k: v for k, v in self.book()["places"].items() if not world or not v["world"] or v["world"] == world.name}
+        best = max(places, key=lambda k: fit(name, k), default=None)
+        if not best or fit(name, best) < .6:
+            raise NoxError(f"I don't know where {name.strip()[:30]} is. Stand there and say “remember this place as {name.strip()[:30]}”")
+        return best, places[best]
+
+    def undo(self, what):
+        game, at, yaw, world, cheats = self.ready()
+        d = self.book()
+        mine = [b for b in d["built"] if b["world"] == (world.name if world else "")]
+        if what and (want := BUILDS.understand(what)):
+            mine = [b for b in mine if b["want"]["kind"] == want["kind"]]
+        if not mine:
+            raise NoxError("I don't remember building that here")
+        if not cheats or mine[-1].get("hand"):
+            raise NoxError("I can only take things down in a world with cheats on")
+        last = mine[-1]
+        kind = last["want"]["kind"]
+
+        def go():
+            blocks = BUILDS.turn(BUILDS.plan(last["want"]), last["at"], last["yaw"])
+            self.instantly(world, {"undo": [*BUILDS.undo_commands(blocks), self.DONE]})
+            d = self.book()
+            d["built"] = [b for b in d["built"] if b != last]
+            if d["places"].get(kind, {}).get("at") == last["at"]:
+                d["places"].pop(kind)
+            self.note(**d)
+            return f"The {kind} is gone"
+        return PENDING.ask(f"Take down the {kind}?", "Only the blocks I put there go away. What was there before doesn't come back.", go, always=True)
+
+    def talk(self, text):
+        t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?,")
+        if self.CAN.fullmatch(t):
+            return f"I can build a road, or {', '.join(list(BUILDS.KINDS)[:-1])} or {list(BUILDS.KINDS)[-1]}. Little, normal or big, in wood, stone, brick, quartz and more. Say “build a little spruce house”"
+        if m := re.fullmatch(r"(?:turn on|enable|allow|put on) (?:the )?(?:cheats|commands)(?: (?:in|on|for) (?:my |this |the )?(?:minecraft )?(?:world)?(?: called)? ?(.*))?", t, re.I):
+            return self.turn_on_cheats((m[1] or "").strip())
+        said = re.search(r"\bminecraft\b", t, re.I)
+        if not said and not minecraft_pid():
+            return None
+        if m := self.HERE.fullmatch(t):
+            name = (m["name"] or m["name2"]).strip().lower()
+            game, at, yaw, world, _ = self.ready()
+            d = self.book()
+            d["places"][name] = {"at": at, "world": world.name if world else ""}
+            self.note(**d)
+            return f"Got it, this is {name}. Say “go to {name}” or “make a road to {name}” any time"
+        if (m := self.GOTO.fullmatch(t)) and any(fit(m["name"], k) >= .8 for k in self.book()["places"]):
+            name, place = self.find(m["name"], self.world(game_folder()))
+            autopilot("#goto " + " ".join(map(str, place["at"])))
+            return f"Going to {name}"
+        if (m := self.UNDO.fullmatch(t)) and (not m["what"] or BUILDS.understand(m["what"])):
+            return self.undo(m["what"])
+        m = self.ASK.fullmatch(t)
+        if not m or self.NOT.search(m["what"]):
+            return None
+        if BUILDS.ROAD.search(m["what"]) and not re.search(r"\brail", t):
+            return self.road(t)
+        want = BUILDS.understand(m["what"])
+        return self.build(want) if want else None
+
+
+BUILD = Builder()
 
 
 # ---- CSV files: he reads the table and does the math himself, so the numbers are never made up
@@ -8652,7 +9043,7 @@ def handle(text, early=()):
         return reply
     if reply := panic_talk(text):
         return reply
-    if reply := easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or TABLES.talk(text):
+    if reply := easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or BUILD.talk(text) or TABLES.talk(text):
         return reply
     if picked := READER.pick(text):                       # "which one should I read?"
         return picked

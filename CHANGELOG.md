@@ -2,6 +2,17 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.45.0
+
+**New**
+- He builds in your Minecraft world. "Build a little house", "make a big stone castle", "make a bridge 30 blocks long". 22 kinds, in three sizes and 17 looks: house, castle, lighthouse, treehouse, greenhouse, tower, barn, farm, animal pen, pool, fountain, garden, bridge, wall, pyramid, well, staircase, mine, nether portal, shop, statue and arena
+- "Make a road to 200 -100" or "make a road to my house". It follows the ground, cuts through trees, and crosses water as a bridge, with lamps along the way
+- With cheats on it takes a second. With cheats off, Baritone builds a simple one by hand from the blocks you carry. "Turn on cheats in my world" does that for you while Minecraft is closed
+- He asks before he builds. "Take down the castle" removes what he put there
+- "Remember this place as home", then "go to home"
+- "Set up Minecraft" works with Prism, Modrinth, CurseForge, MultiMC, ATLauncher, GDLauncher and the normal launcher. Prism, Modrinth and MultiMC open the world by themselves. For the others he tells you what to press
+- A practice world for testing (`tests/practice.py`): it runs his real commands and checks every build
+
 ## 0.44.0
 
 **New**
