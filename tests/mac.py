@@ -1,6 +1,6 @@
 """A pretend Mac to practice normal tasks in: real folders in a temporary place, and pretend windows with buttons, boxes and pop-ups.
 python3 tests/mac.py          the score, for the practice tasks and for the final test he isn't tuned on"""
-import collections, os, shutil, sys, tempfile, zipfile
+import atexit, collections, os, shutil, sys, tempfile, zipfile
 from pathlib import Path
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
@@ -14,6 +14,7 @@ class Mac:
     """Starts over for every task."""
     def __init__(self, patch):
         self.home, self.ran, self.said = Path(tempfile.mkdtemp()), [], []
+        atexit.register(shutil.rmtree, self.home, True)
         for name, value in list(vars(nox).items()):
             if isinstance(value, Path) and value.is_relative_to(ROOT):
                 patch(nox, name, self.home / "nox" / value.relative_to(ROOT))

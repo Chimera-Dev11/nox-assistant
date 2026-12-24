@@ -139,7 +139,8 @@ def check(name, do):
 
 def main(ticks=25):
     home = Path(tempfile.mkdtemp())
-    import re, shutil
+    import atexit, re, shutil
+    atexit.register(shutil.rmtree, home, True)
     for f in sorted(set(re.findall(r'\$SRC/([\w.-]+)"', WORDS))):      # only what the installer copies
         shutil.copy(ROOT / f, home / f)
     shutil.copytree(ROOT / "icons", home / "icons")

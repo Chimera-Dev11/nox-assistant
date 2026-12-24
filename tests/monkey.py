@@ -1,11 +1,12 @@
 """Tries to break Nox: thousands of mixed-up commands. Every one has to end in an answer or a plain NoxError, fast. python3 tests/monkey.py [how many] [seed]"""
-import collections, random, re, subprocess, sys, tempfile, time, traceback
+import atexit, collections, random, re, shutil, subprocess, sys, tempfile, time, traceback
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import nox
 
 HERE = Path(__file__).parent.parent
 SPOT = Path(tempfile.mkdtemp())
+atexit.register(shutil.rmtree, SPOT, True)
 for name, value in list(vars(nox).items()):                    # nothing touches the real files
     if isinstance(value, Path) and value.is_relative_to(HERE):
         setattr(nox, name, SPOT / value.relative_to(HERE))

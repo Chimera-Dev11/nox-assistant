@@ -2,6 +2,18 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.52.0
+
+Reminders work the way you'd say them now, and a lot of small mistakes are gone.
+
+- **Dates.** "On Friday at 4", "tomorrow night", "in 2 weeks", "January 5th", "half past 3" and "10 minutes before 5" all ring on the right day. Before, a lot of them rang today.
+- **Repeats.** "Every Monday at 5", "every weekday", "every 2 hours". They used to ring once and stop. They keep their time when the clocks change.
+- **Cancel one.** "Cancel the dog reminder" or "delete the last reminder" removes just that one. Before, it removed all of them.
+- "What are my reminders" lists them, and two reminders fit in one sentence.
+- Reminders with a day or a time work in Spanish.
+- "Close everything except Spotify", "what day is it tomorrow", "what's my password for Netflix", "is this link safe" with the link in the sentence, "show me the news", "what was the last thing I said", and "play my gym playlist and turn the volume to 30".
+- "Make a folder" makes "New folder", not a folder called "a".
+
 ## 0.51.0
 
 **Fixed**
