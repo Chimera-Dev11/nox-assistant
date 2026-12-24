@@ -38,6 +38,8 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Easy mode" | One screen with big words and big buttons |
 | "Make a mod with a lightning sword" | Makes a small Minecraft mod in a second |
 | "Read the CSV in my downloads", then "what's the total price?" | Reads the table and does the math |
+| "Set up Minecraft" | Gets the mods from Modrinth, puts them where they go, and opens your world |
+| "Add Sodium from Modrinth" | Finds the mod for your version and downloads it |
 | "Panic mode" | Stops everything and turns off the Wi-Fi |
 | "Is this site safe?" | Yes, maybe or no, from its address |
 | "Rainfall" | Rain puts the fire out, and he goes to sleep |
