@@ -16,8 +16,7 @@ jobs:
       - run: pip install pytest nbtlib numpy psutil cryptography
       - run: pytest -q
   real-mac:
-    if: github.event_name == 'workflow_dispatch'     # Mac time is expensive on a private repo: start it by hand
-    runs-on: macos-15
+    runs-on: macos-15                                # a real Mac, free for public repos
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -26,11 +25,12 @@ jobs:
       - run: pip install rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices psutil segno nbtlib numpy pytest pillow cryptography
       - run: pytest -q
       - run: python tests/mac_smoke.py shots
+        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: mac-screenshots, path: shots}
   speech:
-    if: github.event_name == 'workflow_dispatch'     # Mac time is expensive on a private repo: start it by hand
+    if: github.event_name == 'workflow_dispatch'     # slow, so start it by hand
     runs-on: macos-15
     timeout-minutes: 25
     steps:
