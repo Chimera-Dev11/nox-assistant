@@ -4542,8 +4542,9 @@ def test_everyday_talk():
     assert nox.quick_parse("i like dark mode", {}) is None
 
 
-def test_the_moon_wears_a_suit_for_the_butler():
+def test_the_moon_wears_a_suit_for_the_butler(monkeypatch):
     n = nox.Nox()
+    monkeypatch.setattr(n, "start", lambda *a, **k: None)       # nothing left running after the test
     assert n.ui_state()["boss"] is False
     n.ui_command("hey jarvis")
     try:
