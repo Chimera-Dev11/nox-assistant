@@ -2,6 +2,14 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.54.0
+
+- **Everything moves like it has weight.** Widgets walk to their new spot with a little wobble. When you drag one it leans, and when you let go it lands. Pages and the widget picker slide left and right, the highlight behind a tab slides over, and a new widget flies from the picker to its place. If your Mac is set to reduce motion, none of this moves.
+- **Editing the home screen:** a round X in the corner, and the widgets don't go dark anymore.
+- **"Hey Jarvis."** Nox turns into a British butler and says "Hi, sir", "Hi, ma'am" or just "Hi", from what you told him about you. Say "hey Nox" to get Nox back. Say "change Jarvis's name to Friday" for any name you like, or do it in Settings. It works when he's asleep too.
+- **He understands more everyday talk.** On 42 sentences he'd never seen, he went from 19 right to 38: "I'm done with Spotify, close that", "this song is bad, next", "don't let me forget to call grandma at 6 PM".
+- "I like dark mode" doesn't start a mode called "I dark" anymore.
+
 ## 0.53.0
 
 - **Stats**, in Utility: what you ask for the most, when you talk to Nox, and a calendar of moons that get fuller the more you asked that day. Say "how was my week". It's counted from History each time you open it, so nothing new is saved and clearing History clears it.

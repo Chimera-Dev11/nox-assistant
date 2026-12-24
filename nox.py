@@ -48,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.53.0"
+VERSION = "0.54.0"
 
 
 class NoxError(Exception):
@@ -62,14 +62,14 @@ class Stopped(Exception):
 # ================================================================ settings
 DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 20,
             "save_audio": False, "minecraft_instance": "", "servers": "",
-            "heavy": False, "voice": "", "glow": True, "remote": False,
+            "heavy": False, "voice": "", "butler": "Jarvis", "butler_voice": "bm_george", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False, "count_songs": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
             "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "panic": True, "easy": False, "kind": ""}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big"), "kind": ("", "content creator", "gamer", "coder", "musician", "artist", "maker", "big brain", "athlete", "chiller", "people person", "foodie", "animal lover"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
-           "gender": ("", "girl", "boy", "private"),
+           "butler_voice": ("bm_george", "bm_fable", "bf_emma"), "gender": ("", "girl", "boy", "private"),
            "faith": ("", "Catholic", "Christian", "Jewish", "Muslim", "Hindu", "Buddhist", "not religious", "private")}
 FILE_LOCK = threading.RLock()
 
@@ -95,6 +95,20 @@ def clean_name(value):
     return re.sub(r"\s+", " ", re.sub(r"[^\w' -]|[\d_]", "", str(value))).strip(" '-")[:20]
 
 
+def butler_name(value):
+    """His other name: one word you'd never say by accident. Empty turns it off."""
+    name = re.sub(r"[^A-Za-z]", "", unicodedata.normalize("NFKD", str(value)))[:12]
+    if not str(value).strip():
+        return ""
+    if len(name) < 4:
+        raise NoxError("Pick a name with 4 letters or more, so I don't mix it up with other words")
+    if name.lower() in ("siri", "alexa", "google", "cortana", "bixby"):
+        raise NoxError("That would wake up a different assistant too")
+    if re.fullmatch(rf"{NOX}|{DO}|(?:mister|mom|mama|papa|bro|dude|everyone|everybody|guys|there|this|that|with|wait|hello|okay|sorry|thanks|never|knock|later)", name, re.I):
+        raise NoxError("I'd hear that one by accident all the time. Pick another")
+    return name[0].upper() + name[1:]
+
+
 def save_settings(changes):
     new = load_settings()
     for key, value in changes.items():
@@ -110,6 +124,8 @@ def save_settings(changes):
             value = bool(value)
         elif key == "person":
             value = clean_name(value)
+        elif key == "butler":
+            value = butler_name(value)
         elif key == "accent":                                # only ones from the list, up to five
             value = ",".join([a for a in dict.fromkeys(x.strip() for x in str(value).split(",")) if a in Speech.ACCENTS or a == "private"][:5])
         else:
@@ -1515,8 +1531,99 @@ class Ears:
 EARS = Ears()
 
 
+class Butler:
+    """Say "hey Jarvis" and he's a British butler, until you say "hey Nox" or ten minutes go by. The name is yours to change."""
+    STAYS = 600
+    # how the speech model writes it when it's noisy or there's an accent
+    SPELLED = {"jarvis": "jervis jarvus javas jarvas jarves javis charvis jarvish jarvi jarvise jarviss jarbis yarvis jorvis"}
+    DID = re.compile(r"(?:Opened|Closed|Playing|Paused|Volume|Brightness|Moved|Copied|Muted|Got it|Okay|Done|Set|Saved|Added|Made|Skipped|Canceled|Dark mode|Light mode|.{1,40} (?:timer set|at \d))\b")
+
+    def __init__(self):
+        self.until = 0
+
+    @property
+    def name(self):
+        return load_settings()["butler"]
+
+    @property
+    def on(self):
+        return time.time() < self.until and bool(self.name)
+
+    def is_him(self, word, name):
+        word, name = letters(word), name.lower()
+        return word == name or word in self.SPELLED.get(name, "").split() or len(name) > 4 and word[:1] == name[:1] and abs(len(word) - len(name)) < 2 \
+            and difflib.SequenceMatcher(None, word, name).ratio() >= .83
+
+    def called(self, text):
+        """The words after "hey Jarvis" (may be empty), or None if he wasn't called."""
+        if not (name := self.name):
+            return None
+        for m in re.finditer(rf"\b{GREET}[\s,.!-]+([^\W\d_][\w'’]*)(?:[\s-]+([^\W\d_]\w*))?", text, re.I):
+            for end, word in ((m.end(1), m[1]), (m.end(2), m[1] + m[2]) if m[2] else (0, "")):      # "jar vis" is him too
+                if word and self.is_him(word, name):
+                    return text[end:].strip(" ,.!?:;-\n")
+        # "A Jarvis", "He Jarvis", "Ejarvis": that's how a quick "hey" gets written
+        if m := re.match(rf"\W*(?:(?:a|e|eh|he|ey|each|h)[\s,.]+|[aeh]){name}\b[\s,.!?:;-]*(?=$|{DO}\b|opens\b)(.*)", text, re.I | re.S):
+            return m[1].strip(" ,.!?:;-\n")
+        # without the "hey" it has to be exact, and then an order or nothing
+        m = re.match(rf"\W*{re.escape(name)}\b[\s,.!?]*(?=$|{VERB}\b)(.*)", text, re.I | re.S)
+        return m[1].strip(" ,.!?") if m else None
+
+    def meet(self, here=True):
+        self.until = time.time() + self.STAYS if here and self.name else 0
+
+    def greet(self):
+        hour = datetime.datetime.now().hour
+        part = "morning" if 4 < hour < 12 else "afternoon" if 11 < hour < 18 else "evening"
+        return random.choice((f"Hi{sir()}", f"Hello{sir()}", f"Good {part}{sir()}", f"Hi{sir()}. What can I do for you?", f"At your service{sir()}"))
+
+    def words(self, text, ok=True):
+        """The same answer, the way a butler says it. The facts in it never change."""
+        s, t = sir(), re.sub(r"\bNox\b(?=, your helper)|(?<=I'm )Nox\b|(?<=I am )Nox\b", self.name, str(text)).strip()
+        if not t or s and s.strip(" ,") in t.lower().split() or re.match(r"(?:Hi|Hello|Good (?:morning|afternoon|evening)|At your service)\b", t):
+            return t
+        if not ok:
+            return f"I'm sorry{s}. {t}"
+        if self.DID.match(t):
+            return f"{random.choice(('Very good', 'Right away', 'Of course', 'Certainly'))}{s}. {re.sub(r'^(?:Okay|Got it|Done)[,.]? +(?=[A-Za-z])', '', t)[:1].upper()}{re.sub(r'^(?:Okay|Got it|Done)[,.]? +(?=[A-Za-z])', '', t)[1:]}"
+        if t.endswith("?"):
+            return t[:-1] + s + "?"
+        return t + s if len(t.split()) < 9 and re.search(r"\w$", t) else t
+
+    def talk(self, text):
+        """"Hey Jarvis" by itself, "change Jarvis's name to Alfred", "talk like a butler", "go back to Nox"."""
+        t, name = clean(text).replace("\u2019", "'").strip(" .!?,"), self.name
+        his = rf"(?:{re.escape(name or 'jarvis')}|your (?:other|second|butler) name|the butler)"
+        new = r"(?P<new>[A-Za-z][A-Za-z'-]{1,14})"
+        m = re.fullmatch(rf"(?:change|switch) (?:the name (?:of )?)?{his}(?:'s name)?(?:'s)? (?:to|into) {new}|rename {his} (?:to |as )?{new.replace('new', 'new2')}|call {his} {new.replace('new', 'new3')}", t, re.I)
+        if not m and self.on:                                  # said to the butler himself
+            m = re.fullmatch(rf"(?:change your name to|your (?:new )?name is(?: now)?|i(?:'ll| will|'m gonna| want to| wanna)? call you|from now on you(?:'re| are)) {new}(?: from now on| now)?", t, re.I)
+        if m:
+            new = next(x for x in m.groups() if x)
+            if new.lower() == "nox":
+                self.meet(False)
+                return "Okay, it's Nox again"
+            name = save_settings({"butler": new})["butler"]
+            self.meet()
+            return f"Okay, say “hey {name}” from now on"
+        if re.fullmatch(r"(?:talk|speak|act|be) (?:like )?(?:a |an |the )?(?:british(?: butler| person)?|butler)|butler mode|(?:be|talk like|switch to) " + re.escape(name or "jarvis"), t, re.I):
+            if not name:
+                save_settings({"butler": "Jarvis"})
+            self.meet()
+            return self.greet()
+        if self.on and re.fullmatch(r"(?:go back to|be|switch (?:back )?to|bring back|i want) (?:nox|normal|yourself)(?: again)?|stop (?:being|talking like) (?:a |the )?(?:butler|british|" + re.escape(name) + r")|(?:butler mode )?off", t, re.I):
+            self.meet(False)
+            return "Okay, it's Nox again"
+        return None
+
+
+BUTLER = Butler()
+
+
 def after_wake(text):
     """None if Nox wasn't called, otherwise the words after 'hey Nox' (may be empty)."""
+    if (rest := BUTLER.called(text)) is not None:
+        return rest
     for pattern in WAKE:
         if m := pattern.search(text):
             return m[1].strip()
@@ -1621,7 +1728,7 @@ def known_words(cmd):
 YOURS = re.compile(r"(?:(?:can|could|will|would) you )?(?:tell|text|message|dm|remind|remember|don't forget|note|take (?:a )?note|make (?:a )?note|write|say|ask|add|type|save|my hobb|learn)\b", re.I)
 FILLER_AT_START = re.compile(r"(?:(?:yo|hey|ok|okay|alright|um+|uh+|so|bro|bruh|dude|man|well|and|also|now|just|maybe|quick|real quick|please|pls|(?:can|could|would) (?:you|u))[\s,]+)+(?=\S)", re.I)
 FILLER_AT_END = re.compile(r"(?:[\s,]+(?:for me|real quick|quick|right now|rn|please|pls|now|bro|bruh|dude|man|thanks|thank you|nox|okay|ok|already|again|for a (?:sec|second|minute|bit)))+$", re.I)
-I_WANT = re.compile(r"(?:i(?:'d)? (?:want|need|wanna|gotta|have to|would like)(?: you)?(?: to)?|(?:can|could) (?:i|we)|let me|let's|lets|let us|help me|go ahead and|try to|try and)\s+(?=\S)", re.I)
+I_WANT = re.compile(r"(?:i(?:'d)? (?:want|need|wanna|gotta|have to|would like)(?: you)?(?: to)?|(?:can|could) (?:i|we)|let me|lemme|let's|lets|let us|help me|go ahead and|try to|try and)\s+(?=\S)", re.I)
 OPENERS = re.compile(r"(?:(?:open|pull|bring|fire|start|boot|load|call|throw|get)(?: me)?(?: up| out)|(?:put|throw|turn) on|(?:open|show|get|give|load|play|use|run|see|start|launch|find)(?: me| us)?|"
                      r"(?:take|bring|get) (?:me|us) (?:to|on|into)|go (?:to|on|into|in)|hop (?:on|in|into)|jump (?:on|in|into|to)|get (?:on|in|into)|switch (?:over )?to|head to|visit)\s+(?:up\s+)?(?:the\s+|my\s+|some\s+)?(.+?)(?:\s+(?:open|up|running|going|app|website|site|page))*", re.I)
 CLOSERS = re.compile(r"(?:(?:shut|kill|exit|end|stop|terminate|x out)(?: down| out)?(?: of)?|get (?:rid|out) of|turn off|close(?: out)?(?: of| down| up)?|quit(?: out)?(?: of)?|i'm done with|im done with|done with|no more)\s+(?:the\s+|my\s+)?(.+?)(?:\s+(?:app|down|off|window|website))*", re.I)
@@ -1691,6 +1798,73 @@ def app_or_site(name, apps):
         return t.lower()
     hit = known_name(t, apps)
     return hit[1] if hit and hit[0] == "open_app" else t if hit else None
+
+
+# whole ways of talking, where the order hides behind a complaint, a reason or the wrong end of the sentence. Checked top to bottom.
+# {app}: only counts when it's really an app or site he knows
+_NUM = r"(\d{1,3}) ?(?:percent|%)?"
+_LOUD = r"(?:volume|sound|audio|music)"
+WIDER = [(re.compile(p, re.I), to) for p, to in (
+    (r"(?:my eyes (?:hurt|are (?:tired|burning|dying))|it(?:'s| is) (?:way |too |so |really |kinda )*(?:late|dark|bright)(?: in here| out)?|i(?:'m| am) (?:tired|sleepy)|i have a headache)[\s,]+(?:so |please |can you )*(.+)", r"\1"),
+    # reminders, alarms and timers
+    (r"(?:don't|do not|never) let me forget(?: to| about)? (.+)", r"remind me to \1"), (r"make sure (?:that )?i (?:don't forget to )?(.+ (?:at|in|on|by|tomorrow|tonight)\b.*)", r"remind me to \1"),
+    (r"i(?:'ve)? (?:have to|gotta|got to|need to|should|must|am supposed to) (.+?)[\s,]+(?:so |and |can you |could you |please )*remind me(?: about it| please)?", r"remind me to \1"),
+    (r"(?:(?:give|send) me (?:a |an )?|gimme (?:a |an )?)?(?:nudge|ping|poke|buzz|heads[- ]up|reminder)(?: me)? ((?:in|at|on|tomorrow|tonight)\b.+)", r"remind me \1"),
+    (r"(?:get me (?:up|out of bed)|wake me(?: up)?) ((?:tomorrow )?(?:at )?\d{1,2})[ :.](\d\d)\b(.*)", r"wake me up \1:\2\3"), (r"get me (?:up|out of bed) ((?:tomorrow |at )?.*\d.*)", r"wake me up \1"),
+    (r"wake me(?: up)? at (\d{1,2}(?::\d\d)?) tomorrow(?: morning)?", r"wake me up tomorrow at \1"),
+    (r"(?:give me|put|set|do|start|make|run|get)(?: me)? (?:an? |the )?(\d+)[ -](second|minute|min|hour)s?(?: (?:on (?:the |a |my )?(?:timer|clock)|timer|countdown|on it))", r"set a timer for \1 \2s"),
+    # loud and quiet
+    (rf"(?:(?:make|set|put|turn|bring|drop|lower|raise|keep|get|have|crank|bump|i want|i'd like|(?:can|could) (?:we|i) have|let's have) )?(?:the |my )?{_LOUD}(?: (?:up|down|level|be|is))*(?: (?:to|at|like|around|on|about))* {_NUM}", r"volume \1"),
+    (rf"(?:(?:crank|turn|put|pump|bring) )?(?:it |(?:the |my )?{_LOUD} )?(?:up )?(?:all the way(?: up)?|to (?:the )?max(?:imum)?|(?:on )?full blast)|blast (?:it|the music)|(?:make it )?as loud as (?:it goes|you can|possible)", "max volume"),
+    (rf"(?:it|this|that|(?:the |this )?{_LOUD})(?:'s| is) (?:way too|too|so|way|really|super) loud", "quieter"), (rf"(?:it|this|that|(?:the |this )?{_LOUD})(?:'s| is) (?:way too|too|so|way|really|super) (?:quiet|low|soft)", "louder"),
+    (rf"i (?:can't|cannot|can not|can barely|can hardly|barely) hear (?:it|this|that|anything|(?:the |this )?{_LOUD}|the video)", "louder"),
+    (r"(?:silence|shush|hush|quiet|(?:make|keep) (?:it )?quiet|shut up|be quiet)[\s,]+(?:(?:the|my|this) )?(?:mac|computer|laptop)", "mute"),
+    # the screen
+    (r"(?:make|turn|get) (?:my|the) (?:screen|display|monitor) (?:a (?:bit|little) |more |way )?(?:darker|dimmer|less bright)|(?:my|the) screen(?:'s| is) (?:way |too |so )+bright", "dimmer"),
+    (r"(?:make|turn|get) (?:my|the) (?:screen|display|monitor) (?:a (?:bit|little) |more |way )?brighter|(?:my|the) screen(?:'s| is) (?:way |too |so )+(?:dark|dim)", "brighter"),
+    (r"(?:go|use|do|give me|put) dark mode(?: on)?", "dark mode"), (r"(?:go|use|do|give me|put) light mode(?: on)?", "light mode"),
+    (r"(?:snap|grab|get|take)(?: me)? (?:an? )?(?:pic|picture|photo|shot|image|capture|snapshot) of (?:my|the|this|what's on my|what's on the) screen", "take a screenshot"),
+    # songs
+    (r"(?:skip|next)[\s,]+(?:this |that )(?:\w+ ){0,2}(?:song|track|one)|(?:i (?:hate|don't like|can't stand)|not|ew) this (?:song|one|track)(?:[\s,]+(?:next|skip)(?: it| song| one| track)?)?|"
+     r"this (?:song|one|track)(?: is|'s)? (?:(?:so|really|kinda|just) )*(?:bad|trash|mid|boring|annoying|garbage|terrible|awful|ass|sucks)(?:[\s,]+(?:next|skip)(?: it| song| one| track)?)?", "next song"),
+    (r"play before|play (?:the|that) (?:last (?:song|one|track)|(?:one|song|track) (?:from |right )?before(?: this| that)?)(?: again)?|(?:run|bring|take) that (?:song |one |track )?back", "previous song"),
+    (r"(?:hold|hold on|hold up|stop|cut|pause)[\s,]+(?:the|this|my) (?:music|song|track)(?: for (?:a |one )?(?:sec|second|minute|bit|moment))?", "pause the music"),
+    (r"(?:let|have) the (?:music|song)s? (?:keep )?(?:go(?:ing)?|play(?:ing)?|run(?:ning)?)|(?:turn|put|bring) the (?:music|song)s? back(?: on)?|keep the (?:music|song)s? (?:going|playing)", "play music"),
+    (r"(?:google|search google for|look up|search up)(?: (?:me|us))? (?:some|a few|a couple(?: of)?) (.+)", r"search google for \1"), (r"google (?:me|us) (.+)", r"search google for \1"),
+    # apps, said backwards or sideways
+    (r"(?:get|pull|bring|fire|put|have) (?:up )?{app} (?:up|going|open|running|started|back up|on)|{app}[\s,]+(?:open|start|launch)(?: (?:it|that|this))?(?: up)?|(?:get|take|bring) me (?:over )?(?:on )?(?:to|onto|into) {app}|"
+     r"(?:i|we) (?:need|want|wanna|have|gotta)(?: to)? (?:be|get|go|hop) (?:on|in|into|onto|to) {app}|fire up {app}", r"open \1"),
+    (r"(?:i'm|im|i am|we're|we are)(?: all)? (?:done|finished|through) (?:with|using) {app}(?:[\s,]+(?:so )?(?:close|quit|kill|shut) (?:it|that|this)(?: down)?)?|(?:i|we) (?:don't|do not) need {app}(?: open)? (?:anymore|any more|now|right now)|"
+     r"(?:get|take) (?:rid of )?{app} (?:off|away)(?: (?:of )?(?:my|the) screen)?|{app}[\s,]+(?:close|quit|kill) (?:it|that|this)", r"close \1"))]
+
+
+def wider(text, apps):
+    """'I'm done with Spotify, close that' -> 'close spotify'. The same words back when nothing here fits."""
+    t = re.sub(r"\s+", " ", str(text)).replace("’", "'").strip(" .!?,")
+    if not t or len(t) > 140 or YOURS.match(t) or match_sequence(t):
+        return text
+    t = re.sub(r"\b(in|to|at|for) (?:about|like|around|maybe) (?=(?:\d|an? |half )\S*)", r"\1 ", t, flags=re.I)
+    for _ in range(2):
+        t = FILLER_AT_START.sub("", t, count=1) if FILLER_AT_START.match(t) else t
+        t = re.sub(r"[\s,]+(?:would (?:you|ya)|will you|could you|for me|real (?:quick|fast)|really (?:quick|fast))$", "", FILLER_AT_END.sub("", t) or t, flags=re.I)
+    t = re.sub(r"^(?:lemme|let me|gimme)\b", lambda m: {"lemme": "let me", "gimme": "give me"}.get(m[0].lower(), m[0]), t, flags=re.I)
+    t = re.sub(r"^let me (?=get |have |see )", "", t, flags=re.I)
+    if YOURS.match(t):
+        return text
+    known = None
+    for words, to in WIDER:
+        if "{app}" in words.pattern:
+            m = re.fullmatch(words.pattern.replace("{app}", r"([\w.+' -]{2,30}?)"), t, re.I)
+            known = app_or_site(re.sub(r"^(?:my|the) ", "", next(g for g in m.groups() if g), flags=re.I), apps) if m else None
+            if known:
+                return to.replace(r"\1", known)
+        elif m := words.fullmatch(t):
+            found = iter([g for g in m.groups() if g is not None])
+            new = re.sub(r"\\\d", lambda _: next(found, ""), to).strip()
+            return new if to != r"\1" else wider(new, apps)
+    if m := re.fullmatch(r"in (.{2,30}?)[\s,]+(?:remind|tell) me(?: to| about| that)? (.+)", t, re.I):
+        return f"remind me in {m[1]} to {m[2]}"
+    return text
 
 
 def plain_talk(text, apps=()):
@@ -1906,7 +2080,7 @@ def parse_exact(cmd, apps):
         return [{"type": "save_mode", "target": m[1]}]
     if m := NAMED.match(cmd):
         return [{"type": "save_mode", "target": m[1]}]
-    if m := MODE.match(cmd):
+    if (m := MODE.match(cmd)) and not re.match(r"(?:i|you|we|they|he|she|it|my \w+|do|does|did|is|are|was)\b", m[1], re.I):      # "I like dark mode" isn't an order
         if set(m[1].lower().split()) <= set("make create set up open start a the my new me".split()):
             return [{"type": "start_mode", "target": ""}]
         # "make a homework workspace": open it if it exists, otherwise save what's open now
@@ -6113,7 +6287,7 @@ class Auto:
         return bool(re.fullmatch(self.DO, words, re.I)) and not self.NEVER.search(words) and private(words) == words and not PANIC.WORDS.fullmatch(words)
 
     def talk(self, text):
-        t = re.sub(r"\s+", " ", clean(text)).replace("\u2019", "'").strip(" .!?,")
+        t = re.sub(r"\beach (?=(?:single )?(?:day|night|morning|afternoon|evening|weekday|weekend|hour|\w+day)\b)", "every ", re.sub(r"\s+", " ", clean(text)), flags=re.I).replace("\u2019", "'").strip(" .!?,")
         m = self.FIRST.fullmatch(t) or self.LAST.fullmatch(t)
         if not m and re.fullmatch(rf"(?:{self.WHEN}|{self.AT} {self.WHEN})[\s,]+(?:send|text|email|message|buy|pay|order|delete|trash|erase)\b.+|(?:send|text|email|message|buy|pay|order|delete|trash|erase)\b.+ (?:{self.WHEN}|{self.AT} {self.WHEN})", t, re.I):
             raise NoxError("I don't do that one by myself, only when you're here to say yes")
@@ -8284,6 +8458,7 @@ class Voice:
         self.helper, self.made, self.talking, self.memory = None, None, False, 0
         self.starting = threading.Lock()
         self.blocked = False              # no room for it under the RAM limit
+        self.british = lambda: BUTLER.on
         self.device = lambda: False       # is an iPad or phone playing his voice right now?
         self.clips = {}                   # what it should play: {id: (sound, words)}, only in memory
 
@@ -8302,7 +8477,7 @@ class Voice:
 
     def natural(self):
         """Which natural voice to use, if any."""
-        voice = load_settings()["voice"] or "af_bella"
+        voice = load_settings()["butler_voice"] if self.british() else load_settings()["voice"] or "af_bella"
         return voice if voice in NATURAL and natural_ready() and not self.blocked else ""
 
     def speak(self, text, listen_after=False):
@@ -8405,7 +8580,7 @@ class Voice:
                 if natural:
                     left = self._natural(left, natural, turn)
                 if left:
-                    voice = load_settings()["voice"]
+                    voice = "Daniel" if self.british() else load_settings()["voice"]      # the Mac's own British one
                     mac = [] if voice in ("", "mac") or voice in NATURAL else ["-v", voice]
                     if self.device():
                         with tempfile.TemporaryDirectory(prefix="nox-voice-") as folder:
@@ -10706,6 +10881,13 @@ def talk(text):
 
 def handle(text, early=()):
     """early: what real time already opened from this same sentence."""
+    if (rest := BUTLER.called(text)) is not None:
+        BUTLER.meet()
+        text = rest
+        if not text:
+            return BUTLER.greet()
+    if reply := BUTLER.talk(text):
+        return reply
     text = smooth(settle(re.sub(r"^\s*(?:hey|hi|ok|okay|yo)[\s,]+k?nox\b[\s,.!]*(?=\w)", "", text, flags=re.I)))      # typed on an iPad
     if not text:
         return "Okay, never mind"
@@ -10713,6 +10895,7 @@ def handle(text, early=()):
         return reply
     if reply := panic_talk(text):
         return reply
+    text = wider(text, installed_apps())
     if reply := STATS.talk(text) or AUTO.talk(text) or easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or BUILD.talk(text) or BEATS.talk(text) or FORMS.talk(text) or SHELF.talk(text) or TABLES.talk(text):
         return reply
     if picked := READER.pick(text):                       # "which one should I read?"
@@ -10880,7 +11063,8 @@ def listener():
     settings, spoke = load_settings(), [""]             # spoke: the language of the last thing heard
 
     def hear(audio, writing=False):
-        prompt = "The assistant is named Nox. Hey Nox, open Discord." + favorites
+        him = BUTLER.name
+        prompt = "The assistant is named Nox. Hey Nox, open Discord." + (f" Hey {him}, open Spotify." if him else "") + favorites
         if writing:
             loudest = float(np.abs(audio).max())
             audio = audio * min(20, 0.5 / loudest) if loudest > 1e-4 else audio      # makes a whisper as loud as talking
@@ -10905,6 +11089,10 @@ def listener():
             w.setframerate(RATE)
             w.writeframes((np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes())
         return name
+
+    def who(text):
+        """Which of his names it was. Empty when it's still the same talk."""
+        return "butler" if BUTLER.called(text) is not None else "nox" if after_wake(text) is not None else ""
 
     armed = [0.0]                      # until when a phrase counts without "hey Nox"
     muted = [False]                    # while Nox is talking, or privacy mode is on
@@ -10990,7 +11178,7 @@ def listener():
                     else:
                         tries, seg.for_nox = 0, True
                         seg.pause = 36 if len(SPLIT.split(command)) > 2 else 21      # room to breathe in long ones
-                        say(partial=command, lang=spoke[0])
+                        say(partial=command, lang=spoke[0], who=who(text))
                 continue
             looked, cost, tries = 0, 0.1, 0
             began = time.time() - len(phrase) / RATE
@@ -11010,10 +11198,10 @@ def listener():
                 continue                                   # not for Nox: forgotten
             if len(command) < 3:
                 armed[0] = time.time() + 8
-                say(state="armed", called=called, ts=began)
+                say(state="armed", called=called, ts=began, who=who(text) if called else "")
                 continue
             armed[0] = 0
-            say(state="on", heard=command, lang=spoke[0], ts=began, clip=keep_clip(phrase))
+            say(state="on", heard=command, lang=spoke[0], ts=began, clip=keep_clip(phrase), who=who(text) if called else "")
 
 
 # ---- the tiny ear for while he's asleep
@@ -11033,11 +11221,34 @@ def wake_answer(text):
     return True if t and WAKE_YES.fullmatch(t) and not re.fullmatch(r"(?:please|now|nox)", t, re.I) else False if t and WAKE_NO.fullmatch(t) and not re.fullmatch(r"(?:please|nox|thanks)", t, re.I) else None
 
 
+# how common each piece is in the tiny ear's own list, which goes from the most common to the least: (its place, its score)
+PIECES = ((3, -2.97), (4, -3.57), (6, -3.94), (10, -4.2), (18, -4.52), (30, -4.86), (45, -5.28), (70, -5.75), (97, -6.09), (130, -6.33), (168, -6.6), (210, -6.83), (260, -7.04), (320, -7.36), (380, -7.67), (424, -7.92), (450, -8.16), (470, -8.28), (485, -8.4), (499, -9.86))
+
+
+def butler_sounds(name, table):
+    """The same kind of lines for his other name. The tiny ear learned every word cut into pieces in one exact way, the likeliest one,
+    so a name cut any other way is something it never hears."""
+    place, out = {line.split()[0]: n for n, line in enumerate(table.splitlines()) if line.strip()}, ""
+
+    def score(n):
+        (a, x), (b, y) = next(((p, q) for p, q in zip(PIECES, PIECES[1:]) if n <= q[0]), PIECES[-2:])
+        return x + (y - x) * (n - a) / (b - a)
+    for word in ([name.upper()] + (["JARVES", "JARVUS"] if name.lower() == "jarvis" else [])) if name else []:
+        word, best = "\u2581" + word, {0: (0, [])}
+        for end in range(1, len(word) + 1):
+            ways = [(best[a][0] + score(place[word[a:end]]), best[a][1] + [word[a:end]]) for a in range(end) if a in best and place.get(word[a:end], 0) > 2]
+            if ways:
+                best[end] = max(ways)
+        if len(word) in best:
+            out += f"\u2581HE Y {' '.join(best[len(word)][1])} :3 #0.05 @hey_butler\n"
+    return out
+
+
 class TinyEar:
     """Hears "hey Nox" and nothing else. No words are written down, and no sound is kept."""
     def __init__(self):
         import sherpa_onnx
-        (WAKE_EAR / "keywords.txt").write_text(WAKE_WORDS, encoding="utf-8")
+        (WAKE_EAR / "keywords.txt").write_text(WAKE_WORDS + butler_sounds(BUTLER.name, (WAKE_EAR / "tokens.txt").read_text(encoding="utf-8")), encoding="utf-8")
         part = lambda n: str(next(WAKE_EAR.glob(f"{n}-*.int8.onnx")))        # noqa: E731
         self.spotter = sherpa_onnx.KeywordSpotter(tokens=str(WAKE_EAR / "tokens.txt"), encoder=part("encoder"), decoder=part("decoder"), joiner=part("joiner"),
                                                   num_threads=1, keywords_file=str(WAKE_EAR / "keywords.txt"), provider="cpu")
@@ -11060,7 +11271,7 @@ class TinyEar:
             stream.accept_waveform(RATE, block)
             while self.spotter.is_ready(stream):
                 self.spotter.decode_stream(stream)
-                called = called or bool(self.spotter.get_result(stream))
+                called = called or self.spotter.get_result(stream)
         if called:                                           # both start over, so one name doesn't count twice
             for stream in self.streams:
                 self.spotter.reset_stream(stream)
@@ -11088,9 +11299,9 @@ def dozer():
         real.append(hear)
 
     with sd.InputStream(samplerate=RATE, blocksize=BLOCK, channels=1, dtype="float32", callback=lambda d, *_: blocks.put(d[:, 0].copy())):
-        while not ear.feed(blocks.get()):
+        while not (him := ear.feed(blocks.get())):
             pass
-        say(called=True)
+        say(called=True, who="butler" if "butler" in str(him).lower() else "nox")
         threading.Thread(target=load, daemon=True).start()
         seg, end = Segmenter(), time.time() + 14
         while time.time() < end:
@@ -12200,6 +12411,7 @@ class Nox:
             if not want:
                 continue
             if e.get("called"):
+                BUTLER.meet(e.get("who") == "butler")
                 self.drop = {"do": "wake", "name": "", "at": time.time()}
             elif "answer" in e:
                 self.ui_wake(bool(e["answer"]))
@@ -12233,7 +12445,7 @@ class Nox:
 
     def talks(self):
         s = load_settings()
-        return s["heavy"] and (s["speak"] == "mac" or s["speak"] == "remote" and self.device_on())
+        return (s["heavy"] or BUTLER.on) and (s["speak"] == "mac" or s["speak"] == "remote" and self.device_on())
 
     def caption(self, who, words):
         if not self.lock_screen.on:
@@ -12338,6 +12550,9 @@ class Nox:
                 hold = max(20 if JOB.waits else 0, read_time(result))
                 if how in ("voice", "typed") and not self.lock_screen.on:
                     self.tab = max(self.tab, time.time() + 2)          # the moon brings the answer down
+                if how in ("voice", "typed") and BUTLER.on:
+                    BUTLER.meet()
+                    result = BUTLER.words(result, ok)
                 self.answer = {"text": str(result)[:600], "at": time.time(), "ok": ok}
                 self.caption("nox", result)
                 self.bubbles.put((result, hold))
@@ -12473,6 +12688,8 @@ class Nox:
             e = self.engine.events.get_nowait()
             if "ram" in e:
                 self.ram["speech"] = e["ram"]
+            if e.get("who"):
+                BUTLER.meet(e["who"] == "butler")
             if "problem" in e:
                 self.problem = e["problem"]
                 if self.problem:
@@ -12483,6 +12700,12 @@ class Nox:
                     self.bubbles.put(("Listening…", 8.5))
                     if e.get("called"):
                         add_history("voice", "Hey Nox", "Waited for a command", ts=e.get("ts"))
+                        if e.get("who") == "butler":
+                            hello = BUTLER.greet()
+                            self.bubbles.put((hello, 8.5))
+                            self.caption("nox", hello)
+                            if self.talks():
+                                self.voice.speak(hello, listen_after=True)
                 elif self.state == "armed" and "heard" not in e:
                     self.bubbles.put(("", 0))
                 if e["state"] == "on" and self.state == "loading" and self.lock_screen.on:
@@ -13055,6 +13278,10 @@ class Nox:
     def ui_test_voice(self):
         self.voice.speak("Hi, I'm Nox, your helper. What should we do first?")
 
+    def ui_test_butler(self):
+        BUTLER.meet()
+        self.voice.speak(f"Hello{sir()}. I'm {BUTLER.name or 'Jarvis'}. What can I do for you?")
+
     def ui_hush(self):
         """The page with the voices closed, so stop trying one out."""
         self.voice.stop()
@@ -13149,6 +13376,7 @@ class Nox:
 
     def ui_command(self, text):
         text = str(text).strip()[:3000]
+        BUTLER.meet() if BUTLER.called(text) is not None else BUTLER.meet(False) if after_wake(text) is not None else None
         text = after_wake(text) or text
         if text:
             self.start(lambda: handle(text), "typed", text)
