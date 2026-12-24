@@ -48,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.48.0"
+VERSION = "0.49.0"
 
 
 class NoxError(Exception):
@@ -1760,6 +1760,8 @@ def post(path, body, timeout=60):
         if e.code == 404:
             raise NoxError(f"My AI is still downloading. I'm at {DOWNLOAD.percent}%" if DOWNLOAD.busy else "My AI isn't downloaded yet. Pick one in Settings") from e
         raise
+    except urllib.error.URLError as e:
+        raise NoxError("My AI isn't running. Turn Nox off and on again") from e
 
 
 def send(path, body, timeout):
@@ -4885,7 +4887,11 @@ class Shelf:
             for p in [*top.glob("*"), *top.glob("*/*"), *([] if folder else top.glob("*/*/*"))]:
                 if not any(x.startswith(".") for x in p.relative_to(top).parts) and p.suffix not in (".crdownload", ".part", ".download") and not any(q.suffix in (".app", ".photoslibrary", ".band", ".flp") for q in p.parents):
                     out.append(p)
-        return sorted(dict.fromkeys(out), key=lambda p: -p.stat().st_mtime)
+        when = {}
+        for p in out:
+            with contextlib.suppress(OSError):                 # a shortcut to something that's gone, or a file macOS won't show
+                when[p] = p.stat().st_mtime
+        return sorted(when, key=lambda p: -when[p])
 
     def kind(self, word):
         """'pdfs' -> {".pdf"}, or None."""
@@ -5288,8 +5294,11 @@ class Shelf:
         t = f" {re.sub(r'[^a-z0-9]+', ' ', text.lower().replace(chr(8217), chr(39)).replace(chr(39), '_q_')).strip()} ".replace(" q ", "'")
         file, words = None, ""
         things = [p for p in self.every() if not (p.is_dir() and re.fullmatch(self.PLACES, p.name, re.I))]
+        known = set()                                          # every word in a file's name
         for p in things:
-            for n in {re.sub(r"[^a-z0-9]+", " ", p.name.lower()).strip(), re.sub(r"[^a-z0-9]+", " ", p.stem.lower()).strip()}:
+            stem = re.sub(r"[^a-z0-9]+", " ", p.stem.lower()).strip()
+            known.update(stem.split())
+            for n in (re.sub(r"[^a-z0-9]+", " ", p.name.lower()).strip(), stem):
                 if len(n) > max(2, len(words)) and f" {n} " in t and not re.fullmatch(self.PLACES, n):
                     file, words = p, n
         if not file:
@@ -5298,6 +5307,8 @@ class Shelf:
                 for i in range(len(ws), 0, -1):
                     said = " ".join(ws[:i])
                     if re.search(rf"\b(?:{self.PLACES}|files?|folder|thing|stuff|everything)\b", said) or re.search(r"s$", said) and self.kind(said):
+                        continue
+                    if not self.kind(said) and not all(w in known or self.kind(w) for w in ws[:i]):
                         continue
                     try:
                         found, many = self.pick(said)
@@ -11786,7 +11797,7 @@ class Nox:
             with contextlib.suppress(Exception):
                 self.make_room()
             with contextlib.suppress(Exception):
-                self.watch()
+                self.look_for_hacking()
             with contextlib.suppress(Exception):
                 self.minecraft_done()
             if ear := self.dozing:
@@ -11862,7 +11873,7 @@ class Nox:
                 if self.talks():
                     self.voice.speak(words)
 
-    def watch(self):
+    def look_for_hacking(self):
         """Called every few seconds. A serious sign starts a countdown; a small one only asks."""
         if PANIC.on or not load_settings()["panic"] or self.drop and self.drop["do"] == "panic":
             return
@@ -13255,7 +13266,7 @@ def main():
     scrub()
     nox, bubble = Nox(), Bubble()
     window, overlay, shield, drop, tab = make_window(nox), Overlay(), make_shield(nox.lock_screen), make_drop(nox), make_tab(nox)
-    rain, desk, asked = Rain(), DeskMoon(nox), [0]
+    rain, desk, numbers, asked = Rain(), DeskMoon(nox), Numbers(overlay), [0]
     app = rumps.App("Nox", title=None, icon=str(BASE / "icons/menu-off.png"), template=True, quit_button=None)
     toggle, talk = rumps.MenuItem("Turn Nox on"), rumps.MenuItem("Talk now")
     ram, quit_item = rumps.MenuItem("RAM: 0 GB"), rumps.MenuItem("Quit")

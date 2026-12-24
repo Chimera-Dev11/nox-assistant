@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path(tempfile.mkdtemp())
 shutil.copytree(ROOT / "icons", HOME / "icons")
-for f in ("nox.py", "ui.html", "lock.html", "drop.html", "tab.html", "words.json", "moon.js", "widgets.js", "moon3d.js", "verses.txt", "extra.js", "premade.json", "pair.html", "icon.png"):
+for f in ("nox.py", "builds.py", "homes.py", "farms.py", "coach.py", "taught.json", "guard.bin", "guard2.bin", "nox-helper.jar", "ui.html", "lock.html", "drop.html", "tab.html", "words.json", "moon.js", "widgets.js", "moon3d.js", "verses.txt", "extra.js", "premade.json", "pair.html", "icon.png"):
     shutil.copy(ROOT / f, HOME / f)
 sys.path.insert(0, str(HOME))
 from PyObjCTools import AppHelper  # noqa: E402

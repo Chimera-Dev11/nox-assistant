@@ -156,3 +156,48 @@ def test_he_trains_himself(m, monkeypatch):
     said = m.tell("train yourself")
     a, b = map(int, __import__("re").search(r"from (\d+) right to (\d+)", said).groups())
     assert b > a and m.files() == before and nox.SHELF.lessons()
+
+
+def test_the_whole_app_runs():
+    """The real main program, with a pretend macOS under it. In its own process, because it fakes a lot."""
+    import subprocess
+    out = subprocess.run([sys.executable, str(Path(__file__).parent / "pretend_mac_app.py")], capture_output=True, text=True, timeout=120)
+    assert out.stdout.strip().endswith("all fine"), out.stdout[-3000:] + out.stderr[-1500:]
+
+
+def test_no_wrong_names_and_nothing_written_twice():
+    """A name that doesn't exist, or two functions with the same name in one class: both broke the app on a real Mac once."""
+    import ast, builtins, symtable
+    root = Path(nox.__file__).parent
+    for f in ("nox.py", "builds.py", "homes.py", "farms.py", "coach.py"):
+        text = (root / f).read_text()
+        for c in ast.walk(ast.parse(text)):
+            if isinstance(c, ast.ClassDef):
+                names = [d.name for d in c.body if isinstance(d, ast.FunctionDef) and not d.decorator_list]
+                assert len(names) == len(set(names)), (f, c.name, [n for n in names if names.count(n) > 1])
+        top = symtable.symtable(text, f, "exec")
+        known = {s.get_name() for s in top.get_symbols() if s.is_assigned() or s.is_imported() or s.is_namespace()} | set(dir(builtins)) | {"__file__", "__name__"}
+
+        def look(t):
+            for s in t.get_symbols():
+                if s.is_global() and s.is_referenced() and not s.is_parameter() and not s.is_assigned():
+                    assert s.get_name() in known or s.is_declared_global(), f"{f}: {t.get_name()} uses {s.get_name()}, which doesn't exist"
+            for c in t.get_children():
+                look(c)
+        look(top)
+
+
+def test_a_broken_shortcut_doesnt_stop_him(m):
+    (m.home / "Desktop/gone").symlink_to("/nope/gone")
+    m.tell("move the volcano photo to my desktop")
+    assert "Desktop/volcano photo.png" in m.files()
+
+
+def test_everything_he_needs_gets_installed():
+    root = Path(nox.__file__).parent
+    install = (root / "install.sh").read_text()
+    for f in ("nox.py", "builds.py", "homes.py", "farms.py", "coach.py"):
+        for used in __import__("re").findall(r'"([\w-]+\.(?:json|html|js|bin|jar|txt|png))"', (root / f).read_text()):
+            if (root / used).exists() and used not in ("settings.json", "sequences.json", "memory.json"):
+                assert f"$SRC/{used}" in install, used
+        assert f"$SRC/{f}" in install

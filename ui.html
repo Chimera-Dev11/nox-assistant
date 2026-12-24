@@ -592,7 +592,7 @@ function mc(){const m=S&&S.minecraft;if(!m)return;const key=JSON.stringify([m,S.
  const box=el("input",{placeholder:"mine 30 coal, go to 100 64 -200, or #any Baritone command",style:"flex:1","aria-label":"Autopilot command"});
  const name=el("input",{placeholder:"World name (optional)","aria-label":"World name"}),mode=el("select",{"aria-label":"Game mode"},el("option",{value:"survival",textContent:"Survival"}),el("option",{value:"creative",textContent:"Creative"}));
  const locked=m.server&&!S.settings.servers.toLowerCase().split(/[,\s]+/).some(a=>a.split(":")[0]===m.server);
- $("Minecraft").replaceChildren(...[el("h1",{textContent:"Autopilot"}),el("p",{className:"hint",textContent:"Nox plays your character through the Baritone mod. It works in singleplayer, and on servers you add in Settings."}),
+ $("Minecraft").replaceChildren(...[el("h1",{textContent:"Minecraft (beta)"}),el("p",{className:"hint",textContent:"An extra for fun. It's new, and some of it might not work yet. Use a test world. Nox plays your character through the Baritone mod. It works in singleplayer, and on servers you add in Settings."}),
   el("div",{className:"go"},go("Chop 32 wood","mine 32 wood"),go("Mine 16 iron","mine 16 iron"),go("Mine diamonds"),go("Farm"),go("Explore"),go("Set home"),go("Go home"),go("Pause"),go("Resume")),
   el("form",{className:"row",style:"max-width:640px",onsubmit:e=>{e.preventDefault();if(box.value.trim())nox("autopilot",box.value.trim());box.value=""}},box,el("button",{className:"btn main",textContent:"Start"})),
   m.news?el("p",{className:"hint",role:"status",textContent:m.news}):null,

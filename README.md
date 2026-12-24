@@ -26,7 +26,6 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Open, close, no, sorry, open Spotify" | Just opens Spotify |
 | "Make me a widget that counts my push-ups" | It's on your home screen |
 | "Read this to me", "explain this simply" | Reads your screen out loud, and nothing leaves your Mac |
-| "Mine 20 iron" | Plays Minecraft for you |
 | "Who invented the telephone?" | Looks it up and tells you the short answer |
 | "Make a TikTok mode" | Opens it at your usual volume and brightness from then on |
 | "Learn my routines" | He guesses your next move and offers modes. Off until you say so |
@@ -36,15 +35,10 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Talk from my iPad" | His voice comes from there |
 | "When I get home, open Spotify", then "schedule right now" | Does everything in your schedule |
 | "Easy mode" | One screen with big words and big buttons |
-| "Make a mod with a lightning sword" | Makes a small Minecraft mod in a second |
 | "Read the CSV in my downloads", then "what's the total price?" | Reads the table and does the math |
 | "Move the math worksheet to my desktop", "unzip project", "sort my downloads" | Handles your files. Asks before deleting, and "undo" puts the last thing back |
 | "Train yourself" | Practices understanding you on made-up sentences, and tells you his score before and after |
 | "Close the popup", "fill out the form: name Leo, city Dallas" | Says no to the pop-up. Fills in the form, but never sends it |
-| "I want a modern house with a pool", then "make the roof red" | Picks from over 1,900 houses he designed, changes what you say, and builds it in your Minecraft world |
-| "Build an iron farm", "make a road to my house" | Farms that run by themselves, roads, castles and more |
-| "Set up Minecraft" | Gets the mods from Modrinth, puts them where they go, and opens your world |
-| "Add Sodium from Modrinth" | Finds the mod for your version and downloads it |
 | "Panic mode" | Stops everything and turns off the Wi-Fi |
 | "Is this site safe?" | Yes, maybe or no, from its address |
 | "Rainfall" | Rain puts the fire out, and he goes to sleep |
@@ -277,11 +271,20 @@ There are over 30 secret commands. I'm not telling.
 ## More
 
 <details>
-<summary><b>Set up Minecraft</b></summary>
+<summary><b>Minecraft (beta)</b></summary>
 <br>
 
-1. For new worlds, make one world named `NoxTemplate`. Nox copies its settings with a new seed.
-2. For the autopilot, put the [Baritone](https://github.com/cabaletta/baritone) jar for your version in your mods folder (the one with `api` in its name), add the Nox helper from Nox's Minecraft page, and allow Nox under Privacy & Security > Accessibility.
+An extra for fun. It's new, it hasn't been tried in the real game yet, and some of it will probably break. Use a test world, because he replaces what's standing where he builds.
+
+| Say | What happens |
+| :-- | :-- |
+| "Set up Minecraft" | Gets the mods, puts them where they go, and opens your world. Works with seven launchers |
+| "Mine 20 iron" | Baritone plays for you |
+| "I want a modern house with a pool", then "make the roof red" | Builds one of his own designs. Needs cheats on |
+| "Build an iron farm", "make a road to my house" | A few farms, roads and castles. Needs cheats on |
+| "Make a mod with a lightning sword" | Makes a tiny mod |
+
+The autopilot and the helper need Accessibility, under Privacy & Security. For new worlds, make one named `NoxTemplate`, and Nox copies its settings.
 
 </details>
 
@@ -315,6 +318,8 @@ Build your own sequences, step by step.
 | `ui.html`, `widgets.js`, `extra.js` | The window, the widgets and the phone page |
 | `moon.js`, `moon3d.js`, `tab.html` | The moon, his 3D model, and where he drops down |
 | `premade.json` | The ready-made widgets, as recipes |
+| `coach.py`, `taught.json` | How he trains himself to understand you |
+| `builds.py`, `homes.py`, `farms.py`, `mod/` | The Minecraft extra |
 | `demo/` | A pretend Mac, to try Nox in a browser. Open `demo/index.html` |
 | `tests/` | Logic tests, and checks for a real Mac |
 
