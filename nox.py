@@ -48,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.54.0"
+VERSION = "0.55.0"
 
 
 class NoxError(Exception):
@@ -12854,7 +12854,7 @@ class Nox:
                 "answer": self.answer, "captions": [] if self.lock_screen.on else list(self.captions), "hearing": self.hearing if self.state in ("on", "armed") else "",
                 "say": list(self.voice.clips), "guarding": GUARD.device(), "room": ROOM.step, "asleep": self.dozing is not None, "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
                 "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
-                "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3, "ask_lesson": time.time() - self.lesson_asked < 3, "mood": self.mood if time.time() < self.mood_until else "",
+                "boss": BUTLER.on, "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3, "ask_lesson": time.time() - self.lesson_asked < 3, "mood": self.mood if time.time() < self.mood_until else "",
                 "minecraft": {"running": bool(log), "baritone": has_baritone(game), "helper": (game / "mods/nox-helper.jar").exists(), "news": minecraft_news(game) if log else "", "mods": list(MODS.mine(game)),
                               "server": current_server(log) if log else None,
                               "template": (game / "saves" / TEMPLATE_WORLD / "level.dat").exists(),
@@ -13918,7 +13918,7 @@ def make_tab(nox):
                 self.until = max(self.until, now + 1.5)
             gone = now > self.until
             what = json.dumps({"mode": "bye" if gone else mode, "text": text, "slide": list(nox.slide[:2]) if sliding else None, "hold": self.hold, "level": nox.level, "lang": nox.lang if mode != "say" else "",
-                               "mood": nox.mood if now < nox.mood_until and mode != "listen" else ""})
+                               "mood": nox.mood if now < nox.mood_until and mode != "listen" else "", "boss": BUTLER.on})
             if what != self.sent:
                 self.sent = what
                 self.view.evaluateJavaScript_completionHandler_(f"window.tab&&tab({what})", None)
