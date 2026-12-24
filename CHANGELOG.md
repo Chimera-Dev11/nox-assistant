@@ -2,6 +2,22 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.49.0
+
+**Fixed**
+- The window, the bubbles and the glow stopped working on a real Mac in 0.31, because the main loop crashed ten times a second
+- The memory limit, and cleaning up old history, stopped working in 0.40
+- A shortcut to a file that's gone broke every file command
+- When the AI isn't running, he says so instead of showing an error
+- He's about five times faster at finding files when you have thousands
+
+**Changed**
+- Minecraft is marked as beta. It's an extra for fun, and it hasn't been tried in the real game yet
+- A leftover file from testing isn't in the repo anymore
+
+**Testing**
+- The whole app now runs in the tests, on a pretend macOS. That's what found the first two
+
 ## 0.48.0
 
 **New**

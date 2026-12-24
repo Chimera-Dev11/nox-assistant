@@ -3727,25 +3727,25 @@ def panic(monkeypatch, tmp_path):
 
 def test_nothing_wrong_means_no_panic(panic):
     (panic.items / "com.spotify.plist").write_text("x")
-    panic.watch()
-    panic.watch()
+    panic.look_for_hacking()
+    panic.look_for_hacking()
     assert panic.drop is None and not nox.PANIC.on and not panic.said
 
 
 def test_somebody_connected_starts_a_countdown_and_its_me_stops_it(panic):
     panic.fake.net = NETSTAT
-    panic.watch()
+    panic.look_for_hacking()
     assert "203.0.113.9" in panic.drop["body"] and "140.82" not in panic.drop["body"] and panic.ui_drop()["left"] > 5
     panic.ui_panic("me")
     assert panic.drop is None and panic.panic_timer.finished.is_set()
-    panic.watch()
+    panic.look_for_hacking()
     assert panic.drop is None                                  # it was him, so it isn't asked again
 
 
 def test_a_new_startup_item_only_asks(panic):
-    panic.watch()
+    panic.look_for_hacking()
     (panic.items / "com.weird.plist").write_text("x")
-    panic.watch()
+    panic.look_for_hacking()
     assert "com.weird" in panic.drop["body"] and panic.drop["left"] == 0 and panic.panic_timer is None
 
 
