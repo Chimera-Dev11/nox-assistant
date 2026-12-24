@@ -37,7 +37,7 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Easy mode" | One screen with big words and big buttons |
 | "Read the CSV in my downloads", then "what's the total price?" | Reads the table and does the math |
 | "Move the math worksheet to my desktop", "unzip project", "sort my downloads" | Handles your files. Asks before deleting, and "undo" puts the last thing back |
-| "Train yourself" | Practices understanding you on made-up sentences, and tells you his score before and after |
+| "Train yourself" | Practices understanding you on made-up sentences, and tells you his score before and after. Experimental, and it needs a fast Mac |
 | "Play my gym playlist", "find my most listened song" | Works with Spotify and Apple Music. In Spotify you show him each playlist once, by its link |
 | "Close the popup", "fill out the form: name Leo, city Dallas" | Says no to the pop-up. Fills in the form, but never sends it |
 | "Panic mode" | Stops everything and turns off the Wi-Fi |
@@ -162,7 +162,7 @@ They're all free, and you can switch any time in Settings.
 To update, run `git pull` and `./install.sh` again. Your settings stay.
 
 > [!NOTE]
-> Nox is new. The logic has hundreds of tests, but the last full check on a real Mac was around version 0.8. The newer parts haven't been checked on one yet. If something breaks, [tell me](https://github.com/Chimera-Dev11/nox-assistant/issues).
+> Nox is new. Every update runs on a real Mac at GitHub: the window, the voice, the lock, passwords, clicking and messages. The microphone, Spotify, the iPad and Minecraft still need trying by a person. If something breaks, [tell me](https://github.com/Chimera-Dev11/nox-assistant/issues).
 
 ## Everything you can say
 
