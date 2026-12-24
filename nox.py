@@ -6,7 +6,7 @@ Turning Nox off kills the listener and unloads the language model, so the RAM re
 """
 import ast, base64, collections, concurrent.futures, contextlib, copy, datetime, difflib, fcntl, functools, hashlib, hmac, json, math, mmap, os, queue
 import http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
-import sqlite3, struct, subprocess, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request, wave, zlib
+import sqlite3, struct, subprocess, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request, wave, zipfile, zlib
 from pathlib import Path
 
 CONTEXT = 8192                   # how much the model can read at once
@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.41.0"
+VERSION = "0.42.0"
 
 
 class NoxError(Exception):
@@ -7594,8 +7594,60 @@ class Keyboard:
 AUTOPILOT = {"active": False, "game": None, "from": 0}
 
 
+def helper_says(game):
+    """What the helper mod says it's doing, or None when it isn't there. It writes four times a second, so an old note means it's gone."""
+    try:
+        note = game / "nox/status.json"
+        if time.time() - note.stat().st_mtime > 5:
+            return None
+        said = json.loads(note.read_text())
+        return said if isinstance(said, dict) and all(isinstance(said.get(k), str) for k in ("id", "asked", "result", "doing", "where")) else None
+    except (OSError, ValueError):
+        return None
+
+
+def tell_helper(game, command):
+    """Hands a command to the helper mod and waits for its answer. Works even when Minecraft isn't in front."""
+    key, box = secrets.token_hex(4), game / "nox"
+    part = box / "command.part"
+    part.write_text(f"{key}\n{command.lstrip('#')}")
+    part.replace(box / "command.txt")
+    for _ in range(50):
+        pause(0.1)
+        said = helper_says(game)
+        if said and said["id"] == key and said["result"] != "waiting":
+            if said["result"].startswith("error: "):
+                raise NoxError(re.sub(r"[^\w .,'\"-]", "", said["result"][7:])[:120])
+            return key
+    raise NoxError("The Minecraft helper didn't answer. Join a world and try again")
+
+
+def add_helper():
+    game = game_folder()
+    if not game.is_dir():
+        raise NoxError("I can't find your Minecraft folder. Open Minecraft once first")
+    (game / "mods").mkdir(exist_ok=True)
+    shutil.copy(BASE / "nox-helper.jar", game / "mods/nox-helper.jar")
+    more = "" if has_baritone(game) else " It also needs the Baritone mod, the jar with “api” in its name."
+    return "The helper is in your mods folder. Close Minecraft and open it again." + more
+
+
+def minecraft_news(game):
+    """"what are you doing in Minecraft?\""""
+    said = helper_says(game)
+    if not said:
+        return "The autopilot is working" if autopilot_running() else "Nothing in Minecraft right now"
+    if said.get("busy"):
+        return f"I'm on it: {private(said['doing'] or said['asked'])[:80]}. You're at {said['where']}"
+    return f"Done: {private(said['asked'])[:80]}" if said["result"] == "done" else "Nothing in Minecraft right now"
+
+
 def autopilot_running():
     """False once Baritone says it finished or gave up."""
+    if AUTOPILOT["active"] and AUTOPILOT.get("helper"):
+        said = helper_says(AUTOPILOT["game"])
+        AUTOPILOT["active"] = bool(said) and said["id"] == AUTOPILOT["helper"] and bool(said.get("busy"))
+        return AUTOPILOT["active"]
     if AUTOPILOT["active"]:
         said = "\n".join(BARITONE_SAYS.findall(read_log(AUTOPILOT["game"], AUTOPILOT["from"]))).lower()
         if re.search(r"valid items|ok canceled|canceling mine|cancelling", said) or not minecraft_pid():
@@ -7616,6 +7668,16 @@ def autopilot(text, wait=False):
     allowed = {a.split(":")[0] for a in re.split(r"[,\s]+", load_settings()["servers"].lower()) if a}
     if server and server not in allowed and command != "#stop":
         raise NoxError(f"Autopilot is locked on {server}")
+    if helper_says(game):                                      # the helper mod is in the game: no typing needed
+        size = (game / "logs/latest.log").stat().st_size if (game / "logs/latest.log").exists() else 0
+        key = tell_helper(game, command)
+        AUTOPILOT.update(active=command not in ("#stop", "#sethome"), game=game, helper=key, asked=text)
+        AUTOPILOT["from"] = size
+        if wait and re.match(r"#mine \d", command):
+            while autopilot_running():
+                pause(1)
+        return "Autopilot: " + (text if not text.startswith("#") else command)
+    AUTOPILOT.pop("helper", None)
     keys = Keyboard(pid)
     for attempt in range(3):
         size = 0
@@ -7636,6 +7698,211 @@ def autopilot(text, wait=False):
             pause(0.5)
     AUTOPILOT["active"] = False
     raise NoxError("Minecraft didn't answer. Join a world and try again")
+
+
+# ---- small Minecraft mods, made from what you say
+class ModMaker:
+    """Makes a small mod in a second: a sword, a tool, food, armor or a one-click house. It's a Fabric mod with only data and pictures in it, no program,
+    so there's nothing to build and it can't break your computer. Anything bigger goes to Claude."""
+    OLDEST = (1, 21, 5)                                       # how items are written changed here, and it's still the same in 26.4
+    ASK = re.compile(r"(?:(?:can|could) you )?(?:please )?(?:make|create|build|code|write|give)(?: me| us)?(?: an?| the| some)?(?P<a>.*?)\b(?:minecraft )?mods?\b(?: for minecraft)?(?:[\s,]+(?:that|which|where|with|of|for|to|and))*(?P<b>.*)", re.I)
+    DROP = re.compile(r"(?:delete|remove|uninstall|throw away)(?: the| my)? (.+?) mod", re.I)
+    LIST = re.compile(r"(?:what|which|list|show)(?: me)?(?: are)?(?: my| the)? mods(?: did (?:i|you) make| do i have| you made)?", re.I)
+    BIG = re.compile(r"\b(?:dimensions?|boss(?:es)?|mobs?|animals?|creatures?|monsters?|biomes?|machines?|cars?|vehicles?|planes?|guns?|magic system|spells?|quests?|villagers?|npcs?|menus?|screens?|multiplayer|servers?|shaders?|minimap|map|pets?|dragons?|portals?|ores?|blocks?|structures?|cit(?:y|ies)|villages?)\b", re.I)
+    SHAPES = [("house", r"houses?|homes?|bases?|cabins?|shelters?|mansions?"), ("sword", r"swords?|blades?|katanas?"), ("pickaxe", r"pick ?axes?"), ("axe", r"axes?"), ("shovel", r"shovels?"), ("hoe", r"hoes?"),
+              ("boots", r"boots|shoes|sneakers"), ("helmet", r"helmets?|hats?|crowns?"), ("chestplate", r"chest ?plates?|armou?r|capes?"), ("leggings", r"leggings|pants"),
+              ("drink", r"drinks?|potions?|sodas?|juices?|energy drinks?|smoothies?"), ("food", r"foods?|snacks?|cookies?|cakes?|candy|candies|apples?|pizzas?|burgers?|tacos?|sandwich(?:es)?|soups?|bread|donuts?|chips")]
+    # word: (what it's called, color, what you craft it with, what a weapon does, what food does, what armor does)
+    POWERS = {"fire": ("Fire", (255, 120, 40), "blaze_powder", "fire", "fire_resistance", None), "lightning": ("Lightning", (120, 200, 255), "lightning_rod", "lightning", "speed", "movement_speed"),
+              "ice": ("Ice", (150, 220, 255), "blue_ice", "freeze", "slow_falling", None), "poison": ("Poison", (110, 200, 70), "spider_eye", "poison", "night_vision", None),
+              "speed": ("Speedy", (90, 230, 230), "sugar", "quick", "speed", "movement_speed"), "jump": ("Jumping", (170, 255, 120), "rabbit_foot", "launch", "jump_boost", "jump_strength"),
+              "strong": ("Mighty", (255, 90, 90), "diamond", "strong", "strength", "max_health"), "heal": ("Healing", (255, 130, 190), "ghast_tear", "strong", "regeneration", "max_health"),
+              "fly": ("Flying", (230, 230, 255), "feather", "launch", "levitation", "gravity"), "invisible": ("Ghost", (200, 200, 220), "golden_carrot", "glow", "invisibility", "movement_speed"),
+              "giant": ("Giant", (190, 140, 90), "emerald", "strong", "resistance", "scale"), "night": ("Night", (130, 110, 220), "golden_carrot", "glow", "night_vision", None)}
+    SAYS = {"fire": r"fire|flam\w*|burn\w*|lava|hot", "lightning": r"lightning|thunder|electric\w*|zaps?|shock\w*", "ice": r"ice|icy|freez\w*|frost\w*|cold|snow\w*", "poison": r"poison\w*|venom\w*|toxic|acid",
+            "speed": r"fast\w*|speed\w*|quick\w*|run\w*", "jump": r"jump\w*|launch\w*|bounc\w*|high", "strong": r"strong\w*|power\w*|op|overpowered|mighty|sharp\w*|damage|kills?|strength", "heal": r"heal\w*|health\w*|hearts?|life",
+            "fly": r"fl(?:y|ies|ying)|float\w*|levitat\w*|wings?", "invisible": r"invisib\w*|ghost\w*", "giant": r"giant|big|huge|tall|grow\w*", "night": r"night\w*|dark\w*|see in the dark|glow\w*"}
+    HIT = {"lightning": "summon minecraft:lightning_bolt ~ ~ ~", "freeze": "effect give @s minecraft:slowness 5 4", "poison": "effect give @s minecraft:poison 6 1", "launch": "effect give @s minecraft:levitation 1 12", "glow": "effect give @s minecraft:glowing 20 0"}
+    WEARS = {"movement_speed": (.05, "add_value"), "jump_strength": (.35, "add_value"), "max_health": (10, "add_value"), "gravity": (-.05, "add_value"), "scale": (1, "add_value")}
+    ARMOR = {"boots": ("feet", 3), "leggings": ("legs", 6), "chestplate": ("chest", 8), "helmet": ("head", 3)}
+    TOOLS = {"sword": (9, -2.4), "axe": (11, -3), "pickaxe": (6, -2.8), "shovel": (6.5, -3), "hoe": (1, 0)}
+    WALLS = {"oak_planks": r"wood\w*|oak|cabin", "stone_bricks": r"stone|castle|rock", "bricks": r"bricks?", "glass": r"glass|see.?through", "diamond_block": r"diamonds?", "gold_block": r"gold\w*", "sandstone": r"sand\w*|desert", "spruce_planks": r"spruce|dark wood"}
+
+    def plan(self, words):
+        """'a fire sword' -> what to make, or None when it's too big or it isn't one of these."""
+        t = " " + re.sub(r"\s+", " ", re.sub(r"[^\w' -]", " ", words.lower())) + " "
+        call = re.search(r"\b(?:called|named)\s+(?:the )?([\w' -]{2,24}?)(?=\s+(?:that|with|which|and)\b|\s*$)", re.sub(r"\s+", " ", words).strip(), re.I)
+        if call:
+            t = t.replace(call[1].lower(), " ")
+        shape = next((k for k, w in self.SHAPES if re.search(rf"\b(?:{w})\b", t)), None)
+        if not shape or self.BIG.search(re.sub(r"\b(?:diamond|gold|stone|wood|brick|glass) blocks?\b", "", t)):
+            return None
+        power = next((k for k, w in self.SAYS.items() if re.search(rf"\b(?:{w})\b", t) and not (shape == "house" and k)), None)
+        if shape == "house":
+            wall = next((k for k, w in self.WALLS.items() if re.search(rf"\b(?:{w})\b", t)), "oak_planks")
+            big = bool(re.search(r"\b(?:big|huge|giant|large|mansion)\b", t))
+            name = (call[1].title() if call else ("Big " if big else "") + "Instant House")
+            return {"shape": shape, "name": name, "wall": wall, "far": 6 if big else 4, "color": (200, 150, 90)}
+        power = power or "strong"
+        label, color, item, hit, eat, wear = self.POWERS[power]
+        said = next((m[0] for k, w in self.SHAPES if k == shape and (m := re.search(rf"\b(?:{w})\b", t))), shape)
+        thing = {"food": said, "drink": said}.get(shape, shape)
+        return {"shape": shape, "name": call[1].title() if call else f"{label} {thing.title()}", "color": color, "item": item, "hit": hit, "eat": eat, "wear": wear}
+
+    # ---- the files inside
+    def files(self, p):
+        """{path in the jar: text or bytes}"""
+        key = "nox_" + (re.sub(r"[^a-z0-9]+", "_", p["name"].lower()).strip("_") or "thing")[:30]
+        shape, out, tag = p["shape"], {}, {"minecraft:custom_data": {"nox": key}}
+        parts = {"minecraft:item_name": p["name"], "minecraft:rarity": "epic", **tag}
+        picture = shape in ("sword", "food", "drink", "house")
+        if picture:
+            parts["minecraft:item_model"] = f"{key}:thing"
+            out[f"assets/{key}/items/thing.json"] = {"model": {"type": "minecraft:model", "model": f"{key}:item/thing"}}
+            out[f"assets/{key}/models/item/thing.json"] = {"parent": "minecraft:item/" + ("handheld" if shape == "sword" else "generated"), "textures": {"layer0": f"{key}:item/thing"}}
+            out[f"assets/{key}/textures/item/thing.png"] = self.picture(shape, p["color"])
+        else:
+            parts["minecraft:enchantment_glint_override"] = True
+        if shape in self.TOOLS:
+            base, (hurt, swing) = f"minecraft:diamond_{shape}", self.TOOLS[shape]
+            hurt, swing = hurt + (6 if p["hit"] == "strong" else 0), 0 if p["hit"] == "quick" else swing
+            parts["minecraft:attribute_modifiers"] = [{"type": f"minecraft:{t}", "id": f"minecraft:base_{t}", "amount": float(n), "operation": "add_value", "slot": "mainhand"} for t, n in (("attack_damage", hurt), ("attack_speed", swing))]
+            if p["hit"] == "fire":
+                parts["minecraft:enchantments"] = {"minecraft:fire_aspect": 2}
+            if p["hit"] in self.HIT:
+                self.hits(out, key, self.HIT[p["hit"]])
+            rows = {"sword": ["X", "X", "#"], "axe": ["XX", "X#", " #"], "pickaxe": ["XXX", " # ", " # "], "shovel": ["X", "#", "#"], "hoe": ["XX", " #", " #"]}[shape]
+            recipe = {"type": "minecraft:crafting_shaped", "pattern": rows, "key": {"X": f"minecraft:{p['item']}", "#": "minecraft:stick"}}
+            how = f"{sum(r.count('X') for r in rows)} {p['item'].replace('_', ' ')} and {sum(r.count('#') for r in rows)} sticks, in the shape of a normal {shape}"
+        elif shape in self.ARMOR:
+            slot, points = self.ARMOR[shape]
+            base = f"minecraft:diamond_{shape}"
+            mods = [("armor", points, "add_value"), ("armor_toughness", 2, "add_value")]
+            if p["wear"]:
+                mods.append((p["wear"], *self.WEARS[p["wear"]]))
+            if p["wear"] in ("jump_strength", "gravity"):
+                mods.append(("safe_fall_distance", 12, "add_value"))
+            parts["minecraft:attribute_modifiers"] = [{"type": f"minecraft:{t}", "id": f"{key}:{t}", "amount": float(n), "operation": o, "slot": slot} for t, n, o in mods]
+            recipe = {"type": "minecraft:crafting_shapeless", "ingredients": [base, f"minecraft:{p['item']}"]}
+            how = f"diamond {shape} and 1 {p['item'].replace('_', ' ')}"
+        elif shape == "house":
+            base = "minecraft:paper"
+            parts["minecraft:consumable"] = {"consume_seconds": 0.1, "animation": "none", "has_consume_particles": False}
+            out[f"data/{key}/advancement/used.json"] = {"criteria": {"used": {"trigger": "minecraft:consume_item", "conditions": {"item": {"items": base, "components": tag}}}}, "rewards": {"function": f"{key}:build"}}
+            out[f"data/{key}/function/build.mcfunction"] = self.house(key, p["wall"], p["far"])
+            recipe = {"type": "minecraft:crafting_shapeless", "ingredients": ["minecraft:paper", "minecraft:chest", "#minecraft:planks", "#minecraft:beds"]}
+            how = "1 paper, 1 chest, 1 planks and 1 bed"
+        else:
+            base = "minecraft:honey_bottle" if shape == "drink" else "minecraft:cookie"
+            parts["minecraft:food"] = {"nutrition": 6, "saturation": 7.2, "can_always_eat": True}
+            time_ = {"levitation": 200, "regeneration": 400}.get(p["eat"], 1800)
+            effects = [{"id": f"minecraft:{p['eat']}", "duration": time_, "amplifier": 1}] + ([{"id": "minecraft:slow_falling", "duration": 600, "amplifier": 0}] if p["eat"] == "levitation" else [])
+            parts["minecraft:consumable"] = {"consume_seconds": 1.0, "animation": "drink" if shape == "drink" else "eat", "on_consume_effects": [{"type": "minecraft:apply_effects", "effects": effects}]}
+            recipe = {"type": "minecraft:crafting_shapeless", "ingredients": [base, f"minecraft:{p['item']}"]}
+            how = f"1 {base.split(':')[1].replace('_', ' ')} and 1 {p['item'].replace('_', ' ')}"
+        out[f"data/{key}/recipe/thing.json"] = {**recipe, "result": {"id": base, "count": 1, "components": parts}}
+        out[f"data/{key}/function/give.mcfunction"] = f"give @s {base}[" + ",".join(f"{k}={json.dumps(v)}" for k, v in parts.items()) + "]\n"
+        out["fabric.mod.json"] = {"schemaVersion": 1, "id": key, "version": "1.0.0", "name": p["name"], "description": "Made by Nox. " + how[0].upper() + how[1:], "environment": "*",
+                                  "depends": {"fabricloader": "*", "minecraft": ">=" + ".".join(map(str, self.OLDEST)), "fabric-api": "*"}}
+        return key, how, {k: v if isinstance(v, bytes) else (v if isinstance(v, str) else json.dumps(v, indent=1)).encode() for k, v in out.items()}
+
+    def hits(self, out, key, effect):
+        """When you hit something while holding it."""
+        out[f"data/{key}/advancement/hit.json"] = {"criteria": {"hit": {"trigger": "minecraft:player_hurt_entity"}}, "rewards": {"function": f"{key}:hit"}}
+        near = "@e[type=!minecraft:player,type=!minecraft:item,type=!minecraft:experience_orb,distance=..6,sort=nearest,limit=1,nbt={HurtTime:10s}]"
+        out[f"data/{key}/function/hit.mcfunction"] = (f"advancement revoke @s only {key}:hit\n"
+                                                      f"execute if items entity @s weapon.mainhand *[minecraft:custom_data~{{nox:\"{key}\"}}] at @s as {near} at @s run {effect}\n")
+
+    @staticmethod
+    def house(key, wall, r):
+        """The house goes around you, with the door in front. Everything where the house goes is replaced."""
+        w = f"minecraft:{wall}"
+        return "\n".join((f"advancement revoke @s only {key}:used", f"fill ~-{r} ~-1 ~-{r} ~{r} ~4 ~{r} {w} hollow",
+                          *(f"fill {a} minecraft:glass" for a in (f"~-{r} ~1 ~-1 ~-{r} ~2 ~1", f"~{r} ~1 ~-1 ~{r} ~2 ~1", f"~-1 ~1 ~-{r} ~1 ~2 ~-{r}")),
+                          f"setblock ~ ~ ~{r} minecraft:oak_door[half=lower,facing=north]", f"setblock ~ ~1 ~{r} minecraft:oak_door[half=upper,facing=north]",
+                          f"fill ~-1 ~-1 ~{r + 1} ~1 ~-1 ~{r + 1} {w}", f"fill ~-1 ~ ~{r + 1} ~1 ~2 ~{r + 1} minecraft:air",
+                          f"setblock ~-{r - 1} ~ ~-{r - 2} minecraft:red_bed[part=foot,facing=north]", f"setblock ~-{r - 1} ~ ~-{r - 1} minecraft:red_bed[part=head,facing=north]",
+                          f"setblock ~{r - 1} ~ ~-{r - 1} minecraft:chest[facing=south]", f"setblock ~{r - 2} ~ ~-{r - 1} minecraft:crafting_table", f"setblock ~{r - 3} ~ ~-{r - 1} minecraft:furnace[facing=south]",
+                          *(f"setblock ~{x} ~3 ~{z} minecraft:lantern[hanging=true]" for x in (-r + 2, r - 2) for z in (-r + 2, r - 2)), "spawnpoint @s ~ ~ ~", "")).replace("~-0", "~").replace("~--", "~")
+
+    @staticmethod
+    def picture(shape, color):
+        """A 16 by 16 drawing of our own, as a PNG."""
+        art = {"sword": ["..............ko", ".............kbl", "............kblk", "...........kblk.", "..........kblk..", ".........kblk...", "........kblk....", "..k....kblk.....", "..kk..kblk......", "...kkkblk.......", "....kkgk........", "....ksgkk.......", "...ksk.kkk......", "..ksk...........", ".ksk............", ".kk............."],
+               "food": ["................", ".....kkkkkk.....", "...kkbbbbbbkk...", "..kbbblbbbbbbk..", "..kbllbbbsbbbk..", ".kbblbbbbbbbbbk.", ".kbbbbsbbbbbbbk.", ".kbbbbbbbbsbbbk.", ".kbsbbbbbbbbbbk.", ".kbbbbbbbbbbbsk.", ".kbbbbsbbbbbbbk.", "..kbbbbbbbsbbk..", "..kbbbbbbbbbbk..", "...kkbbsbbbkk...", ".....kkkkkk.....", "................"],
+               "drink": ["................", "......ssss......", "......kssk......", "......kllk......", "......kllk......", ".....kllllk.....", "....kllllllk....", "...kbbbbbbbbk...", "...kblbbbbbbk...", "...kblbbbbbbk...", "...kbbbbbbbbk...", "...kbbbbbbbbk...", "....kbbbbbbk....", ".....kkkkkk.....", "................", "................"],
+               "house": ["................", ".......kk.......", "......kssk......", ".....kssssk.....", "....kssssssk....", "...kssssssssk...", "..kssssssssssk..", ".kkkkkkkkkkkkkk.", "..kbbbbbbbbbbk..", "..kblllbbbbbbk..", "..kblllbbkkkbk..", "..kblllbbkgkbk..", "..kbbbbbbkgkbk..", "..kbbbbbbkgkbk..", "..kkkkkkkkkkkk..", "................"]}[shape]
+        r, g, b = color
+        paint = {".": (0, 0, 0, 0), "k": (r // 5, g // 5, b // 5, 255), "b": (r, g, b, 255), "l": tuple(min(255, c + 70) for c in color) + (255,), "s": (110, 72, 44, 255), "g": (240, 200, 90, 255), "o": (0, 0, 0, 0)}
+        raw = b"".join(b"\0" + b"".join(bytes(paint[c]) for c in row) for row in art)
+        chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 16, 16, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+
+    # ---- putting it in the game
+    @staticmethod
+    def jar(name, files):
+        with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED) as z:
+            for path, data in files.items():
+                z.writestr(path, data)
+
+    def mine(self, game):
+        """The ones Nox made: {name: file}. Never anybody else's mods."""
+        out = {}
+        for f in sorted((game / "mods").glob("nox-made-*.jar")):
+            with contextlib.suppress(OSError, ValueError, KeyError, zipfile.BadZipFile):
+                out[str(json.loads(zipfile.ZipFile(f).read("fabric.mod.json"))["name"])] = f
+        return out
+
+    def ready(self, game):
+        """What's missing for it to work, in plain words, or ''."""
+        log = read_log(game)[:20000]
+        if m := re.search(r"Loading Minecraft (\d+(?:\.\d+)+) with Fabric", log):
+            if tuple(map(int, m[1].split("."))) < self.OLDEST:
+                raise NoxError(f"My mods need Minecraft 1.21.5 or newer. You played {m[1]} last")
+        if not any("fabric-api" in p.name.lower() for p in (game / "mods").glob("*.jar")):
+            return " It needs Fabric and the Fabric API mod, and I don't see Fabric API in your mods folder."
+        return ""
+
+    def make(self, words):
+        p = self.plan(words)
+        if not p:
+            return None
+        game = game_folder()
+        if not game.is_dir():
+            raise NoxError("I can't find your Minecraft folder. Open Minecraft once first")
+        missing = self.ready(game)
+        key, how, files = self.files(p)
+        (game / "mods").mkdir(exist_ok=True)
+        self.jar(game / f"mods/nox-made-{key[4:]}.jar", files)
+        use = " Right-click with it, and the house goes up around you." if p["shape"] == "house" else ""
+        return f"I made the {p['name']} mod. Close Minecraft and open it again. To craft it, use {how}.{use} With cheats on, you can also type /function {key}:give{missing}"
+
+    def talk(self, text):
+        t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?,")
+        if self.LIST.fullmatch(t):
+            names = list(self.mine(game_folder()))
+            return f"I made {len(names)}: {', '.join(names)}" if names else "I haven't made any mods yet. Say “make a mod with a fire sword”"
+        if m := self.DROP.fullmatch(t):
+            made = self.mine(game_folder())
+            hit = max(made, key=lambda n: fit(m[1], n), default=None)
+            if not hit or fit(m[1], hit) < .6:
+                raise NoxError("I didn't make that one, so I won't touch it")
+            made[hit].unlink()
+            return f"Deleted the {hit} mod"
+        if re.fullmatch(r"(?:(?:install|add|put in|get|set up) (?:the |your )?)(?:minecraft|nox|autopilot) (?:helper|mod)(?: mod)?", t, re.I):
+            return add_helper()
+        if re.fullmatch(r"(?:what are you doing|how(?:'s| is) it going|are you done|what(?:'s| is) (?:the autopilot|happening)) in minecraft", t, re.I):
+            return minecraft_news(game_folder())
+        m = self.ASK.fullmatch(t)
+        words = f"{m['a']} {m['b']}".strip() if m else ""
+        if not m or not words or re.search(r"\bmods? folder\b", t, re.I):
+            return None
+        if made := self.make(words):
+            return made
+        return do({"type": "ask_claude", "target": f"write a Minecraft Fabric mod: {words}. Give me the full source and the steps to build it.", "text": ""}, installed_apps())
+
+
+MODS = ModMaker()
 
 
 def wait_for_mining(game, start):
@@ -7889,7 +8156,7 @@ def handle(text, early=()):
         return reply
     if reply := panic_talk(text):
         return reply
-    if reply := easy_talk(text) or SCHEDULE.talk(text):
+    if reply := easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text):
         return reply
     if picked := READER.pick(text):                       # "which one should I read?"
         return picked
@@ -9741,6 +10008,8 @@ class Nox:
                 self.make_room()
             with contextlib.suppress(Exception):
                 self.watch()
+            with contextlib.suppress(Exception):
+                self.minecraft_done()
             if ear := self.dozing:
                 with contextlib.suppress(Exception):
                     import psutil
@@ -9795,7 +10064,7 @@ class Nox:
                 "say": list(self.voice.clips), "guarding": GUARD.device(), "room": ROOM.step, "asleep": self.dozing is not None, "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),
                 "locked": self.lock_screen.on, "ask_remote": time.time() - self.remote_asked < 3,
                 "ask_passwords": time.time() - self.vault_asked < 3, "ask_commands": time.time() - self.commands_asked < 3, "ask_lesson": time.time() - self.lesson_asked < 3, "mood": self.mood if time.time() < self.mood_until else "",
-                "minecraft": {"running": bool(log), "baritone": has_baritone(game),
+                "minecraft": {"running": bool(log), "baritone": has_baritone(game), "helper": (game / "mods/nox-helper.jar").exists(), "news": minecraft_news(game) if log else "", "mods": list(MODS.mine(game)),
                               "server": current_server(log) if log else None,
                               "template": (game / "saves" / TEMPLATE_WORLD / "level.dat").exists(),
                               "active": autopilot_running(), "said": BARITONE_SAYS.findall(log)[-4:],
@@ -9803,6 +10072,17 @@ class Nox:
                                             (PRISM_DATA / "instances").glob("*/instance.cfg")]}}
 
     # ---- panic mode
+    def minecraft_done(self):
+        """Says so when the helper mod finishes a job."""
+        was = AUTOPILOT["active"] and AUTOPILOT.get("helper")
+        if was and not autopilot_running():
+            said = helper_says(AUTOPILOT["game"]) or {}
+            if said.get("result") == "done" and said.get("id") == was:
+                words = f"Done in Minecraft: {private(AUTOPILOT.get('asked', ''))[:60]}"
+                self.bubbles.put((words, 5))
+                if self.talks():
+                    self.voice.speak(words)
+
     def watch(self):
         """Called every few seconds. A serious sign starts a countdown; a small one only asks."""
         if PANIC.on or not load_settings()["panic"] or self.drop and self.drop["do"] == "panic":
@@ -10264,6 +10544,14 @@ class Nox:
     def ui_remote_forget(self, device):
         self.remote.forget(str(device))
         return self.ui_remote()
+
+    def ui_mod(self, do, words=""):
+        """The mod maker on the Minecraft page."""
+        if do == "helper":
+            return add_helper()
+        if do == "delete":
+            return MODS.talk(f"delete the {words} mod")
+        self.start(lambda: handle(f"make a mod with {words}"), "button", f"make a mod with {words}")
 
     def ui_schedule(self, do="", words=""):
         """The schedule page. Gives back the list."""
@@ -10924,7 +11212,7 @@ class Remote:
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
-               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck", "next", "make_mode", "skip_mode", "clip", "check", "verdict", "schedule"}
+               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck", "next", "make_mode", "skip_mode", "clip", "check", "verdict", "schedule", "mod"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()

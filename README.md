@@ -36,6 +36,7 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Talk from my iPad" | His voice comes from there |
 | "When I get home, open Spotify", then "schedule right now" | Does everything in your schedule |
 | "Easy mode" | One screen with big words and big buttons |
+| "Make a mod with a lightning sword" | Makes a small Minecraft mod in a second |
 | "Panic mode" | Stops everything and turns off the Wi-Fi |
 | "Is this site safe?" | Yes, maybe or no, from its address |
 | "Rainfall" | Rain puts the fire out, and he goes to sleep |
@@ -272,7 +273,7 @@ There are over 30 secret commands. I'm not telling.
 <br>
 
 1. For new worlds, make one world named `NoxTemplate`. Nox copies its settings with a new seed.
-2. For the autopilot, put the [Baritone](https://github.com/cabaletta/baritone) jar for your version in your mods folder, and allow Nox under Privacy & Security > Accessibility.
+2. For the autopilot, put the [Baritone](https://github.com/cabaletta/baritone) jar for your version in your mods folder (the one with `api` in its name), add the Nox helper from Nox's Minecraft page, and allow Nox under Privacy & Security > Accessibility.
 
 </details>
 

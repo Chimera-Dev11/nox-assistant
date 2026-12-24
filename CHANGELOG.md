@@ -2,6 +2,16 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.42.0
+
+**New**
+- He makes small Minecraft mods. "Make a mod with a lightning sword", "make a mod that builds a house in one click". Swords, tools, food, drinks, armor and houses take a second. Anything bigger goes to Claude
+- A helper mod for Minecraft, `nox-helper.jar`. With it, he tells Baritone what to do without typing in the chat, it works when Minecraft isn't in front, and he tells you when it's done. Ask "what are you doing in Minecraft?"
+- The helper's code is in the `mod` folder
+
+**Fixed**
+- Tapping something he can't do right now (like when he's off) says why. Before, nothing happened
+
 ## 0.41.0
 
 **New**

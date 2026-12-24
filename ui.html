@@ -409,6 +409,7 @@ GUARD.take=raw=>{GUARD.w=new Int8Array(raw,0,GUARD.size);GUARD.a=JSON.parse(new 
 const IPAD=REMOTE&&(/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 if(IPAD)fetch("/guard.bin").then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(GUARD.take).then(guardWork).catch(()=>{});
 async function guardWork(){for(;;){if(document.hidden||S&&(S.locked||S.settings.guard!=="auto")){await new Promise(r=>setTimeout(r,1500));continue}try{const job=await nox("check");if(job)await nox("verdict",job.id,GUARD.read(String(job.link)))}catch(e){await new Promise(r=>setTimeout(r,3000))}}}
+window.addEventListener("unhandledrejection",e=>{e.preventDefault();toast(e.reason&&e.reason.message||"That didn't work")});      // a button that failed says why
 async function poll(){try{if(!(REMOTE&&document.hidden)){S=await nox("state",...(REMOTE?[EARS_HERE.on]:[]));draw();easyDraw();chatDraw();sayHere();pocketDraw()}}catch(e){if(REMOTE){$("word").textContent="Not connected";$("sub").textContent="Check the Mac is awake and on the same Wi-Fi";FIRE.want(0)}}setTimeout(poll,REMOTE?EARS_HERE.on||pocketOn?450:1200:800)}
 let askingLesson=false,stops=null,asking=false,heard=0;if(REMOTE)$("askbox").placeholder="Tap here, then the mic on your keyboard, and talk";
 function answered(){const a=S.answer;if(!a||a.at===heard)return;const first=!heard;heard=a.at;if(!first)toast(a.text)}
@@ -591,10 +592,15 @@ function mc(){const m=S&&S.minecraft;if(!m)return;const key=JSON.stringify([m,S.
  $("Minecraft").replaceChildren(...[el("h1",{textContent:"Autopilot"}),el("p",{className:"hint",textContent:"Nox plays your character through the Baritone mod. It works in singleplayer, and on servers you add in Settings."}),
   el("div",{className:"go"},go("Chop 32 wood","mine 32 wood"),go("Mine 16 iron","mine 16 iron"),go("Mine diamonds"),go("Farm"),go("Explore"),go("Set home"),go("Go home"),go("Pause"),go("Resume")),
   el("form",{className:"row",style:"max-width:640px",onsubmit:e=>{e.preventDefault();if(box.value.trim())nox("autopilot",box.value.trim());box.value=""}},box,el("button",{className:"btn main",textContent:"Start"})),
+  m.news?el("p",{className:"hint",role:"status",textContent:m.news}):null,
   m.said.length?el("div",{className:"said"},...m.said.map(t=>el("div",{textContent:t}))):null,
+  el("h2",{textContent:"Make a mod",className:"gap"}),el("p",{className:"hint",textContent:"Small ones he makes himself in a second: swords, tools, food, armor and a one-click house. Bigger ones go to Claude."}),
+  (()=>{const idea=el("input",{placeholder:"a lightning sword, or a one-click house","aria-label":"What mod to make",maxLength:200,style:"flex:1"});return el("form",{className:"row",style:"max-width:640px;margin-top:10px",onsubmit:e=>{e.preventDefault();if(idea.value.trim())nox("mod","make",idea.value.trim());idea.value="";idea.blur()}},idea,el("button",{className:"btn main",textContent:"Make it"}))})(),
+  (m.mods||[]).length?el("ul",{className:"checks"},...m.mods.map(n=>el("li",{},el("span",{textContent:n}),el("button",{className:"quiet bad",textContent:"Delete",onclick:()=>nox("mod","delete",n).then(toast).catch(e=>toast(e.message))})))):null,
   el("h2",{textContent:"New world",className:"gap"}),el("form",{className:"row",style:"margin-top:10px",onsubmit:e=>{e.preventDefault();nox("new_world",name.value,mode.value)}},name,mode,el("button",{className:"btn",textContent:"Create and join",disabled:!m.template})),
   el("h2",{textContent:"Setup",className:"gap"}),el("ul",{className:"checks"},
    check(m.baritone,"Baritone is in your mods folder","Put the Baritone jar in your mods folder",REMOTE?null:el("button",{className:"btn",textContent:"Open mods folder",onclick:()=>nox("open_folder","mods")})),
+   check(m.helper,"The Nox helper mod is in","The Nox helper mod works without typing, and tells you when it's done",el("button",{className:"btn",textContent:"Add it",onclick:()=>nox("mod","helper").then(toast).catch(e=>toast(e.message))})),
    check(m.template,"NoxTemplate world found","Make a world named NoxTemplate once"),
    check(m.running,"Minecraft is running","Minecraft isn't running"),
    locked&&!REMOTE?el("li",{},el("span",{textContent:"Autopilot is locked on "+m.server+". Many servers ban bots, so only unlock it where that's allowed."}),el("button",{className:"btn",textContent:"Unlock here",onclick:async()=>{await nox("settings",{servers:(S.settings.servers+" "+m.server).trim()})}})):null)].filter(Boolean))}

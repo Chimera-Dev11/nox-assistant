@@ -3827,3 +3827,71 @@ def test_easy_mode_and_the_quiz():
     nox.save_settings({"kind": "content creator"})
     nox.save_settings({"kind": "<b>hacker"})
     assert nox.load_settings()["kind"] == "content creator" and "content creator" in nox.ABOUT.text()
+
+
+# ---- small Minecraft mods
+@pytest.fixture
+def mc(tmp_path, monkeypatch):
+    folder = tmp_path / "mc"
+    (folder / "mods").mkdir(parents=True)
+    (folder / "mods/fabric-api-0.1.jar").write_text("x")
+    monkeypatch.setattr(nox, "game_folder", lambda: folder)
+    return folder
+
+
+@pytest.mark.parametrize("said, name, shape", [("make a mod with a fire sword", "Fire Sword", "sword"), ("create a Minecraft mod that makes homes by just clicking a button", "Instant House", "house"),
+                                               ("can you make me a fire sword mod", "Fire Sword", "sword"), ("make a mod called Ice King with an ice sword", "Ice King", "sword"), ("make a mod with a sword called Dragon Slayer that freezes", "Dragon Slayer", "sword"),
+                                               ("make a mod with boots that make you jump high", "Jumping Boots", "boots"), ("build a mod with tacos that heal", "Healing Tacos", "food")])
+def test_he_makes_small_mods(mc, said, name, shape):
+    import zipfile
+    assert f"I made the {name} mod" in nox.handle(said)
+    (made, jar), = nox.MODS.mine(mc).items()
+    files = {n: zipfile.ZipFile(jar).read(n) for n in zipfile.ZipFile(jar).namelist()}
+    about = json.loads(files["fabric.mod.json"])
+    assert made == name and re.fullmatch(r"[a-z][a-z0-9_]{1,63}", about["id"]) and not any(n.endswith(".class") for n in files)
+    recipe = json.loads(files[f"data/{about['id']}/recipe/thing.json"])
+    assert recipe["result"]["components"]["minecraft:item_name"] == name
+    for path, data in files.items():
+        if path.endswith(".json"):
+            json.loads(data)
+        if path.endswith(".png"):
+            assert data[:8] == b"\x89PNG\r\n\x1a\n" and data[16:24] == bytes([0, 0, 0, 16, 0, 0, 0, 16])
+    assert name in nox.handle("list my mods")
+    assert nox.handle(f"delete my {name.lower()} mod") == f"Deleted the {name} mod" and not nox.MODS.mine(mc)
+
+
+@pytest.mark.parametrize("said", ["make a mod with a dragon boss", "make a mod that adds a new dimension", "make a mod with cars", "make a mod that changes everything"])
+def test_big_mods_go_to_claude(mc, said, monkeypatch):
+    asked = []
+    monkeypatch.setattr(nox, "do", lambda action, apps: asked.append(action) or "Asking Claude")
+    assert nox.handle(said) == "Asking Claude" and asked[0]["type"] == "ask_claude" and not nox.MODS.mine(mc)
+
+
+def test_he_only_deletes_his_own_mods(mc):
+    (mc / "mods/sodium.jar").write_text("x")
+    with pytest.raises(nox.NoxError, match="won't touch it"):
+        nox.handle("delete the sodium mod")
+    assert (mc / "mods/sodium.jar").exists()
+
+
+def test_old_minecraft_and_missing_fabric_api(mc):
+    (mc / "mods/fabric-api-0.1.jar").unlink()
+    assert "don't see Fabric API" in nox.handle("make a mod with a fire sword")
+    (mc / "logs").mkdir()
+    (mc / "logs/latest.log").write_text("[main/INFO]: Loading Minecraft 1.20.1 with Fabric Loader 0.15")
+    with pytest.raises(nox.NoxError, match="1.21.5 or newer"):
+        nox.handle("make a mod with a fire sword")
+
+
+def test_adding_the_helper(mc):
+    (nox.BASE / "nox-helper.jar").write_bytes(b"jar")
+    assert "Baritone" in nox.handle("install the Minecraft helper") and (mc / "mods/nox-helper.jar").exists()
+
+
+def test_every_picture_is_16_by_16():
+    for shape in ("sword", "food", "drink", "house"):
+        assert len(nox.ModMaker.picture(shape, (1, 2, 3))) > 60
+
+
+def test_mode_still_means_mode(mc):
+    assert nox.MODS.talk("make a study mode") is None and nox.MODS.talk("make me a mod") is None and nox.MODS.talk("open my mods folder") is None
