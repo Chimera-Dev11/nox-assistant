@@ -2,6 +2,16 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.47.0
+
+**New**
+- New houses. Nox designs them himself now, with over 1,900 different ones ready: modern, medieval, Japanese, cabins, desert, beach and gothic, in 41 color sets. Roofs that stick out, frames in front of the walls, mixed blocks, furniture, gardens, pools, porches, chimneys and towers. The old ones are gone
+- "I think I want a Japanese house with a red roof": he finds the closest one and changes what you asked for
+- "Make the roof red", "add a pool", "make it bigger", "make it Japanese", "another one". It works before he builds and after. After, he swaps the old house for the new one in the same spot
+- Farms that run by themselves: iron, XP (from monsters), sugar cane and bamboo. They need a world with cheats on
+- "Build the cool tower schematic" builds a .schem or .litematic file you downloaded. Command blocks and TNT in it are left out
+- Asking for a farm he can't make yet tells you so, instead of planting wheat
+
 ## 0.46.0
 
 **New**

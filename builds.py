@@ -2,6 +2,8 @@
 right and forward start at 0 at your feet, up 0 is the block your feet are in, and -1 is the ground.
 Directions inside a plan are fwd, back, left and right, and turn into real ones once we know which way you look."""
 import re
+import farms
+import homes
 
 WOODS = ("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry")
 SIDES = ("fwd", "right", "back", "left")
@@ -74,7 +76,7 @@ def gable(p, x1, x2, y, z1, z2, look):
                 p[a, y - 1, z] = p.get((a, y - 1, z), look["wall"]) if z in (z1, z2) else p.get((a, y - 1, z), AIR)
 
 
-def house(size, look, near=2):
+def hall(size, look, near=2):
     p, r, deep, tall = Plan(), 3 + size, 6 + 2 * size, 3 + (size > 0)
     z1, z2 = near, near + deep
     p.box(-r, 0, z1, r, tall + r + 3, z2, AIR)
@@ -168,7 +170,7 @@ def castle(size, look):
     p.box(-1, -1, z1 - 1, 1, -1, z1 - 1, "cobblestone")
     for y in range(0, tall):
         p[-r + 1, y, z1 + 4] = "ladder[facing=right]"
-    keep = house(size, look, near=z1 + r - 2)                   # a hall in the middle
+    keep = hall(size, look, near=z1 + r - 2)                   # a hall in the middle
     for k, b in keep.items():
         if k[2] <= z2 - 2:
             p[k] = b
@@ -510,8 +512,8 @@ def arena(size, look):
     return p
 
 
-KINDS = {"house": (house, r"houses?|homes?|cabins?|cottages?|huts?|shelters?|mansions?|bases?"), "castle": (castle, r"castles?|forts?|fortress(?:es)?|palaces?"), "lighthouse": (lighthouse, r"light ?houses?"), "treehouse": (treehouse, r"tree ?(?:houses?|forts?)"),
-         "greenhouse": (greenhouse, r"green ?houses?"), "tower": (tower, r"towers?|watch ?towers?"), "barn": (barn, r"barns?|stables?"), "farm": (farm, r"farms?|crops|crop field|fields?"), "animal pen": (pen, r"(?:animal |cow |pig |sheep |chicken |horse )?(?:pens?|corrals?|fences?)"),
+KINDS = {"house": (None, r"houses?|homes?|cabins?|cottages?|huts?|shelters?|mansions?|bases?"), "castle": (castle, r"castles?|forts?|fortress(?:es)?|palaces?"), "lighthouse": (lighthouse, r"light ?houses?"), "treehouse": (treehouse, r"tree ?(?:houses?|forts?)"),
+         "greenhouse": (greenhouse, r"green ?houses?"), "tower": (tower, r"towers?|watch ?towers?"), "barn": (barn, r"barns?|stables?"), **farms.KINDS, "crop farm": (farm, r"farms?|crops|crop field|fields?"), "animal pen": (pen, r"(?:animal |cow |pig |sheep |chicken |horse )?(?:pens?|corrals?|fences?)"),
          "pool": (pool, r"(?:swimming )?pools?"), "fountain": (fountain, r"fountains?"), "garden": (garden, r"(?:flower )?gardens?|parks?"), "bridge": (bridge, r"bridges?"), "wall": (wall, r"walls?"), "pyramid": (pyramid, r"pyramids?|temples?"),
          "well": (well, r"wells?"), "staircase": (stairs_up, r"stair ?(?:cases?|ways?|s)"), "mine": (mine_down, r"mine ?shafts?|mines?|mine entrances?"), "nether portal": (portal, r"(?:nether )?portals?"), "shop": (shop, r"shops?|stores?|market stalls?|stands?"),
          "statue": (statue, r"statues?|sculptures?"), "arena": (arena, r"arenas?|pvp arenas?|coliseums?|colosseums?|stadiums?")}
@@ -522,21 +524,41 @@ ROAD = re.compile(r"\b(?:road(?:way)?s?|paths?|pathways?|streets?|trails?|walkwa
 def understand(words):
     """'a little spruce house' -> {"kind", "size", "look", "long"}, or None."""
     t = " " + re.sub(r"[^a-z0-9' -]", " ", words.lower()) + " "
-    kind = next((k for k in ("lighthouse", "treehouse", "greenhouse") if re.search(rf"\b(?:{KINDS[k][1]})\b", t)), None)
+    kind = next((k for k in ("lighthouse", "treehouse", "greenhouse", *farms.KINDS) if re.search(rf"\b(?:{KINDS[k][1]})\b", t)), None)
+    if not kind and re.search(r"\b(?:villas?|pagodas?|dojos?|lodges?|cribs?|apartments?|cottages?|mansions?)\b", t):
+        kind = "house"
     kind = kind or min(((m.start(), k) for k, (_, w) in KINDS.items() if (m := re.search(rf"\b(?:{w})\b", t))), default=(0, None))[1]
     if not kind:
         return None
     size = 2 if re.search(r"\b(?:big|huge|giant|large|massive|mansion|palace|really tall)\b", t) else 0 if re.search(r"\b(?:little|small|tiny|mini|hut|simple|quick)\b", t) else 1
     rest = re.sub(rf"\b(?:{KINDS[kind][1]})\b", " ", t, count=1)
     look = next((k for k, w in LOOK_WORDS.items() if re.search(rf"\b(?:{w})\b", rest)), None) or next((k for k, w in LOOK_WORDS.items() if kind == "house" and k == "spruce" and re.search(r"\bcabin", t)), None)
-    look = look or {"castle": "stone", "tower": "stone", "wall": "stone", "fountain": "stone", "pyramid": "sandstone", "arena": "stone", "lighthouse": "white", "mine": "cobblestone", "staircase": "stone"}.get(kind, "oak")
+    look = look or {"castle": "stone", "tower": "stone", "wall": "stone", "fountain": "stone", "pyramid": "sandstone", "arena": "stone", "iron farm": "stone", "XP farm": "stone", "sugar cane farm": "stone", "bamboo farm": "stone", "lighthouse": "white", "mine": "cobblestone", "staircase": "stone"}.get(kind, "oak")
+    if kind == "house":
+        spec = homes.match(t)
+        return {"kind": kind, "size": spec["size"], "look": "oak", "long": None, "spec": spec}
     m = re.search(r"\b(\d{1,3})\s*(?:blocks?|long|steps?|high|tall|wide|deep)\b", t)
     return {"kind": kind, "size": size, "look": look, "long": int(m[1]) if m and kind in LONG else None}
 
 
 def plan(want):
+    if want["kind"] == "house":
+        return homes.design(want.get("spec") or homes.match("a house"))
     make, look = KINDS[want["kind"]][0], LOOKS[want["look"]]
     return make(want["size"], look, long=want["long"]) if want["kind"] in LONG else make(want["size"], look)
+
+
+def summons(p, at, yaw):
+    """(commands that bring the animals and monsters a farm needs, commands that take them away again)"""
+    def real(spot):
+        return next(iter(turn({spot: AIR}, at, yaw)))
+    if not getattr(p, "mobs", ()):
+        return [], []
+    a, b = real(p.pen[:3]), real(p.pen[3:])
+    lo, size = [min(i) for i in zip(a, b)], [abs(i - j) for i, j in zip(a, b)]
+    box = ",".join(f"{n}={v}" for n, v in zip(("x", "y", "z", "dx", "dy", "dz"), (*lo, *size)))
+    x = [(real(s), what, extra) for s, what, extra in p.mobs]
+    return [f"summon minecraft:{what} {s[0] + .5} {s[1]} {s[2] + .5} {extra}" for s, what, extra in x], [f"kill @e[type=minecraft:{what},{box}]" for what in dict.fromkeys(w for _, w, _ in x)]
 
 
 # ---- from a plan to the real world
@@ -557,7 +579,7 @@ def turn(p, at, yaw):
 
 
 # These fall off or change if what holds them isn't there yet, so they go last
-LATE = re.compile(r"(?:.*_door|.*_bed|ladder|lantern|wheat|carrots|potatoes|beetroots|poppy|dandelion|cornflower|allium|azure_bluet|oxeye_daisy|.*_tulip|nether_portal|water)\b")
+LATE = re.compile(r"(?:.*_door|.*_bed|ladder|lantern|wheat|carrots|potatoes|beetroots|poppy|dandelion|cornflower|allium|azure_bluet|oxeye_daisy|.*_tulip|nether_portal|water|lava|.*_wall_sign|.*_trapdoor|.*_carpet|.*_leaves|campfire|soul_lantern|redstone_wire|repeater|daylight_detector|sugar_cane|bamboo_sapling)\b")
 
 
 def commands(blocks):
@@ -565,8 +587,9 @@ def commands(blocks):
     out = []
     for wave in range(3):
         left = {k: b for k, b in blocks.items() if (0 if b == AIR else 2 if LATE.match(b) else 1) == wave}
-        while left:
-            x, y, z = min(left, key=lambda k: (k[1], k[2], k[0]))
+        for x, y, z in sorted(left, key=lambda k: (k[1], k[2], k[0])):
+            if (x, y, z) not in left:
+                continue
             b, x2, z2, y2 = left[x, y, z], x, z, y
             if not re.search(r"_door|_bed", b):
                 while left.get((x2 + 1, y, z)) == b and x2 - x < 60:
@@ -627,7 +650,7 @@ def road(at, to, lamp="oak_fence"):
 
 
 # ---- by hand, in survival: Baritone builds it from a plan file with the blocks you carry
-HAND = [(r".*_stairs|.*_slab", None), (r".*_door|.*_bed|ladder|lantern|water|wheat|carrots|potatoes|beetroots|nether_portal|.*_fence_gate|water_cauldron", AIR)]
+HAND = [(r".*_stairs|.*_slab", None), (r".*_door|.*_bed|ladder|lantern|water|wheat|carrots|potatoes|beetroots|nether_portal|.*_fence_gate|water_cauldron|.*_trapdoor|.*_carpet|.*_tulip|poppy|dandelion|cornflower|allium|azure_bluet|oxeye_daisy|campfire|soul_lantern|smoker|.*_leaves", AIR)]
 
 
 def by_hand(p, look):
@@ -638,7 +661,9 @@ def by_hand(p, look):
         if re.fullmatch(HAND[1][0], name):
             b = AIR
         elif re.fullmatch(HAND[0][0], name):
-            b = look["wall"]
+            b = homes.full(re.sub(r"_(?:stairs|slab)$", "", name))
+        elif name.endswith("_pane"):
+            b = name.removesuffix("_pane")
         elif name in ("farmland", "grass_block"):
             b = "dirt"
         out[k] = b.split("[")[0]
@@ -682,3 +707,66 @@ def schematic(blocks):
     with gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as f:
         f.write(tag(10, "Schematic", body + b"\0"))
     return lo, out.getvalue()
+
+
+BLOCK = re.compile(r"minecraft:([a-z0-9_]{1,60})(\[[a-z0-9_]+=[a-z0-9_]+(?:,[a-z0-9_]+=[a-z0-9_]+)*\])?")
+NO_BLOCK = re.compile(r".*command_block|structure_block|jigsaw|barrier|bedrock|end_portal.*|end_gateway|light|structure_void|test_block|test_instance_block|tnt|.*spawner")
+
+
+def open_schematic(path):
+    """{(x, y, z): block} from a .schem or .litematic somebody downloaded, with its lowest corner at 0 0 0. Only plain block names get through."""
+    import nbtlib
+    if path.stat().st_size > 20_000_000:
+        raise ValueError("That schematic is too big for me")
+    try:
+        n = nbtlib.load(path)
+    except Exception:
+        raise ValueError("I can't read that schematic")
+    n = n.get("Schematic", n)
+    out = {}
+
+    def keep(spot, words):
+        m = BLOCK.fullmatch(str(words))
+        if m and m[1] != "air" and not NO_BLOCK.fullmatch(m[1]):
+            out[spot] = m[1] + (m[2] or "")
+        if len(out) > 150_000:
+            raise ValueError("That one has more than 150,000 blocks. That's too many for me")
+    try:
+        if "Regions" in n:                                     # Litematica: every block is a few bits in a long row of 64-bit numbers
+            for r in n["Regions"].values():
+                size = [int(r["Size"][k]) for k in "xyz"]
+                at = [int(r["Position"][k]) + (s + 1 if s < 0 else 0) for k, s in zip("xyz", size)]
+                w, h, d = map(abs, size)
+                names = []
+                for b in r["BlockStatePalette"]:
+                    more = ",".join(f"{k}={v}" for k, v in b.get("Properties", {}).items())
+                    names.append(str(b["Name"]) + (f"[{more}]" if more else ""))
+                bits, row = max(2, (len(names) - 1).bit_length()), [int(v) & (1 << 64) - 1 for v in r["BlockStates"]]
+                if w * h * d > 8_000_000:
+                    raise ValueError("That one is too big for me")
+                for i in range(w * h * d):
+                    a, s = divmod(i * bits, 64)
+                    v = row[a] >> s | (row[a + 1] << 64 - s if s + bits > 64 else 0)
+                    v &= (1 << bits) - 1
+                    if v:
+                        keep((at[0] + i % w, at[1] + i // (w * d), at[2] + i // w % d), names[v])
+        else:                                                  # Sponge, version 2 or 3
+            box = n.get("Blocks", n)
+            names = {int(v): str(k) for k, v in box["Palette"].items()}
+            raw, w, d = [int(x) & 255 for x in box["Data" if "Data" in box else "BlockData"]], int(n["Width"]), int(n["Length"])
+            i = k = 0
+            while i < len(raw):
+                v = shift = 0
+                while True:
+                    v |= (raw[i] & 127) << shift
+                    i, shift = i + 1, shift + 7
+                    if not raw[i - 1] & 128:
+                        break
+                keep((k % w, k // (w * d), k // w % d), names[v])
+                k += 1
+    except (KeyError, IndexError, TypeError):
+        raise ValueError("I can't read that schematic")
+    if not out:
+        raise ValueError("That schematic is empty")
+    lo = [min(k[i] for k in out) for i in range(3)]
+    return {(x - lo[0], y - lo[1], z - lo[2]): b for (x, y, z), b in out.items()}
