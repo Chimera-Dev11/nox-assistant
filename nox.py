@@ -47,7 +47,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.46.0"
+VERSION = "0.47.0"
 
 
 class NoxError(Exception):
@@ -4890,6 +4890,16 @@ class Shelf:
         word = word.strip().lower()
         return next((e for w, e in [*self.EXACT.items(), *((w, e) for w, e in self.TYPES.values())] if re.fullmatch(w, word)), None)
 
+    def schematic(self, name=""):
+        """A house somebody made, from your folders. The newest one if you don't say which."""
+        found = [p for p in self.every() if p.suffix.lower() in (".schem", ".litematic")]
+        if name and found:
+            best = max(found, key=lambda p: (p.name.lower() == name.lower(), fit(name, re.sub(r"[_\-.]+", " ", p.stem))))
+            found = [best] if best.name.lower() == name.lower() or fit(name, re.sub(r"[_\-.]+", " ", best.stem)) >= .7 else []
+        if not found:
+            raise NoxError(f"I don't see {'a schematic called ' + name[:30] if name else 'any schematics'}. Put the .schem or .litematic file in Downloads")
+        return found[0]
+
     def pick(self, words):
         """The files they mean: ([paths], was it "all of them"). [] when there's no such file."""
         w = re.sub(r"\s+", " ", words.strip(" .,'\"\u201c\u201d")).strip()
@@ -8966,6 +8976,10 @@ class Builder:
     UNDO = re.compile(r"(?:undo|remove|delete|take (?:down|away|back)|tear down|destroy|get rid of) (?:the |that |my |what you |your )?(?:last )?(?:build|built|(?P<what>[a-z ]+?))(?: (?:in minecraft|you (?:built|made)|down|away))*", re.I)
     HERE = re.compile(r"(?:remember|save|call|name|mark) this (?:place|spot|location|area)(?: as)? (?:my |the )?(?P<name>[\w' ]{2,30})|this (?:place|spot) is (?:my |the )?(?P<name2>[\w' ]{2,30})", re.I)
     GOTO = re.compile(r"(?:go|walk|travel|run|take me|bring me)(?: back)? to (?:my |the )?(?P<name>[\w' ]{2,30}?)(?: in minecraft)?", re.I)
+    WANT = re.compile(r"(?:i think )?(?:i want|i need|i'd like|i would like|give me|show me|find me|get me|let's (?:make|build)|how about)(?: you to (?:make|build))?(?: me)? (?P<what>(?:a|an|some|this|one of those)\b.+?)(?: (?:in|for) (?:my )?(?:minecraft|game|world))?", re.I)
+    CHANGE = re.compile(r"\b(?:make|change|add|remove|delete|no|without|take|get rid|put|paint|turn|flip|mirror|bigger|smaller|taller|shorter|another|different|other|don'?t (?:like|want)|surprise|next|give it|with|i want)\b", re.I)
+    FILE = re.compile(r"(?:(?:can|could) you )?(?:please )?(?:build|make|place|paste|put|use|load)(?: me)? (?:the |my |that |this |a )?(?:schematic|schem|litematic)(?: file)?(?: (?:called|named) (?P<name>.+))?|(?:build|place|paste|load) (?:the |my )?(?P<name2>.+?) (?:schematic|schem|litematic)", re.I)
+    CANT = r"^(?:gold|creeper|wither|ender\w*|slime|guardian|villager|cows?|chicken|pigs?|sheep|wool|honey|bee|cactus|melon|pumpkin|kelp|witch|blaze|piglin|raid|obsidian|diamond|emerald|squid|fish|froglight|shulker|coal|copper|redstone|moss|tree|wood|nether wart|cocoa|basalt|stone|cobble\w*|ice|snow|lava|tnt|bone ?meal)$"
     CAN = re.compile(r"what (?:can|could) you (?:build|make)(?: (?:in|for) (?:minecraft|me))+", re.I)
 
     @staticmethod
@@ -9080,31 +9094,93 @@ class Builder:
         world = None if server else self.world(game)
         return game, at, yaw, world, bool(world) and self.cheats(world)
 
-    def build(self, want):
+    def called(self, want):
+        """What to call it: "a big white modern house with a pool", "an iron farm"."""
+        if want.get("spec"):
+            return BUILDS.homes.name(want["spec"])
+        if want.get("file"):
+            return want["file"]
+        plain_ = want["kind"] in ("lighthouse", "pyramid", "nether portal", "pool", "statue") or want["kind"] in BUILDS.farms.KINDS
+        return " ".join(w for w in (("little", "", "big")[want["size"]], "" if plain_ else want["look"].replace("_", " "), want["kind"]) if w)
+
+    @staticmethod
+    def blocks(want, at, yaw):
+        """({place: block} in your world, the plan)"""
+        if want.get("file"):
+            try:
+                p = BUILDS.open_schematic(SHELF.schematic(want["file"]))
+            except ValueError as e:
+                raise NoxError(str(e))
+            wide = max(k[0] for k in p) // 2
+            fwd, right = BUILDS.STEP[BUILDS.COMPASS[BUILDS.side(yaw)]], BUILDS.STEP[BUILDS.COMPASS[(BUILDS.side(yaw) + 1) % 4]]
+            deep = max(k[2] for k in p) // 2
+            far = 2 + (deep if fwd[1] else wide)               # it keeps its own direction, and its middle goes in front of you
+            return {(at[0] + fwd[0] * far + x - wide, at[1] + y, at[2] + fwd[1] * far + z - deep): b for (x, y, z), b in p.items()}, p
+        p = BUILDS.plan(want)
+        return BUILDS.turn(p, at, yaw), p
+
+    def build(self, want, over=None):
+        """over: the build this one takes the place of."""
         game, at, yaw, world, cheats = self.ready()
-        p, look = BUILDS.plan(want), BUILDS.LOOKS[want["look"]]
+        if over:
+            at, yaw = tuple(over["at"]), over["yaw"]
+        blocks, p = self.blocks(want, at, yaw)
+        look = BUILDS.LOOKS[want["look"]]
+        if not cheats and (want["kind"] in BUILDS.farms.KINDS or want.get("file")):
+            raise NoxError("I can only build that in a world with cheats on. Close Minecraft and say “turn on cheats in my world”, and I'll do it")
+        self.asked, self.asked_at = want, time.time()
         if not cheats:
             p = BUILDS.by_hand(p, look)
-        blocks = BUILDS.turn(p, at, yaw)
+            blocks = BUILDS.turn(p, at, yaw)
         wide, long_ = max(k[0] for k in p) - min(k[0] for k in p) + 1, max(k[2] for k in p) - min(k[2] for k in p) + 1
-        name = " ".join(w for w in (("little", "", "big")[want["size"]], want["look"].replace("_", " ") if want["kind"] not in ("lighthouse", "pyramid", "nether portal", "pool", "statue") else "", want["kind"]) if w)
+        name, an = self.called(want), ""
+        an = "an" if name[0] in "aeioAEIOX" else "a"
         body = f"It goes right in front of you, {wide} wide and {long_} long. Anything standing there gets replaced."
+        if over:
+            body = "I take down the last one and put this one in the same spot. Take your things out of its chests first."
+        if want.get("spec"):
+            body += " Want something different? Say things like “make the roof red”, “add a pool”, “make it bigger” or “another one”."
+        note = getattr(p, "note", "")
+        body += f" {note}" if note else ""
+        bring, take = BUILDS.summons(p, at, yaw)
         if not cheats:
             need = [f"{n:,} {b.replace('_', ' ')}" for n, b in BUILDS.shopping(p)[:4]]
             body += f" Cheats are off, so I'll build a simple one by hand. Carry about {', '.join(need)}. Doors, beds and water are up to you."
 
         def go():
             if cheats:
-                HOOKS["step"](f"Building a {name}")
-                self.instantly(world, {"build": [*BUILDS.commands(blocks), self.DONE]})
+                HOOKS["step"](f"Building {an} {name}")
+                old = []
+                if over:
+                    before, q = self.blocks(over["want"], at, yaw)
+                    old = [*BUILDS.summons(q, at, yaw)[1], *BUILDS.undo_commands(before)]
+                self.instantly(world, {"build": [*old, *BUILDS.commands(blocks), *bring, self.DONE]})
             else:
                 self.by_hand(game, blocks)
+            self.asked = None                                  # it's built, so "make the roof red" is about this one now
             d = self.book()
-            d["built"] = [*d["built"], {"want": want, "at": at, "yaw": yaw, "world": world.name if world else "", "hand": not cheats}][-30:]
+            d["built"] = [*(b for b in d["built"] if b != over), {"want": want, "at": at, "yaw": yaw, "world": world.name if world else "", "hand": not cheats, "when": int(time.time())}][-30:]
             d["places"].setdefault(want["kind"], {"at": at, "world": world.name if world else ""})
             self.note(**d)
             return f"Your {name} is ready" if cheats else f"I'm building the {name}. Say “stop autopilot” to stop me"
-        return PENDING.ask(f"Build a {name} here?", body, go, always=True)
+        return PENDING.ask(f"Build {an} {name} {'instead' if over else 'here'}?", body, go, always=True)
+
+    def change(self, t):
+        """"Make the roof red", after he asked about a house or built one. None if it isn't about that."""
+        world = self.world(game_folder())
+        mine = [b for b in self.book()["built"] if b["world"] == (world.name if world else "") and b["want"].get("spec")]
+        asked = getattr(self, "asked", None) if time.time() - getattr(self, "asked_at", 0) < 600 else None
+        last = mine[-1] if mine else None
+        fresh = asked and asked.get("spec") and (not last or asked != last["want"])
+        now = asked if fresh else last["want"] if last else None
+        if not now or not (fresh or time.time() - last.get("when", 0) < 3600 or re.search(r"\bhouse\b", t, re.I)):
+            return None
+        spec = BUILDS.homes.change(now["spec"], t)
+        if not spec:
+            return None
+        if last and last.get("hand"):
+            last = None
+        return self.build({**now, "spec": spec, "size": spec["size"]}, None if fresh else last)
 
     def road(self, words):
         m = re.search(r"\b(?:to|towards?|until|all the way to)\s+(?:that\s+|the\s+|my\s+)?(.+)$", re.sub(r"\b(?:minus|negative)\s+", "-", digits(words)), re.I)
@@ -9166,8 +9242,8 @@ class Builder:
         kind = last["want"]["kind"]
 
         def go():
-            blocks = BUILDS.turn(BUILDS.plan(last["want"]), last["at"], last["yaw"])
-            self.instantly(world, {"undo": [*BUILDS.undo_commands(blocks), self.DONE]})
+            blocks, p = self.blocks(last["want"], last["at"], last["yaw"])
+            self.instantly(world, {"undo": [*BUILDS.summons(p, last["at"], last["yaw"])[1], *BUILDS.undo_commands(blocks), self.DONE]})
             d = self.book()
             d["built"] = [b for b in d["built"] if b != last]
             if d["places"].get(kind, {}).get("at") == last["at"]:
@@ -9179,7 +9255,7 @@ class Builder:
     def talk(self, text):
         t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?,")
         if self.CAN.fullmatch(t):
-            return f"I can build a road, or {', '.join(list(BUILDS.KINDS)[:-1])} or {list(BUILDS.KINDS)[-1]}. Little, normal or big, in wood, stone, brick, quartz and more. Say “build a little spruce house”"
+            return f"I can build a road, or {', '.join(list(BUILDS.KINDS)[:-1])} or {list(BUILDS.KINDS)[-1]}. I have over 1,900 houses: modern, medieval, Japanese, cabins, desert, beach and gothic. Say “I want a modern house with a pool”"
         if m := re.fullmatch(r"(?:turn on|enable|allow|put on) (?:the )?(?:cheats|commands)(?: (?:in|on|for) (?:my |this |the )?(?:minecraft )?(?:world)?(?: called)? ?(.*))?", t, re.I):
             return self.turn_on_cheats((m[1] or "").strip())
         said = re.search(r"\bminecraft\b", t, re.I)
@@ -9198,10 +9274,17 @@ class Builder:
             return f"Going to {name}"
         if (m := self.UNDO.fullmatch(t)) and (not m["what"] or BUILDS.understand(m["what"])):
             return self.undo(m["what"])
-        m = self.ASK.fullmatch(t)
+        if m := self.FILE.fullmatch(t):
+            p = SHELF.schematic(m["name"] or m["name2"] or "")
+            return self.build({"kind": "schematic", "size": 1, "look": "oak", "long": None, "file": p.name})
+        if self.CHANGE.search(t) and (said_ := self.change(t)):
+            return said_
+        m = self.ASK.fullmatch(t) or self.WANT.fullmatch(t)
         if not m or self.NOT.search(m["what"]):
             return None
-        if BUILDS.ROAD.search(m["what"]) and not re.search(r"\brail", t):
+        if (f := re.search(r"\b(\w+) (?:farm|grinder)s?\b", m["what"], re.I)) and re.search(self.CANT, f[1], re.I):
+            raise NoxError(f"I can't make a {f[1].lower()} farm yet. I can make {listed(['an ' + k if k[0] in 'iX' else 'a ' + k for k in BUILDS.farms.KINDS])} or a crop farm")
+        if BUILDS.ROAD.search(m["what"]) and not re.search(r"\bhouses?\b.*\bwith\b", m["what"], re.I) and not re.search(r"\brail", t):
             return self.road(t)
         want = BUILDS.understand(m["what"])
         return self.build(want) if want else None

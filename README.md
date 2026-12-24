@@ -40,7 +40,8 @@ Nox gets it, even when you don't say it perfectly. Mess up, say "oh sorry" and s
 | "Read the CSV in my downloads", then "what's the total price?" | Reads the table and does the math |
 | "Move the math worksheet to my desktop", "unzip project", "sort my downloads" | Handles your files. Asks before deleting, and "undo" puts the last thing back |
 | "Close the popup", "fill out the form: name Leo, city Dallas" | Says no to the pop-up. Fills in the form, but never sends it |
-| "Build a little house", "make a road to my house" | Builds it in your Minecraft world, right where you stand |
+| "I want a modern house with a pool", then "make the roof red" | Picks from over 1,900 houses he designed, changes what you say, and builds it in your Minecraft world |
+| "Build an iron farm", "make a road to my house" | Farms that run by themselves, roads, castles and more |
 | "Set up Minecraft" | Gets the mods from Modrinth, puts them where they go, and opens your world |
 | "Add Sodium from Modrinth" | Finds the mod for your version and downloads it |
 | "Panic mode" | Stops everything and turns off the Wi-Fi |

@@ -60,6 +60,8 @@ class Game:
                 self.function(w[1])
             elif w[0] == "forceload":
                 assert w[1] in ("add", "remove") and len(w) == 6
+            elif w[0] in ("summon", "kill"):
+                self.told.append(line)
             elif w[0] == "tellraw":
                 self.log("[CHAT] " + json.loads(line.split(" ", 2)[2])["text"])
             else:
@@ -71,8 +73,8 @@ def game(tmp_path, monkeypatch, sandbox):
     return Game(tmp_path / "play", monkeypatch)
 
 
-SAID = {"house": ["make a little house", "build me a house", "can you build a big spruce house for me", "make a little house right here", "build a home in minecraft"], "castle": ["make a castle", "build a huge castle in front of me", "create a stone castle"], "lighthouse": ["build a lighthouse"],
-        "treehouse": ["make me a tree house"], "greenhouse": ["build a green house"], "tower": ["put up a tower", "build a tall watch tower"], "barn": ["build a barn"], "farm": ["make a farm", "make a wheat farm"], "animal pen": ["make a pen for my cows", "build an animal pen"],
+SAID = {"house": ["make a little house", "build me a house", "can you build a big spruce house for me", "make a little house right here", "build a home in minecraft", "I think I want a japanese house", "i want a modern house with a pool", "give me a haunted mansion"], "castle": ["make a castle", "build a huge castle in front of me", "create a stone castle"], "lighthouse": ["build a lighthouse"],
+        "treehouse": ["make me a tree house"], "greenhouse": ["build a green house"], "tower": ["put up a tower", "build a tall watch tower"], "barn": ["build a barn"], "crop farm": ["make a farm", "make a wheat farm"], "iron farm": ["build an iron farm", "make me an iron golem farm"], "XP farm": ["make an xp farm", "build a mob grinder", "i want an experience farm"], "sugar cane farm": ["make a sugar cane farm"], "bamboo farm": ["build a bamboo farm"], "animal pen": ["make a pen for my cows", "build an animal pen"],
         "pool": ["make a swimming pool"], "fountain": ["build a fountain"], "garden": ["make a garden", "make a flower garden"], "bridge": ["build a bridge", "make a bridge 20 blocks long"], "wall": ["build a wall"], "pyramid": ["make a pyramid"], "well": ["build a well"],
         "staircase": ["build some stairs", "make a staircase"], "mine": ["make a mineshaft"], "nether portal": ["make a nether portal"], "shop": ["build a shop"], "statue": ["make a statue"], "arena": ["build an arena"]}
 
@@ -80,7 +82,7 @@ SAID = {"house": ["make a little house", "build me a house", "can you build a bi
 @pytest.mark.parametrize("kind, said", [(k, s) for k, l in SAID.items() for s in l])
 def test_say_it_and_its_there(game, kind, said):
     asked = nox.handle(said)
-    assert asked.startswith("Build a") and kind in asked and not game.typed                # nothing before the yes
+    assert asked.startswith("Build a") and (kind in asked or kind == "house") and not game.typed                # nothing before the yes
     assert nox.handle("yes").endswith("is ready") and game.typed[0] == "/reload"
     last = nox.BUILD.book()["built"][-1]
     blocks = B.turn(B.plan(last["want"]), tuple(last["at"]), last["yaw"])
@@ -126,8 +128,8 @@ def test_places(game):
 def test_without_cheats_he_builds_by_hand(tmp_path, monkeypatch, sandbox):
     g = Game(tmp_path / "play", monkeypatch, cheats=False)
     nox.handle("build a little house")
-    assert "Cheats are off" in nox.PENDING.now["body"] and "oak planks" in nox.PENDING.now["body"]
-    assert "I'm building the little oak house" in nox.handle("yes") and not g.typed
+    assert "Cheats are off" in nox.PENDING.now["body"] and "Carry about" in nox.PENDING.now["body"]
+    assert "I'm building the small" in nox.handle("yes") and not g.typed
     assert re.fullmatch(r"build nox-build\.schem -?\d+ -?\d+ -?\d+", g.told[-1]) and (g.folder / "schematics/nox-build.schem").exists()
     with pytest.raises(nox.NoxError, match="turn on cheats"):
         nox.handle("make a road to 100 100")
@@ -173,3 +175,70 @@ def test_not_in_the_game(monkeypatch, sandbox):
     with pytest.raises(nox.NoxError, match="Open Minecraft"):
         nox.BUILD.talk("make a house in minecraft")
     assert "lighthouse" in nox.handle("what can you build in Minecraft?")
+
+
+def there(game, spec):
+    last = nox.BUILD.book()["built"][-1]
+    assert last["want"]["spec"] == json.loads(json.dumps(spec))
+    return all(game.world.at(*k) == b for k, b in B.turn(B.plan(last["want"]), tuple(last["at"]), last["yaw"]).items())
+
+
+def test_change_the_house_before_and_after(game):
+    assert "modern house" in nox.handle("I think I want a modern house")
+    first = nox.BUILD.asked["spec"]
+    assert "red nether brick roof" in nox.handle("make the roof red") and "pool" in nox.handle("add a pool")
+    spec = nox.BUILD.asked["spec"]
+    assert spec["roof"] == "red_nether_brick" and "pool" in spec["extras"] and not game.typed
+    nox.handle("yes")
+    assert there(game, spec) and len(nox.BUILD.book()["built"]) == 1
+    old = B.turn(B.plan(nox.BUILD.book()["built"][-1]["want"]), game.at, 0)
+    game.at = (900, 64, 900)                                    # he walked away: it still changes the same house
+    assert nox.handle("make it japanese").endswith("instead?") and nox.handle("yes").endswith("is ready")
+    now = nox.BUILD.book()["built"]
+    assert len(now) == 1 and now[0]["want"]["spec"]["style"] == "japanese" and there(game, now[0]["want"]["spec"])
+    new = B.turn(B.plan(now[0]["want"]), tuple(now[0]["at"]), 0)
+    assert not [k for k, b in old.items() if b not in ("air", "grass_block", "dirt") and k not in new and game.world.at(*k) == b]
+    assert first != spec
+
+
+def test_other_talk_isnt_about_the_house(game):
+    nox.handle("build a modern house")
+    nox.handle("yes")
+    for said in ("add milk to my list", "make a timer for 5 minutes", "put on some music", "remove the reminder", "turn off the lights", "i want a sandwich", "without you i'd be lost"):
+        assert nox.BUILD.talk(said) is None, said
+
+
+def test_iron_farm_brings_villagers_and_takes_them_away(game):
+    nox.handle("build an iron farm")
+    assert "one night" in nox.PENDING.now["body"]
+    nox.handle("yes")
+    assert sum(t.startswith("summon minecraft:villager") for t in game.told) == 3 and sum("zombie" in t for t in game.told) == 1
+    nox.handle("take down the iron farm")
+    nox.handle("yes")
+    assert any(t.startswith("kill @e[type=minecraft:villager,x=") for t in game.told)
+
+
+def test_farms_he_cant_make(game, tmp_path, monkeypatch):
+    with pytest.raises(nox.NoxError, match="can't make a gold farm yet"):
+        nox.handle("build a gold farm")
+
+
+def test_farms_need_cheats(tmp_path, monkeypatch, sandbox):
+    Game(tmp_path / "play", monkeypatch, cheats=False)
+    with pytest.raises(nox.NoxError, match="cheats"):
+        nox.handle("build an xp farm")
+
+
+def test_build_a_schematic_from_downloads(game, tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    (home / "Downloads").mkdir(parents=True)
+    monkeypatch.setattr(nox, "FOLDERS", {"downloads": home / "Downloads"})
+    with pytest.raises(nox.NoxError, match="don't see any schematics"):
+        nox.handle("build the schematic")
+    (home / "Downloads/cool_tower.schem").write_bytes(B.schematic({(x, y, 0): "stone_bricks" for x in range(3) for y in range(9)})[1])
+    assert nox.handle("build the cool tower schematic") == "Build a cool_tower.schem here?"
+    nox.handle("yes")
+    assert sum(b == "stone_bricks" for b in game.world.b.values()) == 27
+    nox.handle("undo the last build")
+    nox.handle("yes")
+    assert not any(b == "stone_bricks" for b in game.world.b.values())

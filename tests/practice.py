@@ -7,9 +7,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 import builds as B
 
 REAL = json.loads((Path(__file__).parent / "blocks.json").read_text())
-THIN = re.compile(r"air|water|.*_door|ladder|lantern|wheat|carrots|potatoes|beetroots|poppy|dandelion|cornflower|allium|azure_bluet|oxeye_daisy|.*_tulip|nether_portal|.*_fence_gate|.*_fence$")
-WALK = re.compile(r"air|water|.*_door|ladder|wheat|carrots|potatoes|beetroots|poppy|dandelion|cornflower|allium|azure_bluet|oxeye_daisy|.*_tulip|nether_portal|.*_fence_gate|lava")
-GLOW = {"lantern": 15, "sea_lantern": 15, "nether_portal": 11}
+THIN = re.compile(r"air|water|.*_door|ladder|lantern|wheat|carrots|potatoes|beetroots|poppy|dandelion|cornflower|allium|azure_bluet|oxeye_daisy|.*_tulip|nether_portal|.*_fence_gate|.*_fence$|.*_pane|.*_trapdoor|.*_carpet|.*_leaves|campfire|soul_lantern")
+WALK = re.compile(r"air|water|.*_door|ladder|wheat|carrots|potatoes|beetroots|poppy|dandelion|cornflower|allium|azure_bluet|oxeye_daisy|.*_tulip|nether_portal|.*_fence_gate|lava|.*_carpet")
+GLOW = {"lantern": 15, "soul_lantern": 10, "campfire": 15, "sea_lantern": 15, "nether_portal": 11}
 NEAR = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
 name = lambda b: b.split("[")[0]
 
@@ -123,7 +123,8 @@ def grade(want, yaw=0, world=None, at=None):
     """[what's wrong with it], after building it with the real commands."""
     world = world or World(flat=True)
     at = at or (0, 64, 0)
-    blocks, bad = B.turn(B.plan(want), at, yaw), []
+    p = B.plan(want)
+    blocks, bad = B.turn(p, at, yaw), []
     for c in B.commands(blocks):
         try:
             world.run(c)
@@ -137,7 +138,7 @@ def grade(want, yaw=0, world=None, at=None):
     kind = want["kind"]
     near = lambda k: any((k[0] + dx, k[1] + dy, k[2] + dz) in walk for dx in (-1, 0, 1) for dy in (-1, 0, 1, -2) for dz in (-1, 0, 1))
     for k, b in blocks.items():                                # you can get to the things you use
-        if re.match(r"chest|.*_bed\[part=foot|crafting_table|furnace", b) and not near(k):
+        if re.match(r"chest|.*_bed\[part=foot|crafting_table|furnace", b) and not near(k) and kind != "iron farm":
             bad.append(f"can't get to the {name(b)}")
     if kind == "nether portal" and not any(name(world.at(*k)) == "nether_portal" for k in walk):
         bad.append("can't get in")
@@ -148,7 +149,7 @@ def grade(want, yaw=0, world=None, at=None):
     for k, b in blocks.items():                                # things that need something to hold them
         n, (x, y, z) = name(b), k
         under, over = name(world.at(x, y - 1, z)), name(world.at(x, y + 1, z))
-        if n == "lantern":
+        if n in ("lantern", "soul_lantern"):
             hold = over if "hanging=true" in b else under
             if WALK.fullmatch(hold) or hold == "lantern":
                 bad.append(f"a lantern has nothing to hold it ({hold})")
@@ -166,7 +167,7 @@ def grade(want, yaw=0, world=None, at=None):
             bad.append("something is on top of the farmland")
         if n == "farmland" and not any(name(world.at(x + dx, y, z + dz)) == "water" for dx in range(-4, 5) for dz in range(-4, 5)):
             bad.append("farmland is too far from water")
-        if n == "water" and kind != "mine":
+        if n == "water" and kind != "mine" and "farm" not in kind or n == "water" and kind == "crop farm":
             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 if name(world.at(x + dx, y, z + dz)) == "air" and not (kind == "fountain" and y > at[1]):
                     bad.append("the water leaks out")
@@ -177,13 +178,11 @@ def grade(want, yaw=0, world=None, at=None):
         if k in held:
             continue
         held.add(k)
-        todo += [n for n in ((k[0] + d[0], k[1] + d[1], k[2] + d[2]) for d in NEAR) if n in solid and n not in held]
+        todo += [n for n in ((k[0] + a, k[1] + b, k[2] + c) for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) if abs(a) + abs(b) + abs(c) < 3) if n in solid and n not in held]      # roof steps touch by their edges
     if solid - held:
         bad.append(f"{len(solid - held)} blocks float in the air, like {blocks[min(solid - held)]}")
     if kind in ("house", "greenhouse"):                  # closed: no way out but the door
-        s = B.side(yaw)
-        fwd = B.STEP[B.COMPASS[s]]
-        inside = next(k for d in range(3, 8) for k in [(at[0] + fwd[0] * d, at[1] + 1, at[2] + fwd[1] * d)] if name(world.at(*k)) == "air" and name(blocks.get((k[0] - fwd[0], k[1], k[2] - fwd[1]), "")) != "x" and k[0] * fwd[0] + k[2] * fwd[1] > (at[0] * fwd[0] + at[2] * fwd[1]) + 3)
+        inside = next(iter(B.turn({getattr(p, "inside", (0, 1, 5)): "air"}, at, yaw)))
         seen, todo = {inside}, [inside]
         while todo:
             k = todo.pop()
@@ -192,7 +191,7 @@ def grade(want, yaw=0, world=None, at=None):
                 break
             for d in NEAR:
                 n = tuple(a + b for a, b in zip(k, d))
-                if n not in seen and name(world.at(*n)) in ("air", "lantern", "ladder", "wheat", "carrots", "potatoes") or n not in seen and name(world.at(*n)).endswith("_fence"):
+                if n not in seen and name(world.at(*n)) in ("air", "lantern", "soul_lantern", "ladder", "wheat", "carrots", "potatoes") or n not in seen and name(world.at(*n)).endswith("_carpet") or n not in seen and name(world.at(*n)).endswith("_fence"):
                     seen.add(n)
                     todo.append(n)
         light = {k: GLOW[name(b)] for k, b in blocks.items() if name(b) in GLOW}      # monsters only come where it's fully dark
@@ -207,6 +206,7 @@ def grade(want, yaw=0, world=None, at=None):
         dark = [k for k in seen if k[1] == at[1] and not light.get(k)] if "there's a hole in it" not in bad else []
         if dark:
             bad.append(f"{len(dark)} dark spots inside")
+            want["dark"] = [tuple(a - b for a, b in zip(k, at)) for k in dark[:6]]
     for c in B.undo_commands(blocks):
         world.run(c)
     if any(world.at(*k) == b for k, b in blocks.items() if b != "air" and not b.startswith("water")):
@@ -218,7 +218,10 @@ def every(looks=None):
     for kind in B.KINDS:
         for size in (0, 1, 2):
             for look in looks or B.LOOKS:
-                yield {"kind": kind, "size": size, "look": look, "long": None}
+                if kind != "house":
+                    yield {"kind": kind, "size": size, "look": look, "long": None}
+    if looks is None or "oak" in looks:
+        yield from ({"kind": "house", "size": h["size"], "look": "oak", "long": None, "spec": h} for h in B.homes.catalog()[:: 1 if looks == "all" else 23])
 
 
 COLORS = {"glass": (190, 225, 235), "water": (60, 110, 230), "lantern": (255, 200, 90), "sea_lantern": (220, 245, 240), "grass_block": (105, 160, 70), "dirt_path": (165, 135, 80), "gravel": (135, 130, 128), "farmland": (100, 65, 40), "ladder": (150, 115, 65),
