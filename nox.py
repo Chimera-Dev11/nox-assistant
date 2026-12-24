@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.39.0"
+VERSION = "0.40.0"
 
 
 class NoxError(Exception):
@@ -61,7 +61,7 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto"}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "panic": True}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
@@ -117,7 +117,7 @@ def save_settings(changes):
 # ================================================================ jobs
 JOB = threading.local()          # .cancel: an Event that Stop sets; .depth: sequences in sequences
 HOOKS = {"stop": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
-         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "lesson": lambda: None, "language": lambda pick: None, "trick": lambda name: None, "later": lambda words: None, "douse": lambda: None, "rain": lambda how: None, "say": lambda text: None, "slide": lambda kind, value: None,
+         "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "lesson": lambda: None, "panic": lambda on: None, "language": lambda pick: None, "trick": lambda name: None, "later": lambda words: None, "douse": lambda: None, "rain": lambda how: None, "say": lambda text: None, "slide": lambda kind, value: None,
          "step": lambda text: None, "speak": lambda text: None}
 
 
@@ -4870,6 +4870,78 @@ def short_title(part):
     return words if len(words) <= 60 else words[:60].rsplit(" ", 1)[0]
 
 
+# ---- panic mode
+class Panic:
+    """Looks for a few real signs that somebody is in the Mac. It only sees these: a remote connection, a new app that starts by itself,
+    and somebody guessing the iPad code. It can't see every kind of hacking, and it never sends anything."""
+    WORDS = re.compile(r"(?:(?:turn on |start |go )?panic(?: mode)?(?: on)?!*|(?:help[\s,]+)?(?:i'm|im|i am|we're) (?:being |getting )?hacked|i (?:got|have been|was) hacked|(?:somebody|someone)(?:'s| is) hacking (?:me|us|my (?:mac|computer)))", re.I)
+    DONE = re.compile(r"(?:(?:turn off|stop|end|cancel) )?panic(?: mode)?(?: off| over)?|(?:i'm|im|i am|we're) (?:safe|okay|ok)(?: now)?|(?:turn (?:the )?wi-?fi (?:back )?on|turn (?:back )?on (?:the )?wi-?fi)", re.I)
+    PORTS = {"22": "Remote Login", "5900": "Screen Sharing", "3283": "Remote Management"}
+    WAIT = 10
+
+    def __init__(self):
+        self.on, self.guesses = False, False
+
+    @staticmethod
+    def folders():
+        return HOME / "Library/LaunchAgents", Path("/Library/LaunchAgents"), Path("/Library/LaunchDaemons")
+
+    def load(self):
+        try:
+            return json.loads((BASE / "panic.json").read_text())
+        except (OSError, ValueError):
+            return None
+
+    def fine(self, *keys):
+        """"It's me": these don't count again."""
+        write_json(BASE / "panic.json", sorted({*(self.load() or []), *keys}))
+
+    def signs(self):
+        """[(key, words, is it serious)], without the ones you said are fine."""
+        found = []
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            for line in subprocess.run(["netstat", "-an", "-p", "tcp"], capture_output=True, text=True, timeout=5).stdout.splitlines():
+                bits = line.split()
+                if len(bits) < 6 or bits[5] != "ESTABLISHED":
+                    continue
+                port, who = bits[3].rsplit(".", 1)[-1], bits[4].rsplit(".", 1)[0]
+                if port in self.PORTS and who not in ("127.0.0.1", "::1"):
+                    found.append((f"in:{port}:{who}", f"Another computer, {who}, is connected to your Mac with {self.PORTS[port]}.", True))
+        if self.guesses:
+            found.append(("code", "Somebody guessed the iPad code wrong five times.", True))
+        starts = [(f"start:{p}", f"Something new starts by itself on your Mac: {p.stem}. It could just be an app you installed.", False)
+                  for d in self.folders() if d.is_dir() for p in sorted(d.glob("*.plist"))]
+        known = self.load()
+        if known is None:                                      # the first look: what's there now is normal
+            self.fine(*(k for k, _, _ in starts))
+            known = [k for k, _, _ in starts]
+        return [s for s in found + starts if s[0] not in known]
+
+    @staticmethod
+    def wifi(on):
+        """Turns the Wi-Fi on or off. False if there's no Wi-Fi or macOS said no."""
+        try:
+            ports = subprocess.run(["networksetup", "-listallhardwareports"], capture_output=True, text=True, timeout=5).stdout
+            name = re.search(r"Hardware Port: Wi-Fi\nDevice: (\w+)", ports)
+            return bool(name) and subprocess.run(["networksetup", "-setairportpower", name[1], "on" if on else "off"], capture_output=True, timeout=10).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            return False
+
+
+PANIC = Panic()
+
+
+def panic_talk(text):
+    t = clean(text).strip(" .!?").replace("\u2019", "'")
+    if PANIC.on and PANIC.DONE.fullmatch(t):
+        HOOKS["panic"](False)
+        return "Panic mode is off"
+    if PANIC.WORDS.fullmatch(t):
+        HOOKS["panic"](True)
+        return "Panic mode"
+    return None
+
+
 class Reader:
     """He looks at the whole page first, says what's there, and reads the part you pick."""
     MOST, WAIT = 4, 120
@@ -7706,6 +7778,8 @@ def handle(text, early=()):
         return "Okay, never mind"
     if reply := answer_pending(text):
         return reply
+    if reply := panic_talk(text):
+        return reply
     if picked := READER.pick(text):                       # "which one should I read?"
         return picked
     short = text.strip(" .!?,")
@@ -9139,6 +9213,8 @@ class Nox:
         self.lesson_asked = 0
         HOOKS["lesson"] = lambda: setattr(self, "lesson_asked", time.time())
         HOOKS["nox_off"] = lambda: self.engine.off()
+        HOOKS["panic"] = lambda on: threading.Timer(.3, self.panic if on else self.calm).start()      # after this command ends, because panic stops it
+        self.panic_timer = None
 
     def douse(self):
         """Rainfall: whatever else was going stops, it rains, and he turns off when the fire is out."""
@@ -9552,6 +9628,8 @@ class Nox:
                     print("notes:", repr(e), file=sys.stderr, flush=True)
             with contextlib.suppress(Exception):
                 self.make_room()
+            with contextlib.suppress(Exception):
+                self.watch()
             if ear := self.dozing:
                 with contextlib.suppress(Exception):
                     import psutil
@@ -9612,6 +9690,65 @@ class Nox:
                               "active": autopilot_running(), "said": BARITONE_SAYS.findall(log)[-4:],
                               "instances": [i.parent.name for i in
                                             (PRISM_DATA / "instances").glob("*/instance.cfg")]}}
+
+    # ---- panic mode
+    def watch(self):
+        """Called every few seconds. A serious sign starts a countdown; a small one only asks."""
+        if PANIC.on or not load_settings()["panic"] or self.drop and self.drop["do"] == "panic":
+            return
+        if signs := sorted(PANIC.signs(), key=lambda s: not s[2]):
+            serious = signs[0][2]
+            self.drop = {"do": "panic", "name": "", "at": time.time(), "keys": [s[0] for s in signs], "left": PANIC.WAIT if serious else 0,
+                         "title": "This could be hacking" if serious else "Did you just install something?", "body": " ".join(s[1] for s in signs[:3])}
+            if serious:
+                self.voice.speak(f"This could be hacking. I'll turn off the Wi-Fi in {PANIC.WAIT} seconds. If it's you, tap it's me")
+                self.panic_timer = threading.Timer(PANIC.WAIT, self.panic)
+                self.panic_timer.daemon = True
+                self.panic_timer.start()
+
+    def panic(self):
+        """Stops everything, closes the ways in, turns off the Wi-Fi, and says what it found."""
+        if PANIC.on:
+            return
+        PANIC.on = True
+        signs = [s for s in PANIC.signs() if s[2]] or PANIC.signs()      # looked at first: they're gone once the Wi-Fi is
+        self.stop(True)
+        self.remote.stop()
+        VAULT.lock()
+        off = PANIC.wifi(False)
+        time.sleep(2 if off else 0)
+        still = online()
+        net = "I turned off the Wi-Fi." if off and not still else ("The Wi-Fi is off, but" if off else "I couldn't turn off the Wi-Fi, and") + " your Mac is still online. Pull out the internet cable." if still else "Your Mac is offline."
+        found = " ".join(s[1] for s in signs[:3]) or "I didn't find anything I know how to spot, but that doesn't prove you're safe."
+        self.drop = {"do": "panic", "name": "", "at": time.time(), "keys": [], "left": 0, "title": "Panic mode is on", "on": True,
+                     "body": f"I stopped what I was doing, locked your passwords and disconnected your iPad. {net} {found} Next: tell an adult you trust, and change your important passwords from your phone."}
+        self.voice.speak(f"Panic mode is on. {net} {found} Tell an adult you trust, and change your passwords from your phone")
+
+    def calm(self):
+        PANIC.on = PANIC.guesses = False
+        self.drop = None
+        PANIC.wifi(True)
+        if load_settings()["remote"]:
+            with contextlib.suppress(NoxError):
+                self.remote.start()
+
+    def ui_panic(self, do):
+        """The buttons on the panic panel."""
+        drop = self.drop if self.drop and self.drop["do"] == "panic" else {}
+        if do == "off":
+            run(["osascript", "-e", 'tell application "System Events" to shut down'])
+            return
+        if self.panic_timer:
+            self.panic_timer.cancel()
+        if do == "now":
+            HOOKS["panic"](True)
+        elif do == "calm":
+            self.calm()
+        elif do == "me":
+            PANIC.guesses = False
+            PANIC.fine(*(k for k in drop.get("keys", []) if k != "code"))
+            self.voice.stop()
+            self.drop = None
 
     def make_room(self, now=None):
         """Called every few seconds. Only looks at how much memory is free, never at which app uses it."""
@@ -9827,6 +9964,8 @@ class Nox:
         """What the panel at the top should ask for. Never has a password in it."""
         VAULT.tick()
         want = self.drop or {"do": "save", "name": ""}
+        if want["do"] == "panic":
+            return {**{k: want.get(k) for k in ("do", "title", "body", "on")}, "left": max(0, round(want["at"] + want["left"] - time.time())) if want["left"] else 0}
         host, app, name = want.get("host", ""), want.get("app", ""), want["name"]
         old = VAULT.find(name) if VAULT.key and name and want["do"] != "offer" else None
         fits = VAULT.for_page(host, app) if VAULT.key and want["do"] == "offer" else []
@@ -10415,7 +10554,7 @@ def make_drop(nox):
         def show(self):
             self.hide()
             # an unasked offer doesn't take the keyboard, so you can keep typing
-            quiet = nox.drop["do"] in ("offer", "warn", "wake") and not nox.drop.get("yes")
+            quiet = nox.drop["do"] in ("offer", "warn", "wake", "panic") and not nox.drop.get("yes")
             screen = A.NSScreen.mainScreen() or A.NSScreen.screens()[0]
             f = screen.visibleFrame()
             frame = A.NSMakeRect(f.origin.x + (f.size.width - WIDTH) / 2, f.origin.y + f.size.height - HEIGHT, WIDTH, HEIGHT)
@@ -10694,7 +10833,7 @@ class Remote:
             if not hmac.compare_digest(self.code.encode(), str(code).encode()):
                 self.tries += 1
                 if self.tries >= 5:
-                    self.code = None
+                    self.code, PANIC.guesses = None, True
                 return None
             self.code, key = None, secrets.token_urlsafe(32)
             self.save([*self.devices(), {"id": secrets.token_hex(6), "name": name, "added": time.time(),

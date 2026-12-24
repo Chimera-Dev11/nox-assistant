@@ -4,6 +4,7 @@ import http.client
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -3677,3 +3678,98 @@ def test_no_second_file_means_maybe(guard, monkeypatch):
     monkeypatch.setattr(nox, "SECOND", fresh)
     (nox.BASE / "guard2.bin").unlink()
     assert guard.warn("https://zorblat.com")["answer"] == "maybe"
+
+
+# ---- panic mode
+NETSTAT = """Active Internet connections (including servers)
+Proto Recv-Q Send-Q  Local Address          Foreign Address        (state)
+tcp4       0      0  192.168.1.5.22         203.0.113.9.51515      ESTABLISHED
+tcp4       0      0  192.168.1.5.51000      140.82.112.3.22        ESTABLISHED
+tcp4       0      0  127.0.0.1.5900         127.0.0.1.50000        ESTABLISHED
+tcp4       0      0  *.22                   *.*                    LISTEN
+"""
+
+
+@pytest.fixture
+def panic(monkeypatch, tmp_path):
+    did, real = [], subprocess.run
+
+    class Out:
+        returncode, stdout, stderr = 0, "", ""
+
+    def fake(cmd, **k):
+        if cmd[0] not in ("netstat", "networksetup"):
+            return real(cmd, **k)
+        did.append(cmd[1:])
+        out = Out()
+        out.stdout = fake.net if cmd[0] == "netstat" else "Hardware Port: Wi-Fi\nDevice: en1\n"
+        return out
+    fake.net = ""
+    monkeypatch.setattr(nox.subprocess, "run", fake)
+    monkeypatch.setattr(nox, "online", lambda: False)
+    monkeypatch.setattr(nox.time, "sleep", lambda s: None)
+    (tmp_path / "Library/LaunchAgents").mkdir(parents=True)
+    monkeypatch.setattr(nox.Panic, "folders", staticmethod(lambda: (tmp_path / "Library/LaunchAgents",)))
+    nox.PANIC.__init__()
+    app = nox.Nox()
+    said = []
+    monkeypatch.setattr(app.voice, "speak", lambda text, **k: said.append(text))
+    app.fake, app.did, app.said, app.items = fake, did, said, tmp_path / "Library/LaunchAgents"
+    yield app
+    if app.panic_timer:
+        app.panic_timer.cancel()
+    nox.PANIC.__init__()
+
+
+def test_nothing_wrong_means_no_panic(panic):
+    (panic.items / "com.spotify.plist").write_text("x")
+    panic.watch()
+    panic.watch()
+    assert panic.drop is None and not nox.PANIC.on and not panic.said
+
+
+def test_somebody_connected_starts_a_countdown_and_its_me_stops_it(panic):
+    panic.fake.net = NETSTAT
+    panic.watch()
+    assert "203.0.113.9" in panic.drop["body"] and "140.82" not in panic.drop["body"] and panic.ui_drop()["left"] > 5
+    panic.ui_panic("me")
+    assert panic.drop is None and panic.panic_timer.finished.is_set()
+    panic.watch()
+    assert panic.drop is None                                  # it was him, so it isn't asked again
+
+
+def test_a_new_startup_item_only_asks(panic):
+    panic.watch()
+    (panic.items / "com.weird.plist").write_text("x")
+    panic.watch()
+    assert "com.weird" in panic.drop["body"] and panic.drop["left"] == 0 and panic.panic_timer is None
+
+
+def test_panic_turns_off_the_wifi_and_calm_brings_it_back(panic):
+    panic.fake.net = NETSTAT
+    panic.panic()
+    assert ["-setairportpower", "en1", "off"] in panic.did and "203.0.113.9" in panic.drop["body"] and "I turned off the Wi-Fi" in panic.said[-1]
+    panic.ui_panic("calm")
+    assert panic.did[-1] == ["-setairportpower", "en1", "on"] and not nox.PANIC.on and panic.drop is None
+
+
+def test_panic_tells_the_truth_when_a_cable_is_plugged_in(panic, monkeypatch):
+    monkeypatch.setattr(nox, "online", lambda: True)
+    panic.panic()
+    assert "still online. Pull out the internet cable" in panic.drop["body"] and "doesn't prove you're safe" in panic.drop["body"]
+
+
+def test_say_panic(monkeypatch):
+    did = []
+    monkeypatch.setitem(nox.HOOKS, "panic", did.append)
+    for words in ("panic mode", "panic!", "I'm being hacked", "somebody is hacking me"):
+        assert nox.handle(words) == "Panic mode"
+    monkeypatch.setattr(nox.PANIC, "on", True)
+    assert nox.handle("I'm safe") == "Panic mode is off" and did == [True] * 4 + [False]
+
+
+def test_five_wrong_codes_are_a_sign(panic):
+    panic.remote.new_code()
+    for _ in range(5):
+        panic.remote.pair("x", "iPad")
+    assert ("code" in [k for k, _, _ in nox.PANIC.signs()])
