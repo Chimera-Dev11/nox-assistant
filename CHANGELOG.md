@@ -2,6 +2,14 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.39.0
+
+**New**
+- He looks at the whole page before he reads. He skips the menus, buttons, cookie questions and lists of links, tells you what's there, and asks which part you want. Say "read that out loud", "the second one", "the one about eruptions" or "all of it"
+- "Check my screen" and "explain this simply" start with the important part too
+- Links get a second look. When the first check says yes or maybe, Nox checks again on the Mac: a list of about 390,000 reported scam sites, how well known the site is, and a bigger model that learned from about 740,000 addresses
+- On a final test with 1,874 new scams and 7,834 real sites, a yes or a no was right 99.4 times out of 100. One scam got a yes. He says maybe about half the time, because an address alone often isn't enough
+
 ## 0.38.0
 
 **New**

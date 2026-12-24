@@ -42,6 +42,7 @@ def sandbox(tmp_path, monkeypatch):
     nox.LATER.clear()
     nox.HANDS.__init__()
     nox.UNREAD.update(text="", at=0)
+    nox.READER.__init__()
     nox.LOOKUP.__init__()
     nox.CACHE.clear()
     nox.EARS.__init__()
@@ -3484,6 +3485,7 @@ def test_what_puts_him_to_sleep(monkeypatch):
 @pytest.fixture
 def guard():
     (nox.BASE / "guard.bin").write_bytes((Path(nox.__file__).parent / "guard.bin").read_bytes())
+    (nox.BASE / "guard2.bin").symlink_to(Path(nox.__file__).parent / "guard2.bin")
     g = nox.GUARD
     g.weights, g.seen_at = None, 0
     g.jobs.clear()
@@ -3566,3 +3568,112 @@ def test_only_paired_devices_get_the_little_model(remote, guard):
     assert remote.ask("/guard.bin")[0] == 404
     cookie = remote.ask("/pair", {"code": remote.remote.new_code()})[2]
     assert remote.ask("/guard.bin", cookie=cookie)[0] == 200
+
+
+# ---- reading the screen: look at all of it, then ask
+class FakePage(nox.Screen):
+    """A page made of (role, extra, children) like the ones macOS gives."""
+    def __init__(self, tree):
+        self.tree = tree
+
+    def window(self):
+        return self.tree
+
+    def get(self, item, what):
+        role, extra, inside = item
+        return {"AXRole": role, "AXChildren": inside, "AXSubrole": extra.get("sub"), "AXValue": extra.get("text"), "AXTitle": extra.get("title")}.get(what)
+
+
+def words_(text):
+    return ("AXStaticText", {"text": text}, [])
+
+
+def head_(text):
+    return ("AXHeading", {"title": text}, [])
+
+
+def link_(text):
+    return ("AXLink", {}, [words_(text)])
+
+
+def search_page():
+    return FakePage(("AXWindow", {}, [
+        ("AXToolbar", {}, [words_("google.com/search?q=volcanoes")]),
+        ("AXWebArea", {}, [
+            ("AXGroup", {"sub": "AXLandmarkNavigation"}, [link_("Gmail"), link_("Images"), link_("Sign in"), words_("Google Search Images Maps Play YouTube News Gmail Drive More")]),
+            ("AXGroup", {}, [head_("We value your privacy"), words_("We use cookies to make this site better for you. Accept them all or choose which ones you want.")]),
+            ("AXGroup", {"sub": "AXLandmarkMain"}, [
+                head_("How volcanoes work - National Geographic Kids and Friends"), words_("https://kids.example.org \u203a volcanoes"),
+                words_("Hot melted rock called magma rises because it is lighter than the rock around it. When the pressure gets too high, the volcano erupts and the magma becomes lava."),
+                head_("Famous eruptions"), words_("Mount Vesuvius buried Pompeii in the year 79. Krakatoa was heard thousands of kilometers away in 1883."),
+                head_("Related searches"), link_("volcano for kids to learn about at home today"), link_("volcano project ideas that are easy to make")]),
+            ("AXGroup", {}, [head_("Volcano quiz"), words_("Which kind of rock comes from lava that cooled down fast? Pick the best answer.")]),
+            ("AXGroup", {"sub": "AXLandmarkContentInfo"}, [words_("About Terms Privacy Help Send feedback and a long line of small print at the bottom.")])])]))
+
+
+@pytest.fixture
+def reading(monkeypatch):
+    said = []
+    monkeypatch.setitem(nox.HOOKS, "say", said.append)
+    monkeypatch.setattr(nox, "picked_text", lambda: "")
+    monkeypatch.setattr(nox, "page_parts", lambda: nox.worth_reading(search_page().parts()))
+    return said
+
+
+def test_he_looks_at_it_all_and_asks_before_reading(reading):
+    asked = nox.handle("read this to me")
+    assert asked == "The main thing is: How volcanoes work. There's also: Famous eruptions, and Volcano quiz. Which one should I read? Or say all of it"
+    assert nox.JOB.waits and reading == [asked]
+
+
+@pytest.mark.parametrize("answer, starts", [("yeah", "Hot melted"), ("read that out loud", "Hot melted"), ("the first one", "Hot melted"), ("number two", "Mount Vesuvius"), ("the last one", "Which kind"), ("read the quiz", "Which kind"),
+                                            ("famous eruptions", "Mount Vesuvius"), ("the one about eruptions", "Mount Vesuvius"), ("all of it", "How volcanoes work"), ("no thanks", "Okay")])
+def test_pick_what_to_read(reading, answer, starts):
+    nox.handle("read this to me")
+    assert nox.handle(answer).startswith(starts)
+
+
+def test_he_never_reads_the_junk(reading):
+    nox.handle("read this to me")
+    everything = nox.handle("read everything")
+    for junk in ("Gmail", "cookies", "https", "Terms", "for kids to learn", "google.com"):
+        assert junk not in everything
+
+
+def test_other_commands_still_work_while_he_waits(reading, opened):
+    nox.handle("read this to me")
+    assert nox.READER.pick("open volcano quiz") is None and nox.READER.pick("what time is it") is None and nox.READER.pick("volume 40") is None
+    assert nox.handle("read the second one").startswith("Mount") and nox.READER.pick("okay") is None and nox.handle("the third one").startswith("Which kind")
+    nox.READER.at -= 500
+    assert nox.READER.pick("the second one") is None
+
+
+def test_a_page_with_one_thing_is_just_read(reading, monkeypatch):
+    page = FakePage(("AXWindow", {}, [head_("A letter"), words_(BILL)]))
+    monkeypatch.setattr(nox, "page_parts", lambda: nox.worth_reading(page.parts()))
+    assert nox.handle("read this to me") == BILL
+
+
+# ---- the second look
+def test_a_yes_or_maybe_gets_a_second_look_but_a_no_is_final(guard, monkeypatch):
+    looked = []
+    monkeypatch.setattr(nox.SECOND, "look", lambda text: looked.append(text) or ("maybe", "x"))
+    for first, final in (("yes", "maybe"), ("maybe", "maybe"), ("no", "no")):
+        monkeypatch.setattr(guard, "ask", lambda text, first=first: (first, "iPad"))
+        assert guard.judge("zorblat.com")["answer"] == final
+    assert looked == ["zorblat.com"] * 2
+
+
+def test_reported_scams_and_well_known_sites(guard):
+    s = nox.SECOND
+    assert s.on_the_list("roblox.com.ge") and s.on_the_list("login.roblox.com.ge") and not s.on_the_list("roblox.com")
+    assert s.rank("google.com") < 1 < s.rank("sandiego.gov") < s.rank("zorblat-nobody.com")
+    assert s.split("a.b.shop.co.uk") == ("shop.co.uk", "shop", "co.uk", "a.b") and s.split("sandi.net")[0] == "sandi.net"
+    assert s.look("roblox.com.ge")[0] == "no" and s.look("sandiego.gov")[0] == "yes"
+
+
+def test_no_second_file_means_maybe(guard, monkeypatch):
+    fresh = nox.SecondLook()
+    monkeypatch.setattr(nox, "SECOND", fresh)
+    (nox.BASE / "guard2.bin").unlink()
+    assert guard.warn("https://zorblat.com")["answer"] == "maybe"

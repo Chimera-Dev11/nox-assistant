@@ -4,9 +4,9 @@ This process: menu bar, window, and everything Nox does.
 Listener process: microphone + speech model. Ollama: language model.
 Turning Nox off kills the listener and unloads the language model, so the RAM really comes back.
 """
-import ast, base64, collections, concurrent.futures, contextlib, copy, datetime, difflib, fcntl, functools, hashlib, hmac, json, math, os, queue
+import ast, base64, collections, concurrent.futures, contextlib, copy, datetime, difflib, fcntl, functools, hashlib, hmac, json, math, mmap, os, queue
 import http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
-import sqlite3, subprocess, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request, wave
+import sqlite3, struct, subprocess, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request, wave, zlib
 from pathlib import Path
 
 CONTEXT = 8192                   # how much the model can read at once
@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.38.0"
+VERSION = "0.39.0"
 
 
 class NoxError(Exception):
@@ -315,12 +315,13 @@ class Guard:
     SIZE, WAIT, HOLD = 65536, .8, 8                         # how long the iPad gets to answer, and how long it waits for a job
     BRANDS = {"paypal": "", "netflix": "", "microsoft": "microsoftonline live office", "apple": "icloud", "icloud": "apple", "amazon": "amazonaws", "google": "googleapis googleusercontent",
               "facebook": "", "instagram": "", "whatsapp": "", "roblox": "", "discord": "discordapp", "steam": "steampowered steamcommunity", "steampowered": "", "steamcommunity": "",
-              "coinbase": "", "binance": "", "metamask": "", "wellsfargo": "", "bankofamerica": "", "usps": "", "fedex": "", "spotify": "", "tiktok": "", "snapchat": "", "minecraft": "", "fortnite": "epicgames", "chatgpt": "openai", "youtube": "", "ebay": "", "walmart": "", "venmo": "", "cashapp": "cash"}
+              "coinbase": "", "binance": "", "metamask": "", "wellsfargo": "", "bankofamerica": "", "usps": "", "fedex": "", "spotify": "", "tiktok": "", "snapchat": "", "minecraft": "", "fortnite": "epicgames", "chatgpt": "openai", "youtube": "", "ebay": "", "walmart": "", "venmo": "", "cashapp": "cash",
+              "claude": "anthropic", "perplexity": "", "openai": "chatgpt", "midjourney": "", "deepseek": "", "grammarly": "", "telegram": "", "linkedin": "", "dropbox": "", "outlook": "live office microsoft", "santander": "", "bancomer": "bbva", "banorte": "", "mercadolibre": "mercadopago mercadolivre", "nintendo": "", "playstation": "", "epicgames": "fortnite", "curseforge": "", "modrinth": "", "trezor": "", "uniswap": "", "opensea": "", "kraken": "", "docusign": "", "shopify": "", "aliexpress": "alibaba"}
     REAL = set(("paypal.com paypal.me netflix.com microsoft.com microsoftonline.com live.com office.com office365.com outlook.com apple.com icloud.com amazon.com amazon.com.mx amazon.ca amazon.es amazon.co.uk amazon.de amazon.fr "
                 "amazon.it amazon.co.jp amazon.com.br google.com google.com.mx google.es facebook.com fb.com instagram.com whatsapp.com roblox.com discord.com discord.gg discordapp.com steampowered.com steamcommunity.com coinbase.com "
-                "binance.com metamask.io wellsfargo.com bankofamerica.com usps.com fedex.com spotify.com tiktok.com snapchat.com minecraft.net fortnite.com epicgames.com chatgpt.com openai.com youtube.com ebay.com walmart.com venmo.com cash.app").split())
-    WORDY = {"steam", "apple", "discord"}                     # also normal words, so they need a second bad sign
-    ANYONE = re.compile(r"(?:docs|sites|forms|drive)\.google\.com|(?:.+\.)?(?:github\.io|weebly\.com|wixsite\.com|blogspot\.com|pages\.dev|vercel\.app|netlify\.app|web\.app|firebaseapp\.com|herokuapp\.com|webflow\.io|godaddysites\.com|duckdns\.org|workers\.dev|r2\.dev|bit\.ly|tinyurl\.com|t\.co)")
+                "binance.com metamask.io wellsfargo.com bankofamerica.com usps.com fedex.com spotify.com tiktok.com snapchat.com minecraft.net fortnite.com epicgames.com chatgpt.com openai.com youtube.com ebay.com walmart.com venmo.com cash.app claude.ai claude.com anthropic.com perplexity.ai midjourney.com deepseek.com grammarly.com telegram.org linkedin.com dropbox.com mercadolibre.com nintendo.com playstation.com curseforge.com modrinth.com trezor.io uniswap.org opensea.io kraken.com docusign.com docusign.net shopify.com aliexpress.com").split())
+    WORDY = {"steam", "apple", "discord", "claude", "outlook", "kraken", "telegram", "perplexity"}                     # also normal words, so they need a second bad sign
+    ANYONE = re.compile(r"(?:docs|sites|forms|drive)\.google\.com|(?:.+\.)?(?:github\.io|weebly\.com|wixsite\.com|blogspot\.com|pages\.dev|vercel\.app|netlify\.app|web\.app|firebaseapp\.com|herokuapp\.com|webflow\.io|godaddysites\.com|duckdns\.org|workers\.dev|r2\.dev|glitch\.me|replit\.app|framer\.app|framer\.website|webcindario\.com|000webhostapp\.com|eu\.org|surge\.sh|carrd\.co|square\.site|mystrikingly\.com|myshopify\.com|wordpress\.com|azurewebsites\.net|windows\.net|amazonaws\.com|cloudfront\.net)|telegra\.ph|graph\.org|pastebin\.com|linktr\.ee|(?:is\.gd|cutt\.ly|rebrand\.ly|t\.ly|shorturl\.at|rb\.gy|qrco\.de)|(?:bit\.ly|tinyurl\.com|t\.co)")
     SECOND = {"co", "com", "org", "net", "gov", "ac", "edu", "gob"}
     BAIT = re.compile(r"log-?in|sign-?in|secur|verif|account|support|update|free|gift|nitro|bonus|wallet|confirm|unlock|billing|pay|help|claim|robux")
 
@@ -346,13 +347,14 @@ class Guard:
         path = re.sub(r"[^!-~]", "", p.path + ("?" + p.query if p.query else ""))
         return host.removeprefix("www.") + ("" if path in ("", "/") else path)
 
-    def pieces(self, text):
+    def pieces(self, text, size=0):
         """The link cut into bits, each turned into a number. ui.html has the same thing for the iPad."""
         def number(s):
             h = 2166136261
             for c in s.encode():
                 h = ((h ^ c) * 16777619) & 0xffffffff
-            return (h ^ (h >> 15)) % self.SIZE
+            return (h ^ (h >> 15)) % size
+        size = size or self.SIZE
         host, _, path = text.partition("/")
         path, out = path[:80], set()
         for tag, s, sizes in (("h", f"^{host}$", (2, 3, 4, 5)), ("p", "/" + path if path else "", (3, 4, 5))):
@@ -407,6 +409,14 @@ class Guard:
                 self.jobs.pop(key, None)
         return self.read(text), "Mac"
 
+    def decide(self, text):
+        """(answer, why, who). A no from the first look is final. A yes or a maybe always gets Nox's second look."""
+        first, by = self.ask(text)
+        if first == "no":
+            return "no", "The address looks like the ones scams use.", by
+        answer, why = SECOND.look(text)
+        return answer, why, f"{by}, then Nox"
+
     # ---- rules a model can't know
     def owner(self, host):
         """'login.paypal.co.uk' -> 'paypal'"""
@@ -453,16 +463,16 @@ class Guard:
         if "@" in urllib.parse.urlsplit(str(url) if "://" in str(url) else "https://" + str(url)).netloc:
             return {"answer": "no", "why": f"It hides where it really goes, which is {host}.", "by": "Mac"}
         if self.ANYONE.fullmatch(host):
-            answer, by = self.ask(text)
-            return {"answer": "no" if answer == "no" else "maybe", "why": "Anyone can make a page there, so don't type a password.", "by": by}
+            answer, why, by = self.decide(text)
+            return {"answer": "no", "why": why, "by": by} if answer == "no" else {"answer": "maybe", "why": "Anyone can make a page there, so don't type a password.", "by": by}
         if host in known_hosts() or self.real(host):
             return {"answer": "yes", "why": "It's a site I know.", "by": "Mac"}
         if brand := self.pretending(host):
             return {"answer": "no", "why": f"It looks like {brand.title()}, but it isn't their site.", "by": "Mac"}
         if re.fullmatch(r"[0-9.]+", host):
             return {"answer": "no", "why": "It's only numbers, with no name.", "by": "Mac"}
-        answer, by = self.ask(text)
-        return {"answer": answer, "why": {"yes": "The address looks normal.", "maybe": "I can't tell from the address.", "no": "The address looks like the ones scams use."}[answer], "by": by}
+        answer, why, by = self.decide(text)
+        return {"answer": answer, "why": why, "by": by}
 
     def warn(self, url):
         """What to add before opening a new site. If anything breaks, it just says maybe."""
@@ -474,7 +484,118 @@ class Guard:
             return {"answer": "maybe", "why": "I couldn't check the address.", "by": "Mac"}
 
 
+class SecondLook:
+    """When the little model says yes or maybe, Nox looks again with more to go on, always on the Mac:
+    a list of scam sites people already reported, how well known the site is, and a bigger model that uses both.
+    Everything is in guard2.bin (11 MB). It's read straight from the disk, so it takes almost no memory, and nothing is sent anywhere."""
+    LETTERS = 1 << 20
+    YES, NO = -3.5, 4.665                                       # set from the practice links; see tools/guard_check.py
+    HINT, FILE_END = re.compile(r"login|sign|verif|secur|account"), re.compile(r"\.php|\.html")
+
+    def __init__(self):
+        self.about = None
+
+    def load(self):
+        if self.about is None:
+            with open(BASE / "guard2.bin", "rb") as f:
+                raw = memoryview(mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ))
+            size = struct.unpack("<I", raw[:4])[0]
+            about, at, parts = json.loads(bytes(raw[4:4 + size])), 4 + size, []
+            for n in about["sizes"]:
+                parts.append(raw[at:at + n])
+                at += n
+            self.first, self.second = parts[0], parts[1]
+            self.names, self.ranks, self.reported, self.trees = parts[2], parts[3], parts[4], parts[5]
+            about["suffix"] = set(about["suffix"])
+            self.about = about
+        return self.about
+
+    @staticmethod
+    def find(names, word):
+        """Where a name is in a sorted list of numbers, or None."""
+        want, low, high = zlib.crc32(word.encode()), 0, len(names) // 4
+        while low < high:
+            mid = (low + high) // 2
+            here = struct.unpack_from("<I", names, mid * 4)[0]
+            if here == want:
+                return mid
+            low, high = (mid + 1, high) if here < want else (low, mid)
+        return None
+
+    def split(self, host):
+        """'a.shop.co.uk' -> ('shop.co.uk', 'shop', 'co.uk', 'a')"""
+        parts, known = host.split("."), self.load()["suffix"]
+        if re.fullmatch(r"[0-9.]+", host):
+            return host, host, "", ""
+        n = 1
+        for i in range(len(parts)):
+            end = ".".join(parts[i:])
+            if "!" + end in known:
+                n = len(parts) - i - 1
+                break
+            if end in known or i + 1 < len(parts) and "*." + ".".join(parts[i + 1:]) in known:
+                n = len(parts) - i
+                break
+        if n >= len(parts):
+            return host, "", host, ""
+        return ".".join(parts[-n - 1:]), parts[-n - 1], ".".join(parts[-n:]), ".".join(parts[:-n - 1])
+
+    def rank(self, host):
+        """How well known, as a number: 0 is the most famous, about 6 is not famous, 6.5 is nobody's heard of it."""
+        at = self.find(self.names, host)
+        return math.log10(3e6 + 1) if at is None else self.ranks[at] / 40
+
+    def on_the_list(self, host):
+        """The reported name if people already reported it, or the site it belongs to."""
+        self.load()
+        own = self.split(host)[0]
+        while True:
+            if self.find(self.reported, host) is not None:
+                return host
+            if host == own or "." not in host:
+                return ""
+            host = host.split(".", 1)[1]
+
+    @staticmethod
+    def mixed(word):
+        """How random the letters are."""
+        return -sum(n / len(word) * math.log2(n / len(word)) for n in collections.Counter(word).values()) if word else 0
+
+    def signs(self, text):
+        host, _, path = text.partition("/")
+        own, name, end, front = self.split(host)
+        digits = lambda w: sum(c.isdigit() for c in w)
+        return [self.rank(own), self.rank(host), self.about["tld"].get(end, 0), len(name), len(host), len(front), front.count(".") + bool(front), name.count("-"), host.count("-"), digits(name), digits(host),
+                self.mixed(name), self.mixed(front), sum(c in "aeiou" for c in name) / max(1, len(name)), len(path), path.count("/"), path.count("="), bool(self.HINT.search(text)), bool(self.FILE_END.search(path)),
+                any(b in host for b in Guard.BRANDS), digits(path), max((len(x) for x in re.findall(r"[^aeiou\d.\-]+", name)), default=0)]
+
+    def score(self, text):
+        about = self.load()
+        bits = GUARD.pieces(text, self.LETTERS)
+        signs = [sum(struct.unpack_from("<h", w, b * 2)[0] for b in bits) / len(bits) ** .5 / about["sc" + k] + about["b" + k] for w, k in ((self.first, "a"), (self.second, "b"))] + self.signs(text)
+        total = 0
+        for at in about["roots"]:
+            while True:
+                sign, value, left, right = struct.unpack_from("<hfii", self.trees, at * 14)
+                if sign < 0:
+                    total += value
+                    break
+                at = left if signs[sign] <= value else right
+        return total
+
+    def look(self, text):
+        """(yes, maybe or no; why)"""
+        host = text.split("/")[0]
+        if reported := self.on_the_list(host):
+            if self.rank(reported) < 5.3:                      # famous places where anyone can put a page get reported too
+                return "maybe", "Scams have been reported on this site before."
+            return "no", "People already reported this site as a scam."
+        score = self.score(text)
+        return ("yes", "I checked twice and it looks normal.") if score <= self.YES else ("no", "I checked twice, and it looks like the ones scams use.") if score >= self.NO else ("maybe", "I checked twice and I still can't tell.")
+
+
 GUARD = Guard()
+SECOND = SecondLook()
 SAFE_ASK = re.compile(r"(?:hey )?(?:is|are|check if) (?:(?P<this>this|that|the|it|my)(?: (?:web ?site|site|page|link|url|web ?page|tab|one))?|(?:the (?:site|website|link) )?(?P<site>\S+\.\S+?|\S+ dot \w+)) (?:is )?(?:(?P<good>safe|legit|real|okay to open|ok to open|trusted)|(?P<bad>(?:a )?(?:scam|virus|fake|dangerous|sketchy|sus|phishing|security risk|risky|a risk)))(?: or not| to (?:open|use|click))?", re.I)
 
 
@@ -2142,6 +2263,39 @@ def page_words(most=7000):
     if len(text) < 40:
         raise NoxError(f"I can't read much in {name}. Click the page and try again")
     return name, text[:most]
+
+
+def page_parts():
+    """The parts worth reading on the page in front, or [] when it can't be split up."""
+    name, pid = front_app()
+    if not pid or pid == os.getpid():
+        name, pid = FRONT["name"], FRONT["pid"]
+    if not pid or name in HANDS_OFF:
+        return []
+    try:
+        return worth_reading(Screen(pid).parts())
+    except (NoxError, ImportError):
+        return []
+
+
+ADDRESS_LINE = re.compile(r"(?:https?://\S+|www\.\S+|\S+\.(?:com|org|net|gov|edu|io)\b)(?:\s*\u203a.*)?|\u203a.*", re.I)
+COOKIES = re.compile(r"\b(?:cookies?|we value your privacy|privacy preferences)\b", re.I)
+
+
+def worth_reading(parts):
+    """Drops the junk (addresses, cookie questions, lists of links) and scores what's left. In page order: [{"title", "text", "score"}]."""
+    out = []
+    for p in parts:
+        lines = [re.sub(r"\s+", " ", w).strip() for w in p["words"]]
+        lines = [w for w in lines if re.search(r"\w", w) and not ADDRESS_LINE.fullmatch(w)]
+        text = re.sub(r"\s+([.,!?;:])", r"\1", " ".join(lines)).strip()
+        if len(text) < 50 or p["plain"] < 40 or p["plain"] < len(text) * .4:
+            continue
+        if len(text) < 700 and COOKIES.search(p["title"] + " " + text):
+            continue
+        long = sum(len(x) for x in re.split(r"(?<=[.!?])\s", text) if len(x) > 40)       # real sentences count more than crumbs
+        out.append({"title": p["title"][:300], "text": text, "score": (long + .3 * len(text)) * (1.6 if p["main"] else 1)})
+    return out
 
 
 TUTOR = {
@@ -4324,6 +4478,43 @@ class Screen:
                     out.append(v.strip()[:300])
         return out
 
+    SKIP = {"AXMenuBar", "AXToolbar", "AXTabGroup", "AXScrollBar", "AXMenu", "AXButton", "AXPopUpButton", "AXMenuButton", "AXTextField", "AXComboBox", "AXCheckBox", "AXRadioButton", "AXSlider", "AXTab"}
+    AROUND = {"AXLandmarkNavigation", "AXLandmarkBanner", "AXLandmarkContentInfo", "AXLandmarkSearch"}
+
+    def parts(self, seconds=5):
+        """The page as a person sees it: [{"title", "words", "plain", "main"}]. Looks at all of it, and leaves out menus, buttons and boxes to type in.
+        plain is how many letters aren't links."""
+        top, end = self.window(), time.time() + seconds
+        page = next((i for i, role in self.walk(top, most=1500, seconds=2) if role == "AXWebArea"), top)
+        parts, now, most = [], {"title": "", "words": [], "plain": 0, "main": False}, 8000
+        parts.append(now)
+        stack = [(page, False, False)]                         # item, inside a link, inside the main part
+        while stack and most and time.time() < end:
+            item, link, main = stack.pop()
+            most -= 1
+            if not most % 200:
+                check_stop()
+            role, sub = str(self.get(item, "AXRole") or ""), str(self.get(item, "AXSubrole") or "")
+            if role in self.SKIP or sub in self.AROUND:
+                continue
+            main = main or sub in ("AXLandmarkMain", "AXDocumentArticle")
+            if role == "AXHeading":
+                title = self.get(item, "AXTitle")
+                title = title if isinstance(title, str) and title.strip() else " ".join(self.text(item))
+                if title.strip():
+                    now = {"title": re.sub(r"\s+", " ", title).strip(), "words": [], "plain": 0, "main": main}
+                    parts.append(now)
+                continue
+            if role in ("AXStaticText", "AXTextArea"):
+                v = self.get(item, "AXValue")
+                if isinstance(v, str) and v.strip() and (not now["words"] or now["words"][-1] != v.strip()):
+                    now["words"].append(v.strip()[:20000])
+                    now["plain"] += 0 if link else len(v.strip())
+                    now["main"] = now["main"] or main
+                continue
+            stack.extend((c, link or role == "AXLink", main) for c in reversed(self.get(item, "AXChildren") or []))
+        return parts
+
     def find(self, label):
         """The thing whose label fits best: (score, item, label)."""
         best = (0, None, "")
@@ -4672,6 +4863,69 @@ def picked_text():
     return str(words).strip() if not error and words else ""
 
 
+def short_title(part):
+    """What he calls a part when he asks: its title, or how it starts."""
+    words = re.sub(r"\s+", " ", private(part["title"])).strip(" .:|-") or "the part that starts " + " ".join(private(part["text"]).split()[:6]).strip(" .,;:")
+    words = re.split(r"\s[|\u2013\u2014-]\s", words)[0] if len(words) > 45 else words
+    return words if len(words) <= 60 else words[:60].rsplit(" ", 1)[0]
+
+
+class Reader:
+    """He looks at the whole page first, says what's there, and reads the part you pick."""
+    MOST, WAIT = 4, 120
+    MAIN = re.compile(r"(?:yes|yeah|yep|yup|sure|ok|okay|go ahead|do it)|(?:(?:yes|yeah|okay|ok)[\s,]+)?(?:read )?(?:that|that one|it|the main (?:one|thing|part))(?: to me| out ?loud| for me| please)*", re.I)
+    ALL = re.compile(r"(?:read )?(?:me )?(?:all(?: of (?:it|them))?|everything|the whole (?:thing|page)|all (?:three|four|two))(?: to me| out ?loud| please)*", re.I)
+    NONE = re.compile(r"(?:no|nope|nah|none(?: of (?:them|those))?|never ?mind|nothing|cancel|forget it)(?: thanks?| thank you)?", re.I)
+    SPOTS = {"first": 0, "1st": 0, "one": 0, "1": 0, "second": 1, "2nd": 1, "two": 1, "2": 1, "third": 2, "3rd": 2, "three": 2, "3": 2, "fourth": 3, "4th": 3, "four": 3, "4": 3}
+    SPOT = re.compile(r"(?:(?:yes|yeah|okay|ok)[\s,]+)?(?:read )?(?:me )?(?:the |number )*(first|second|third|fourth|last|1st|2nd|3rd|4th|one|two|three|four|[1-4])(?: one| thing| part)?(?: to me| out ?loud| please)*", re.I)
+
+    def __init__(self):
+        self.choices, self.all, self.at, self.asking = [], "", 0, False
+
+    def offer(self, parts):
+        """Asks which part. With only one thing on the page, there's nothing to ask."""
+        best = sorted(parts, key=lambda p: -p["score"])
+        best = [p for p in best if p["score"] >= best[0]["score"] * .04][:self.MOST]
+        whole = " ".join((private(p["title"]).rstrip(".!?:") + ". " if p["title"] else "") + private(p["text"]) for p in parts)
+        if len(best) == 1:
+            return out_loud(*next_part(private(best[0]["text"])))
+        self.choices, self.all, self.at, self.asking = best, whole, time.time(), True
+        names = [short_title(p) for p in best]
+        JOB.waits = True
+        rest = names[1] if len(names) == 2 else ", ".join(names[1:-1]) + f", and {names[-1]}"
+        return out_loud(f"The main thing is: {names[0]}. There's also: {rest}. Which one should I read? Or say all of it")
+
+    def pick(self, text):
+        """The answer to "which one?". None if it was something else, so other commands still work."""
+        if not self.choices or time.time() - self.at > self.WAIT:
+            self.choices = []
+            return None
+        t = re.sub(r"\s+", " ", text).strip(" .!?,").lower()
+        if self.asking and self.NONE.fullmatch(t):
+            self.choices = []
+            return "Okay"
+        if self.ALL.fullmatch(t):
+            return self.read(self.all)
+        if (m := self.SPOT.fullmatch(t)) and not HANDS.tags:
+            n = len(self.choices) - 1 if m[1] == "last" else self.SPOTS[m[1]]
+            return self.read(private(self.choices[n]["text"])) if n < len(self.choices) else None
+        if self.asking and self.MAIN.fullmatch(t):
+            return self.read(private(self.choices[0]["text"]))
+        asked = re.sub(r"^(?:(?:yes|yeah|okay|ok|um+|uh+)[\s,]+)*(?:read (?:me )?)?(?:the )?(?:(?:one|part|thing|story) )?(?:about |called |with |on )?(?:the )?|(?: one| part)?(?: to me| out ?loud| please)*$", "", t)
+        if len(asked) < 3:
+            return None
+        score, best = max(((fit(asked, short_title(c)), -i) for i, c in enumerate(self.choices)))
+        whole = re.match(r"(?:(?:yes|yeah|okay|ok|um+|uh+)[\s,]+)*(?:read|the)\b", t)      # "open Spotify" isn't an answer, even with Spotify in a title
+        return self.read(private(self.choices[-best]["text"])) if score >= (.6 if whole else .8) and not re.match(r"(?:open|close|play|search|google|click|type|go|turn|set|make)\b", t) else None
+
+    def read(self, words):
+        self.at, self.asking = time.time(), False              # the others can still be picked after this one
+        return out_loud(*next_part(words))
+
+
+READER = Reader()
+
+
 def see_talk(text):
     """"Check my screen", "read this to me", "explain this simply", "say this in Spanish". Nothing leaves the Mac."""
     t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?,¿")
@@ -4687,7 +4941,15 @@ def see_talk(text):
     words = picked_text()
     name = "what you picked" if len(words) >= 12 else ""
     if not name:
-        name, words = page_words()
+        HOOKS["step"]("Looking at the whole page")
+        parts = page_parts()
+        if parts and kind == "read":
+            return READER.offer(parts)
+        if parts:                                              # the important parts first, so the menus don't fill it up
+            name = "the page"
+            words = "\n".join(f"{p['title']}\n{p['text']}" for p in sorted(parts, key=lambda p: -p["score"]))[:7000]
+        else:
+            name, words = page_words()
     if private(words) != words:
         words = private(words)
     HOOKS["step"](f"Reading {name}")
@@ -7444,6 +7706,8 @@ def handle(text, early=()):
         return "Okay, never mind"
     if reply := answer_pending(text):
         return reply
+    if picked := READER.pick(text):                       # "which one should I read?"
+        return picked
     short = text.strip(" .!?,")
     if (yes := bool(YES.fullmatch(short))) or NO.fullmatch(short):
         if reply := HOOKS["offer"](yes):
