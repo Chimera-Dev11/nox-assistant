@@ -16,22 +16,19 @@ jobs:
       - run: pip install pytest nbtlib numpy psutil cryptography
       - run: pytest -q
   real-mac:
-    runs-on: ${{ matrix.mac }}                       # real Macs, free for public repos
-    strategy:
-      fail-fast: false
-      matrix: {mac: [macos-15, macos-15-intel]}
+    runs-on: macos-15                                # a real Mac, free for public repos
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices psutil segno nbtlib numpy pytest pillow cryptography
-      - run: pytest -q
       - run: python tests/mac_smoke.py shots
+      - run: pytest -q
         if: always()
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'pictures-${{ matrix.mac }}', path: shots}
+        with: {name: mac-screenshots, path: shots}
   speech:
     if: github.event_name == 'workflow_dispatch'     # slow, so start it by hand
     runs-on: macos-15

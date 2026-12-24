@@ -5,7 +5,7 @@ Listener process: microphone + speech model. Ollama: language model.
 Turning Nox off kills the listener and unloads the language model, so the RAM really comes back.
 """
 import ast, base64, collections, concurrent.futures, contextlib, copy, csv, datetime, io, difflib, fcntl, functools, hashlib, hmac, json, math, mmap, os, queue
-import http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
+import http.client, http.server, ipaddress, random, re, secrets, shutil, socket, tempfile
 import sqlite3, struct, subprocess, sys, threading, time, unicodedata, urllib.error, urllib.parse, urllib.request, wave, zipfile, zlib
 from pathlib import Path
 
@@ -48,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.50.1"
+VERSION = "0.51.0"
 
 
 class NoxError(Exception):
@@ -1785,7 +1785,7 @@ If nothing fits, return an empty list.
 Installed apps: """
 
 
-def post(path, body, timeout=60):
+def post(path, body, timeout=120):
     s = load_settings()
     if path in ("/api/chat", "/api/generate"):
         if not body.get("model"):
@@ -1801,7 +1801,11 @@ def post(path, body, timeout=60):
             raise NoxError(f"My AI is still downloading. I'm at {DOWNLOAD.percent}%" if DOWNLOAD.busy else "My AI isn't downloaded yet. Pick one in Settings") from e
         raise
     except urllib.error.URLError as e:
-        raise NoxError("My AI isn't running. Turn Nox off and on again") from e
+        raise NoxError("My AI took too long. Try again, or pick a smaller one in Settings" if isinstance(e.reason, TimeoutError) else "My AI isn't running. Turn Nox off and on again") from e
+    except TimeoutError as e:
+        raise NoxError("My AI took too long. Try again, or pick a smaller one in Settings") from e
+    except (ConnectionError, http.client.HTTPException) as e:   # it stopped in the middle
+        raise NoxError("My AI stopped while it was thinking. Try again") from e
 
 
 def send(path, body, timeout):
@@ -5165,6 +5169,8 @@ class Shelf:
                 return f"{top.name} is already clean"
             kinds = list(dict.fromkeys(new.parent.name for _, new in pairs))
             return PENDING.ask(f"Sort {len(pairs)} files in {top.name}?", f"They go into folders there: {listed(kinds)}. Nothing is deleted, and you can say “undo”.", lambda: f"Sorted {len(self.carry(pairs))} files. Say “undo” to put them back", always=True)
+        if do == "trash" and re.match(r"(?:\S+ ){0,3}get rid of", m.string, re.I) and (app := find_app(a, installed_apps())):
+            return handle(f"close {app}")                      # "get rid of Discord" closes it. It never uninstalls anything
         if do in ("open", "find", "move", "copy", "trash") and not (self.ABOUT.search(f"{a} {b}") or self.MAYBE.search(f"{a} {b}") or re.match(r"(?:the|my|that|this|it|them)\b", a, re.I)) and (find_app(a, installed_apps()) or site_url(a) or do in ("open", "find")):
             return None                                        # "open YouTube" has nothing to do with your files, so don't go looking
         files, many = self.pick(a)
@@ -5282,17 +5288,25 @@ class Shelf:
     ABOUT = re.compile(rf"\b(?:files?|folders?|zip|{PLACES}|screen ?shots?|pdfs?|essays?|worksheets?|trash)\b", re.I)
 
     def reword(self, text):
-        """Heavy mode: the AI turns it into one of the plain sentences. None if it can't. It never does anything itself."""
+        """Heavy mode: the AI picks what to do, which file and which folder, only from the real ones. None if it can't. It never does anything itself."""
+        names = list(dict.fromkeys(p.name for p in self.every() if p.is_file()))[:60]
+        places = ["downloads", "desktop", "documents", "pictures", "movies", "music", "none"]
         reply = post("/api/chat", {"model": brain(), "stream": False, "keep_alive": -1, "options": {"temperature": 0, "num_ctx": CONTEXT, "num_predict": 120},
-            "format": {"type": "object", "properties": {"plain": {"type": "string"}}, "required": ["plain"]},
-            "messages": [{"role": "system", "content": "Rewrite what the user wants done with their files as ONE of these sentences, or \"none\" if it isn't about files:\n"
-                          "move FILE to PLACE | copy FILE to PLACE | rename FILE to NAME | delete FILE | open FILE | where is FILE | zip FILE | unzip FILE | make a folder called NAME on my PLACE | sort my PLACE | how many files are in my PLACE | list my PLACE\n"
-                          "PLACE is downloads, desktop, documents, pictures, movies, music, or \"a folder called NAME\". FILE is one of these exact names, or \"all TYPE in my PLACE\":\n" + "\n".join(p.name for p in self.every()[:60])},
-                         {"role": "user", "content": text[:300]}]})
+            "format": {"type": "object", "required": ["do", "file", "place", "name"], "properties": {"do": {"type": "string", "enum": ["move", "copy", "rename", "delete", "open", "where is", "zip", "unzip", "make a folder", "sort", "count", "list", "none"]},
+                       "file": {"type": "string", "enum": [*names, "none"]}, "place": {"type": "string", "enum": places}, "name": {"type": "string"}}},
+            "messages": [{"role": "system", "content": "The user talks about files on their Mac. Say what they want done: which file, and which folder it should go to or is about. \"list\" is seeing what's in a folder, \"sort\" is tidying one up. "
+                          "\"name\" is only for a new name or a new folder's name. Use \"none\" for do when they don't ask for something to be done with their files.\nExample: \"the taxes thing would be happier in my documents\" with a file taxes.pdf is move, taxes.pdf, documents.\nFiles:\n" + "\n".join(names)},
+                         {"role": "user", "content": text[:300]}]}, timeout=180)
         try:
-            said = str(json.loads(reply["message"]["content"])["plain"]).strip(" .\"")
+            d = json.loads(reply["message"]["content"])
+            do, file, place, new = (str(d[k]).strip() for k in ("do", "file", "place", "name"))
         except (KeyError, TypeError, ValueError):
             return None
+        there = place in places[:-1]
+        if do in ("move", "copy", "rename", "delete", "open", "where is", "zip", "unzip") and file not in names or do in ("move", "sort", "count", "list") and not there or do in ("rename", "make a folder") and new.lower() in ("", "none"):
+            return None
+        said = {"move": f"move {file} to {place}", "copy": f"copy {file}" + (f" to {place}" if there else ""), "rename": f"rename {file} to {new[:80]}", "make a folder": f"make a folder called {new[:80]}" + (f" on my {place}" if there else ""),
+                "sort": f"sort my {place}", "count": f"how many files are in my {place}", "list": f"list my {place}"}.get(do, f"{do} {file}" if do != "none" else "")
         m = next((x for x in ((do, w.fullmatch(said)) for do, w in self.DO) if x[1]), None)
         if not m or len(said) > 200:
             return None
@@ -5419,20 +5433,28 @@ class Shelf:
         self.missed = (ws, time.time())
         return "Okay, I won't. Say it another way and I'll learn what you meant"
 
-    def practice(self, each=8):
+    def practice(self, each=8, most=900):
         """He trains himself: the AI on this Mac makes up new ways to say things, he answers them, and he learns the ones he got wrong. No real files are touched."""
         if not load_settings()["heavy"]:
             raise NoxError("Turn on heavy mode first. I need it to make up new sentences to practice with")
         r, new, known = random.Random(), [], {x[0] for x in self.lessons()}
-        for task, ways in COACHING.SAY.items():
+        start, jobs = time.time(), list(COACHING.SAY.items())
+        r.shuffle(jobs)                                        # on a slow Mac it runs out of time, so each practice starts with something else
+        for task, ways in jobs:
             check_stop()
+            if time.time() - start > most:
+                break
             HOOKS["step"](f"Practicing: {task}")
             if task == "none":
                 continue
             like = [re.sub(r"\bNEW\b", "robots", COACHING.spin(r.choice(ways), r)) for _ in range(3)]
-            reply = post("/api/chat", {"model": brain(), "stream": False, "keep_alive": -1, "options": {"temperature": .9, "num_ctx": CONTEXT, "num_predict": 500},
-                "format": {"type": "object", "properties": {"say": {"type": "array", "items": {"type": "string"}}}, "required": ["say"]},
-                "messages": [{"role": "user", "content": f"These all ask a computer helper for the same thing:\n" + "\n".join(like) + f"\nWrite {each} more ways a kid could say exactly that. Use different words. Keep FILE and PLACE in capitals exactly where a file or folder name goes."}]})
+            ask = {"model": brain(), "stream": False, "keep_alive": -1, "options": {"temperature": .9, "num_ctx": CONTEXT, "num_predict": 260},
+                "format": {"type": "object", "properties": {"say": {"type": "array", "maxItems": each, "items": {"type": "string", "maxLength": 120}}}, "required": ["say"]},
+                "messages": [{"role": "user", "content": f"These all ask a computer helper for the same thing:\n" + "\n".join(like) + f"\nWrite {each} more ways a kid could say exactly that. Use different words. Keep FILE and PLACE in capitals exactly where a file or folder name goes."}]}
+            try:
+                reply = post("/api/chat", ask, timeout=240)
+            except NoxError:
+                continue                                       # one slow answer doesn't end the practice
             try:
                 said = json.loads(reply["message"]["content"])["say"]
             except (KeyError, TypeError, ValueError):
@@ -5441,7 +5463,7 @@ class Shelf:
                 ws = COACHING.marks(str(s)[:160])
                 if 2 < len(ws) < 25 and all(x in ws for x in COACHING.SLOTTED[task]) and not COACHING.NOT_NOW.search(" ".join(ws)) and " ".join(ws) not in known:
                     new.append((ws, task))
-        if len(new) < 20:
+        if len(new) < 12:
             raise NoxError("The AI didn't make up enough good sentences. Try again later")
         r.shuffle(new)
         c, test, learn = self.coach(), new[::3], [x for i, x in enumerate(new) if i % 3]

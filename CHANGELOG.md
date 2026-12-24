@@ -2,6 +2,16 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.51.0
+
+**Fixed**
+- When the AI took more than a minute, Nox broke with an error. Now he waits longer, and tells you if it's really too slow
+- In heavy mode, the AI could answer with a made-up file name. Now it can only pick from your real files
+- "Train yourself" could run out of time and give up. Now it keeps what it has and stops after 15 minutes at most
+
+**Testing**
+- Checked on a real Mac with the real AI: installing from nothing, the window, the voice, the lock, passwords, clicking, messages, and files
+
 ## 0.50.1
 
 **New**
