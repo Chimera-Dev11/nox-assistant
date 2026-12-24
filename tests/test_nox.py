@@ -3773,3 +3773,57 @@ def test_five_wrong_codes_are_a_sign(panic):
     for _ in range(5):
         panic.remote.pair("x", "iPad")
     assert ("code" in [k for k, _, _ in nox.PANIC.signs()])
+
+
+# ---- the schedule, and easy mode
+@pytest.mark.parametrize("said, kept", [("add open Spotify to my schedule", "open Spotify"), ("when I get home, open Discord", "open Discord"), ("I want dark mode in my schedule when I come home again", "dark mode"),
+                                        ("put homework in my schedule at 5pm", "homework at 5pm"), ("when I'm home turn on dark mode", "turn on dark mode"), ("add volume 40 to my schedule for when I get home", "volume 40")])
+def test_put_things_in_the_schedule(said, kept):
+    assert nox.handle(said).startswith("Okay")
+    assert nox.SCHEDULE.load() == [kept] and kept in nox.handle("what's in my schedule?")
+    assert nox.handle(said).startswith("That's already")
+    assert nox.handle(f"take {kept} off my schedule").startswith("Took it off") and not nox.SCHEDULE.load()
+
+
+@pytest.mark.parametrize("said", ["schedule right now", "hey nox, schedule right now", "schedule", "I'm home", "run my schedule"])
+def test_schedule_right_now(said, monkeypatch):
+    for words in ("what's 12 times 8", "blorp the zzz", "do homework at 11:59pm", "open Notes at 11:58pm"):
+        nox.SCHEDULE.add(words)
+    monkeypatch.setattr(nox.SCHEDULE.__class__, "later", lambda self, words: f"later {words}")
+    real = nox.handle
+    monkeypatch.setattr(nox, "handle", lambda text, **k: (_ for _ in ()).throw(nox.NoxError("no idea")) if "blorp" in text else real(text))
+    said = nox.handle(said)
+    assert said.startswith("Your schedule's ready. 96") and "I couldn't blorp" in said and "later do homework" in said and nox.JOB.depth == 0
+
+
+def test_schedule_times(monkeypatch):
+    noon = datetime.datetime.now().replace(hour=12, minute=0, second=0, microsecond=0)
+    monkeypatch.setattr(nox.time, "time", lambda: noon.timestamp())
+    real = nox.parse_reminder
+    monkeypatch.setattr(nox, "parse_reminder", lambda text, now=None: real(text, noon))
+    added = []
+    monkeypatch.setattr(nox.LATER, "add", lambda words, seconds: added.append((words, round(seconds / 3600))))
+    assert "5:00 PM" in nox.SCHEDULE.later("do homework at 5pm") and "5:00 PM" in nox.SCHEDULE.later("do homework at 5pm")
+    assert "open Notes at" in nox.SCHEDULE.later("open Notes at 6pm") and added == [("open Notes", 6)]
+    assert "already passed" in nox.SCHEDULE.later("eat at 9am")
+    with nox.reminders() as items:
+        assert len(items) == 1
+
+
+def test_schedule_cant_loop_or_break():
+    assert "empty" in nox.handle("schedule right now")
+    for bad in ("schedule right now", "I'm home", "panic mode", ""):
+        with pytest.raises(nox.NoxError):
+            nox.SCHEDULE.add(bad)
+    (nox.BASE / "schedule.json").write_text('{"a": 1}')
+    assert nox.SCHEDULE.load() == []
+    (nox.BASE / "schedule.json").write_text('[1, null, "open Notes", "  "]')
+    assert nox.SCHEDULE.load() == ["open Notes"]
+
+
+def test_easy_mode_and_the_quiz():
+    assert "Easy mode is on" in nox.handle("easy mode") and nox.load_settings()["easy"]
+    assert "full screen" in nox.handle("easy mode off") and not nox.load_settings()["easy"]
+    nox.save_settings({"kind": "content creator"})
+    nox.save_settings({"kind": "<b>hacker"})
+    assert nox.load_settings()["kind"] == "content creator" and "content creator" in nox.ABOUT.text()

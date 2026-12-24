@@ -44,7 +44,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.40.0"
+VERSION = "0.41.0"
 
 
 class NoxError(Exception):
@@ -61,10 +61,10 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "panic": True}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "panic": True, "easy": False, "kind": ""}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
-           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
+           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big"), "kind": ("", "content creator", "gamer", "coder", "musician", "artist", "maker", "big brain", "athlete"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
            "gender": ("", "girl", "boy", "private"),
            "faith": ("", "Catholic", "Christian", "Jewish", "Muslim", "Hindu", "Buddhist", "not religious", "private")}
 FILE_LOCK = threading.RLock()
@@ -2920,7 +2920,7 @@ class About:
         told = lambda key: s[key] if s[key] != "private" else ""
         return [x for x in (f"Your name is {s['person']}" if s["person"] else "", f"You like {s['hobbies']}" if s["hobbies"] else "",
                             f"You're {s['age']}" if told("age") else "", f"You're a {s['gender']}" if told("gender") else "",
-                            f"You're {s['faith']}" if told("faith") else "", "You're in school" if s["school"] else "") if x]
+                            f"You're {s['faith']}" if told("faith") else "", "You're in school" if s["school"] else "", f"Your quiz said: {s['kind']}" if s["kind"] else "") if x]
 
     def text(self):
         """For the language model."""
@@ -4929,6 +4929,115 @@ class Panic:
 
 
 PANIC = Panic()
+
+
+# ---- your schedule: what you want done when you get home
+class Schedule:
+    """Things you told him ahead of time. "Schedule right now" does them all: what has no time happens at once, and the rest waits for its time."""
+    PUT = re.compile(r"(?:please )?(?:add|put|save)\s+(?P<do>.+?)\s+(?:to|on|in|into) (?:my|the) schedule(?P<rest> .+)?|(?:i want |i'd like )(?:to )?(?P<do2>.+?) (?:to be )?(?:on|in) my schedule(?P<rest2> .+)?|(?:for )?(?:when|once|after) i(?:'m| am)? (?:get|come|got|came|arrive)?\s?(?:back )?(?:home|to my house|back)(?: again)?[\s,]+(?:please |then |i want (?:you )?to |you )*(?P<do3>.+)", re.I)
+    RUN = re.compile(r"(?:(?:start|run|do|begin|open)\s+)?(?:my |the )?schedule(?: (?:right )?now| time| please)*|i(?:'m| am) (?:back )?home(?: now)?|i just got home", re.I)
+    SHOW = re.compile(r"(?:what(?:'s| is)|show(?: me)?|read(?: me)?|tell me)(?: on| in)? (?:my|the) schedule", re.I)
+    DROP = re.compile(r"(?:take|remove|delete|cross)\s+(.+?)\s+(?:off|from|out of) (?:my|the) schedule", re.I)
+    CLEAR = re.compile(r"(?:clear|empty|erase|delete|reset)(?: all of)? (?:my|the) schedule", re.I)
+    HOME = re.compile(r"[\s,]*(?:for )?\b(?:when|once|after) i(?:'m| am)? ?(?:get|come|arrive)?\s?(?:back )?(?:home|to my house|back)(?: again)?$", re.I)
+    CLOCK = re.compile(r"\bat (?:\d{1,2}(?::\d\d)?(?: ?[ap]\.?m\.?)?|noon|midnight)\b", re.I)
+    MOST = 20
+
+    def load(self):
+        try:
+            items = json.loads((BASE / "schedule.json").read_text())
+        except (OSError, ValueError):
+            return []
+        return [x[:200] for x in items if isinstance(x, str) and x.strip()][:self.MOST] if isinstance(items, list) else []
+
+    def save(self, items):
+        with FILE_LOCK:
+            write_json(BASE / "schedule.json", items)
+
+    def add(self, words):
+        words = self.HOME.sub("", re.sub(r"\s+", " ", str(words)).strip(" .!?,"))[:200].strip()
+        if not words:
+            raise NoxError("Say what to add, like “add open Spotify to my schedule”")
+        if self.RUN.fullmatch(words) or PANIC.WORDS.fullmatch(words):
+            raise NoxError("That one can't go in your schedule")
+        if private(words) != words:
+            raise NoxError("I don't keep card numbers or codes like that")
+        items = self.load()
+        if plain(words) in map(plain, items):
+            return "That's already in your schedule"
+        if len(items) >= self.MOST:
+            raise NoxError(f"Your schedule is full. It holds {self.MOST} things")
+        self.save([*items, words])
+        return f"Okay, it's in your schedule: {words}. Say “schedule right now” when you want it"
+
+    def remove(self, words):
+        items = self.load()
+        hit = next((x for x in items if plain(x) == plain(words)), None) or max(items, key=lambda x: fit(words, x), default=None)
+        if not hit or fit(words, hit) < .6:
+            raise NoxError("That isn't in your schedule")
+        self.save([x for x in items if x != hit])
+        return f"Took it off: {hit}"
+
+    def later(self, words):
+        """Something with a time: he does it then if he can, or reminds you. Only for today."""
+        due, label = parse_reminder("remind me " + words)
+        when = nice_time(due)
+        if datetime.date.fromtimestamp(due) != datetime.date.today():
+            return f"{label}: that time already passed"
+        if re.match(Later.DO, words, re.I):
+            command = re.sub(r"\s+", " ", self.CLOCK.sub("", words)).strip(" ,")
+            LATER.add(command, due - time.time())
+            return f"{command} at {when}"
+        with reminders() as items:
+            if not any(r["label"] == label and abs(r["due"] - due) < 60 for r in items):
+                items.append({"due": due, "label": label})
+        return f"{label} at {when}"
+
+    def run(self):
+        items = self.load()
+        if not items:
+            return "Your schedule is empty. Say “when I get home, open Spotify”"
+        if getattr(JOB, "depth", 0):
+            raise NoxError("The schedule can't start itself")
+        said, JOB.depth = [], 1
+        try:
+            for words in items:
+                check_stop()
+                HOOKS["step"](words)
+                try:
+                    said.append(str(self.later(words) if self.CLOCK.search(words) else handle(words)).strip(" ."))
+                except (NoxError, OSError, subprocess.SubprocessError) as e:
+                    said.append(f"I couldn't {words}: {e}")
+        finally:
+            JOB.depth = 0
+        return "Your schedule's ready. " + ". ".join(x for x in said if x)
+
+    def talk(self, text):
+        t = re.sub(r"\s+", " ", text).replace("\u2019", "'").strip(" .!?,")
+        if self.RUN.fullmatch(t):
+            return self.run()
+        if self.SHOW.fullmatch(t):
+            items = self.load()
+            return "In your schedule: " + ", ".join(items) if items else "Your schedule is empty"
+        if self.CLEAR.fullmatch(t):
+            self.save([])
+            return "Your schedule is empty now"
+        if m := self.DROP.fullmatch(t):
+            return self.remove(m[1])
+        if m := self.PUT.fullmatch(t):
+            return self.add((m["do"] or m["do2"] or m["do3"]) + (m["rest"] or m["rest2"] or ""))
+        return None
+
+
+SCHEDULE = Schedule()
+
+
+def easy_talk(text):
+    if m := re.fullmatch(r"(?:turn (on|off) |start |stop |go to |switch to |use |open )?(?:the )?easy (?:mode|screen)(?: (on|off))?", clean(text).strip(" .!?"), re.I):
+        off = "off" in (m[1], m[2]) or text.lower().strip().startswith("stop")
+        save_settings({"easy": not off})
+        return "Back to the full screen" if off else "Easy mode is on. Say “easy mode off” to go back"
+    return None
 
 
 def panic_talk(text):
@@ -7780,6 +7889,8 @@ def handle(text, early=()):
         return reply
     if reply := panic_talk(text):
         return reply
+    if reply := easy_talk(text) or SCHEDULE.talk(text):
+        return reply
     if picked := READER.pick(text):                       # "which one should I read?"
         return picked
     short = text.strip(" .!?,")
@@ -10154,6 +10265,16 @@ class Nox:
         self.remote.forget(str(device))
         return self.ui_remote()
 
+    def ui_schedule(self, do="", words=""):
+        """The schedule page. Gives back the list."""
+        if do == "add":
+            SCHEDULE.add(words)
+        elif do == "remove":
+            SCHEDULE.save([x for x in SCHEDULE.load() if x != words])
+        elif do == "run":
+            self.start(SCHEDULE.run, "button", "schedule right now")
+        return SCHEDULE.load()
+
     def ui_command(self, text):
         text = str(text).strip()[:3000]
         text = after_wake(text) or text
@@ -10803,7 +10924,7 @@ class Remote:
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
-               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck", "next", "make_mode", "skip_mode", "clip", "check", "verdict"}
+               "school", "homework_add", "homework_done", "homework_delete", "convert", "commands", "timer", "verse", "my_city", "make_widget", "check_widget", "deck", "next", "make_mode", "skip_mode", "clip", "check", "verdict", "schedule"}
 
     def __init__(self, nox):
         self.nox, self.server, self.lock = nox, None, threading.RLock()
@@ -10891,7 +11012,7 @@ class Remote:
     def call(self, message):
         ask = json.loads(message)
         method, args = ask["method"], ask.get("args", [])
-        if method not in self.ALLOWED or (method == "settings" and set(args[0]) - {"heavy", "speak", "wallpaper", "motion", "look"}):
+        if method not in self.ALLOWED or (method == "settings" and set(args[0]) - {"heavy", "speak", "wallpaper", "motion", "look", "easy"}):
             return {"id": ask["id"], "error": "Do that one on the Mac"}
         return self.nox.call(message)
 

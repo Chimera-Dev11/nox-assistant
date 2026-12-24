@@ -2,6 +2,15 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.41.0
+
+**New**
+- Schedule. Tell him things ahead of time ("when I get home, open Spotify", "put homework in my schedule at 5pm"). Then say "schedule right now" and he does it all. Things with a time wait for it. There's a page for it in Utility
+- Easy mode: one screen, big words, six big buttons. Say "easy mode" or "easy mode off"
+- "Who are you?": ten quick questions tell you what kind of person you are, and can put three widgets that fit on your home screen
+- A Chat tab, with what you said and what he said in bubbles
+- The hello screen has four new pages: the quiz, how he should look, what to do when you get home, and a chat right there at the end
+
 ## 0.40.0
 
 **New**
