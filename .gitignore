@@ -19,3 +19,4 @@ history.db*
 panic.json
 graphify-out/
 schedule.json
+tables/
