@@ -16,7 +16,10 @@ jobs:
       - run: pip install pytest nbtlib numpy psutil cryptography
       - run: pytest -q
   real-mac:
-    runs-on: macos-15                                # a real Mac, free for public repos
+    runs-on: ${{ matrix.mac }}                       # real Macs, free for public repos
+    strategy:
+      fail-fast: false
+      matrix: {mac: [macos-15, macos-15-intel]}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +31,7 @@ jobs:
         if: always()
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: mac-screenshots, path: shots}
+        with: {name: 'pictures-${{ matrix.mac }}', path: shots}
   speech:
     if: github.event_name == 'workflow_dispatch'     # slow, so start it by hand
     runs-on: macos-15
