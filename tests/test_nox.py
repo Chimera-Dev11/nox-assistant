@@ -4480,3 +4480,63 @@ def test_teaching_him_what_you_meant():
         with pytest.raises(nox.NoxError):
             nox.STATS.teach(a, b)
     assert "means" in nox.handle("when I say lights out, do dark mode on")
+
+
+# ---------------------------------------------------------------- his other name
+@pytest.mark.parametrize("said, rest", [("Hey Jarvis, open Spotify.", "open Spotify"), ("hey jarvis!", ""), ("Hey Jervis what time is it?", "what time is it"), ("A Jarvis Open Spotify", "Open Spotify"), ("Ejarvis", ""),
+    ("Hey, Javas, play music", "play music"), ("Jarvis, open Discord", "open Discord"), ("hey jar vis open discord", "open discord"), ("Jarvis is my favorite", None), ("a jarvis movie marathon", None), ("hey travis open discord", None),
+    ("the harvest was good", None), ("hey davis", None), ("hey nox open spotify", None)])
+def test_hey_jarvis(said, rest):
+    assert nox.BUTLER.called(said) == rest
+
+
+@pytest.mark.parametrize("gender, hi", [("boy", ", sir"), ("girl", ", ma'am"), ("private", ""), ("", "")])
+def test_the_butler_knows_what_to_call_you(gender, hi):
+    nox.save_settings({"gender": gender})
+    said = nox.handle("hey jarvis")
+    assert nox.BUTLER.on and (hi in said if hi else "sir" not in said and "ma'am" not in said)
+    assert nox.BUTLER.words("Opened Spotify").endswith(f"{hi}. Opened Spotify") and nox.BUTLER.words("Which one?") == f"Which one{hi}?"
+    assert nox.BUTLER.words("I'm Nox, your helper. I live on this Mac") == "I'm Jarvis, your helper. I live on this Mac"
+    assert nox.BUTLER.words("No playlist called gym", False) == f"I'm sorry{hi}. No playlist called gym"
+    nox.BUTLER.meet(False)
+
+
+def test_his_other_name_can_change_but_nox_stays():
+    try:
+        assert "hey Friday" in nox.handle("change jarvis's name to friday") and nox.load_settings()["butler"] == "Friday"
+        assert nox.BUTLER.called("hey friday, open spotify") == "open spotify" and nox.BUTLER.called("hey jarvis") is None and nox.after_wake("hey nox open spotify") == "open spotify"
+        for bad in ("siri", "Bob", "open", "nox", "hello"):
+            with pytest.raises(nox.NoxError):
+                nox.save_settings({"butler": bad})
+        nox.handle("hey friday")
+        assert "Nox" in nox.handle("go back to nox") and not nox.BUTLER.on
+        assert nox.save_settings({"butler": ""})["butler"] == "" and nox.BUTLER.called("hey friday") is None and nox.after_wake("hey nox") == ""
+    finally:
+        nox.BUTLER.meet(False)
+
+
+def test_the_butler_has_a_british_voice(monkeypatch):
+    monkeypatch.setattr(nox, "natural_ready", lambda: True)
+    v = nox.Voice(lambda word: None)
+    assert v.natural() == "af_bella"
+    nox.BUTLER.meet()
+    try:
+        assert v.natural() == "bm_george"
+        nox.BUTLER.until = 0
+        assert v.natural() == "af_bella"
+    finally:
+        nox.BUTLER.meet(False)
+
+
+def test_his_other_name_is_cut_the_way_the_tiny_ear_learned():
+    table = "\n".join(["<blk> 0", "<sos/eos> 1", "<unk> 2"] + [f"{p} {n}" for n, p in enumerate("S T \u2581A E D L F R RE VI ED AR IS V \u2581JA".split(), 3)])
+    assert nox.butler_sounds("Jarvis", table).split("\n")[0] == "\u2581HE Y \u2581JA R VI S :3 #0.05 @hey_butler"
+    assert nox.butler_sounds("", table) == "" and nox.butler_sounds("Zzyzx", table) == ""
+
+
+def test_everyday_talk():
+    import everyday
+    for name, least in (("sealed", 40), ("practice", 83)):
+        good, total, bad = everyday.score(everyday.SETS[name])
+        assert good >= least, bad
+    assert nox.quick_parse("i like dark mode", {}) is None
