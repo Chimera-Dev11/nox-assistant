@@ -53,4 +53,24 @@ for end in range(9600, len(sound) + 5760, 5760):                 # a look every 
     print(f"      {end / 16000:4.1f}s {text}", flush=True)
 print(f"opened while still talking ({len(sound) / 16000:.1f}s sentence):", opened)
 good -= set(opened) != {"Discord", "Spotify"}
+
+# the second listen: he wrote down nonsense, and the sound says what it really was
+import time  # noqa: E402
+import ears  # noqa: E402
+from huggingface_hub import snapshot_download  # noqa: E402
+from mlx_whisper.tokenizer import get_tokenizer  # noqa: E402
+from mlx_whisper.transcribe import ModelHolder  # noqa: E402
+model = ModelHolder.get_model(snapshot_download("mlx-community/whisper-small-mlx"), mx.float16)
+words, many = get_tokenizer(True, num_languages=model.num_languages, language="en", task="transcribe"), [f"App {i}" for i in range(50)] + ["Claude", "Safari", "Spotify", "Notes"]
+for said, wrong, want in [("Skip this song.", "Scared the sun.", "skip this song"), ("Close Safari.", "Clothes the furry.", "close Safari"), ("Open Claude.", "Open clothes.", "open Claude"), ("My brother went to the beach.", "My brother went to the beach.", "My brother went to the beach.")]:
+    subprocess.run(["say", "-o", "said.aiff", said], check=True)
+    subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16@16000", "-c", "1", "said.aiff", "said.wav"], check=True)
+    with wave.open("said.wav") as w:
+        sound = np.frombuffer(w.readframes(w.getnframes()), "<i2").astype("f4") / 32768
+    for _ in range(2):
+        t = time.time()
+        got = ears.better(sound, wrong, wrong, model, words, nox.hearing_hint("Jarvis", "Claude", {}, {}), ears.phrases(many), mx)
+    total += 1
+    good += got == want
+    print("ok   " if got == want else "MISS ", f"second listen: {wrong!r} -> {got!r}, {time.time() - t:.2f}s", flush=True)
 sys.exit(good < total - 1)

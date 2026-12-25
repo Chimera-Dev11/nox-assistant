@@ -11,6 +11,7 @@ from pathlib import Path
 
 import builds as BUILDS
 import coach as COACHING
+import ears as SECOND_EARS
 import study as STUDYING
 
 CONTEXT = 8192                   # how much the model can read at once
@@ -49,7 +50,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.59.0-own"
+VERSION = "0.60.0-own"
 
 
 class NoxError(Exception):
@@ -11426,6 +11427,12 @@ class Segmenter:
         return phrase
 
 
+def known_command(text, apps):
+    """Is this something he can do right away?"""
+    t = clean(text).lower()
+    return t in SECOND_EARS.KNOWN or quick_parse(wider(text, apps), apps) is not None
+
+
 POPULAR = "YouTube Discord Chrome Gmail Roblox Minecraft Netflix TikTok Steam WhatsApp".split()
 
 
@@ -11456,7 +11463,8 @@ def listener():
 
     settings, spoke = load_settings(), [""]             # spoke: the language of the last thing heard
 
-    hint = [hearing_hint(BUTLER.name, settings["names"], ABOUT.load()["opens"], installed_apps())]
+    apps = installed_apps()
+    hint = [hearing_hint(BUTLER.name, settings["names"], ABOUT.load()["opens"], apps)]
 
     def hear(audio, writing=False):
         prompt = hint[0]
@@ -11474,6 +11482,19 @@ def listener():
             r = once("es" if r.get("language") in ("pt", "gl", "ca", "it", "ro", "eu") else "en")
         spoke[0] = r.get("language", "") if settings["language"] == "auto" else ""
         return " ".join(s["text"] for s in r["segments"] if s["no_speech_prob"] < 0.6).strip()
+
+    def second_listen(audio, text, command):
+        """What he wrote down isn't anything he can do, so he checks the sound against the things he can."""
+        if settings["language"] == "es" or not 0 < len(command.split()) < 9 or known_command(command, apps):
+            return command
+        try:
+            from mlx_whisper.tokenizer import get_tokenizer
+            from mlx_whisper.transcribe import ModelHolder
+            model, loudest = ModelHolder.get_model(str(WHISPER), mx.float16), float(np.abs(audio).max())
+            return SECOND_EARS.better(audio * min(12, 0.6 / max(loudest, .004)), text, command, model, get_tokenizer(True, num_languages=model.num_languages, language="en", task="transcribe"), hint[0], SECOND_EARS.phrases(apps), mx)
+        except Exception as e:                                  # a missed command is better than no ears at all
+            print("second listen:", repr(e), file=sys.stderr, flush=True)
+            return command
 
     def keep_clip(audio):
         if not settings["save_audio"]:
@@ -11598,6 +11619,7 @@ def listener():
                 say(state="armed", called=called, ts=began, who=who(text) if called else "")
                 continue
             armed[0] = 0
+            command = second_listen(phrase, text, command)
             say(state="on", heard=command, lang=spoke[0], ts=began, clip=keep_clip(phrase), who=who(text) if called else "")
 
 
@@ -11726,7 +11748,7 @@ class Speech:
               "i-ee": ("ee", "i", "a long I"), "ee-i": ("i", "ee", "a short EE"), "a-e": ("e", "a", "A close to E"),
               "+es": ("es", "s", "a little E before S"), "-h": ("", "h", "a quiet H"), "-r": ("", "r", "a quiet R at the end")}
     # only used if you pick it
-    ACCENTS = {"Spanish": "v-b th-d th-t sh-ch j-y y-j z-s +es i-ee", "Indian": "v-w w-v th-t th-d t-d z-j", "Chinese": "r-l th-s v-w l-r z-s", "Filipino": "f-p p-f v-b th-t th-d z-s",
+    ACCENTS = {"Mexican": "v-b b-v th-d th-t sh-ch ch-sh j-y y-j z-s +es i-ee ee-i", "Spanish": "v-b th-d th-t sh-ch j-y y-j z-s +es i-ee", "Indian": "v-w w-v th-t th-d t-d z-j", "Chinese": "r-l th-s v-w l-r z-s", "Filipino": "f-p p-f v-b th-t th-d z-s",
                "Japanese": "r-l l-r th-s v-b z-j", "Korean": "r-l l-r f-p v-b z-j p-b", "Vietnamese": "th-t p-b r-l j-y sh-s", "Arabic": "p-b v-f th-s th-z", "French": "th-s th-z -h i-ee", "German": "w-v th-s th-z v-f j-ch d-t",
                "Russian": "w-v th-s th-z i-ee", "Italian": "th-t th-d -h i-ee", "Portuguese": "th-t th-d r-l i-ee +es", "Turkish": "w-v th-t th-d v-w", "African": "th-t th-d r-l i-ee", "Caribbean": "th-t th-d v-b -h",
                "British": "-r -h th-f", "Scottish or Irish": "th-t th-d r-d", "Australian": "-r a-e t-d", "Southern US": "-r t-d", "Boston or New York": "-r th-d"}
