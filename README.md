@@ -72,7 +72,7 @@ Ask for the volume or the brightness, and he rides the slider. Where he stops is
 
 ## Your home screen
 
-Widgets, 11 wallpapers, a fireplace, and buttons for what you use the most. Hold a widget to change its size, color or name.
+Widgets, 11 wallpapers, a fireplace, and buttons for what you use the most. Hold a widget and drag it to move it. Pull its corner to change the size. Hold it to change its color or name.
 
 <img src="docs/home.webp" alt="The Nox home screen at 4:24 PM: the moon, a Bible verse, two timers running, a converter and a chess.com button on a sunset">
 
