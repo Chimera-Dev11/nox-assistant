@@ -324,6 +324,7 @@ Build your own sequences, step by step.
 | `moon.js`, `moon3d.js`, `tab.html` | The moon, his 3D model, and where he drops down |
 | `premade.json` | The ready-made widgets, as recipes |
 | `coach.py`, `taught.json` | How he trains himself to understand you |
+| `study.py` | How he practices while you're away |
 | `builds.py`, `homes.py`, `farms.py`, `mod/` | The Minecraft extra |
 | `demo/` | A pretend Mac, to try Nox in a browser. Open `demo/index.html` |
 | `tests/` | Logic tests, and checks for a real Mac |
