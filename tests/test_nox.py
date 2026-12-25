@@ -4555,3 +4555,35 @@ def test_the_moon_wears_a_suit_for_the_butler(monkeypatch):
         nox.BUTLER.meet(False)
     root = Path(nox.__file__).parent
     assert "makeMoon.suit(boss)" in (root / "tab.html").read_text() and "makeMoon.suit(S.boss)" in (root / "ui.html").read_text()
+
+
+# ---------------------------------------------------------------- his name
+def test_his_name_is_written_twice_and_both_agree():
+    s = nox.Seal()
+    assert (s.name, s.maker, s.ok) == ("Nox", "Chimera-Dev11", True) and s.other() == "nox chimera-dev11"
+    assert "Nox" not in nox.Seal.MORSE and "Chimera" not in nox.Seal.MORSE
+
+
+@pytest.mark.parametrize("which", ["morse", "binary"])
+def test_a_copy_with_another_name_still_says_nox(monkeypatch, which):
+    if which == "morse":
+        monkeypatch.setattr(nox.Seal, "MORSE", "-... --- -... / -... --- -...")
+    else:
+        monkeypatch.setattr(nox.Seal, "other", staticmethod(lambda: "bob bob"))
+    s = nox.Seal()
+    assert (s.name, s.maker, s.ok) == ("Nox", "Chimera-Dev11", False) and "changed this copy" in s.talk("who made you")
+
+
+@pytest.mark.parametrize("said, want", [("I'm Llama 3.2, your assistant", "I'm Nox, your assistant"), ("I am Qwen, made by Alibaba Cloud.", "I am Nox."), ("My name is Bob and I help", "My name is Nox and I help"), ("I'm happy to help", "I'm happy to help"),
+    ("Llamas live in Peru", "Llamas live in Peru"), ("My name is not important", "My name is not important"), ("I'm an AI assistant called Gemma", "I'm Nox"), ("I am philosophical", "I am philosophical")])
+def test_any_ai_says_its_nox(said, want):
+    assert nox.SEAL.true(said) == want
+
+
+def test_the_ai_is_told_who_it_is(monkeypatch):
+    sent = []
+    monkeypatch.setattr(nox, "send", lambda path, body, t: sent.append(body) or {"message": {"content": "I'm Llama, hello"}})
+    assert nox.chat("who are you to me") == "I'm Nox, hello"
+    assert "Your name is Nox" in sent[0]["messages"][0]["content"] and nox.brain() in sent[0]["messages"][0]["content"]
+    nox.post("/api/chat", {"model": "x", "format": {}, "messages": [{"role": "system", "content": "json only"}]})
+    assert sent[1]["messages"][0]["content"] == "json only"      # not when it only fills in a form

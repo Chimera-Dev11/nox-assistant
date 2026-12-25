@@ -1,6 +1,7 @@
 // The little moon. He's a real 3D model: a ball with craters, 25 faces, and arms with joints (the parts are in moon3d.js).
 // This file is his brain and his muscles. If the computer can't do 3D, he's drawn flat instead, with the same moves.
 // Used by the window, the tab that slides down, and the hello screen. makeMoon(canvas) -> {mood(name, seconds), rest(name), level(n), poke(), stop()}
+const WHO="01101110 01101111 01111000 00100000 01100011 01101000 01101001 01101101 01100101 01110010 01100001 00101101 01100100 01100101 01110110 00110001 00110001".split(" ").map(b=>String.fromCharCode(parseInt(b,2))).join("");      // who he is. The same words are in nox.py, in Morse
 const makeMoon=(()=>{       // opt: {face: true} is just the ball and his face, no arms or feet
 const INK="#23204a",PLUM="#5a2547",CORAL="#f2808a",LIMB="#f6e5b0",EDGE="#c79f6c",GOLD="#ffd84d",HAZE="#8f95d8";
 const {sin,cos,PI,hypot,abs,min,max,random,sign}=Math,R=PI/180,TAU=PI*2,still=matchMedia("(prefers-reduced-motion:reduce)");

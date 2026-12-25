@@ -2,6 +2,11 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.55.1
+
+- Nox always knows his own name, whichever AI he thinks with. Ask "who made you".
+- There's a separate version where you can put in your own AI model. The link is in the README.
+
 ## 0.55.0
 
 - **The moon dresses up.** Say "hey Jarvis" and he spins into a pinstripe suit with a red tie, a rose and a fedora, with sunglasses on for a moment. It's real 3D, so it turns with him, and his arms get sleeves. Say "hey Nox" and it comes off. The moon over the fireplace and the one that slides down get it too.
