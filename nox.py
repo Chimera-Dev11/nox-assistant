@@ -11909,7 +11909,12 @@ class Own:
                 if r.returncode:
                     raise NoxError("Ollama couldn't use that file. It may be a kind it doesn't know yet")
         elif self.name not in brains_here():
-            DOWNLOAD.pull(self.name)
+            try:
+                DOWNLOAD.pull(self.name)
+            except ValueError as e:
+                if re.search(r"not exist|not found|invalid|repository|manifest|400|401|404", str(e), re.I):
+                    raise NoxError("I can't find an AI with that name. Check how it's spelled") from e
+                raise
 
     def arrived(self, pick):
         with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=10) as r:

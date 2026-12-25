@@ -4662,3 +4662,11 @@ def test_no_own_ai_yet():
     nox.OWN.name = ""
     with pytest.raises(nox.NoxError, match="first"):
         nox.Nox().ui_pick_brain("own")
+
+
+def test_a_model_name_that_doesnt_exist(monkeypatch):
+    app, _ = own_setup(monkeypatch)
+    monkeypatch.setattr(nox.Download, "pull", lambda self, m: (_ for _ in ()).throw(ValueError("pull model manifest: file does not exist")))
+    app.ui_own_model("lama3")
+    wait_for_download()
+    assert "spelled" in nox.DOWNLOAD.problem
