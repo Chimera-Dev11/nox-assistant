@@ -50,7 +50,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.60.0"
+VERSION = "0.61.0"
 
 
 class NoxError(Exception):
@@ -11425,6 +11425,27 @@ class Segmenter:
         return phrase
 
 
+NO_MIC = "I can't find a microphone. Plug one in or connect your headphones, and I'll start listening"
+
+
+def wait_for_mic(sd, say, rest=time.sleep):
+    """A Mac mini has no microphone of its own. He says so once, and starts as soon as there is one."""
+    told = False
+    while True:
+        try:
+            sd.query_devices(kind="input")
+            break
+        except (sd.PortAudioError, ValueError):
+            if not told:
+                say(state="loading", problem=NO_MIC)
+                told = True
+            rest(3)
+            sd._terminate()                       # it only looks for microphones when it starts
+            sd._initialize()
+    if told:
+        say(state="loading", problem="")
+
+
 def known_command(text, apps):
     """Is this something he can do right away?"""
     t = clean(text).lower()
@@ -11547,6 +11568,7 @@ def listener():
     blocks = queue.Queue()
     seg, heard_anything, started = Segmenter(), False, time.time()
     looked, cost, tries, beat = 0, 0.1, 0, 0
+    wait_for_mic(sd, say)
     with sd.InputStream(samplerate=RATE, blocksize=BLOCK, channels=1, dtype="float32",
                         callback=lambda d, *_: blocks.put(d[:, 0].copy())):
         say(state="on")
@@ -12287,7 +12309,7 @@ def start_ollama():
         return None
     exe = ollama_exe()
     if not exe:
-        raise NoxError("Ollama isn't installed. Run ./install.sh again")
+        raise NoxError("The AI's program is missing. Install Nox again")
     server = subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(40):
         if ollama_up():

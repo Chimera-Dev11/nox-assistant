@@ -5,6 +5,7 @@ SRC="$(cd "$(dirname "$0")" && pwd)"
 [ "$(uname -sm)" = "Darwin arm64" ] || { echo "Nox needs an Apple silicon Mac."; exit 1; }
 BREW=$(command -v brew || echo /opt/homebrew/bin/brew)
 [ -x "$BREW" ] || { echo "Install Homebrew first from https://brew.sh, then run this again."; exit 1; }
+[ ! -d /Applications/Nox.app ] || { echo "You already have Nox from the download. Move Nox in Applications to the Trash first, then run this again."; exit 1; }
 eval "$("$BREW" shellenv)"
 
 echo "== Installing Python and Ollama"
@@ -17,9 +18,10 @@ mkdir -p "$HOME/Nox" "$HOME/Applications"
 [ "$SRC" -ef "$HOME/Nox" ] || cp "$SRC/nox.py" "$SRC/builds.py" "$SRC/homes.py" "$SRC/coach.py" "$SRC/ears.py" "$SRC/study.py" "$SRC/taught.json" "$SRC/farms.py" "$SRC/ui.html" "$SRC/lock.html" "$SRC/drop.html" "$SRC/tab.html" "$SRC/words.json" "$SRC/moon.js" "$SRC/widgets.js" "$SRC/moon3d.js" "$SRC/verses.txt" "$SRC/extra.js" "$SRC/premade.json" "$SRC/pair.html" "$SRC/icon.png" "$SRC/guard.bin" "$SRC/guard2.bin" "$SRC/nox-helper.jar" "$HOME/Nox/"
 [ "$SRC" -ef "$HOME/Nox" ] || { mkdir -p "$HOME/Nox/icons"; cp "$SRC"/icons/*.png "$HOME/Nox/icons/"; }
 cd "$HOME/Nox"
+for d in whisper voice wake; do [ ! -L "$d" ] || rm "$d"; done      # links into a downloaded Nox.app
 
 echo "== Installing Python packages"
-[ -x venv/bin/python ] || "$(brew --prefix python@3.12)/bin/python3.12" -m venv venv
+[ -x venv/bin/python ] && ! grep -q "Nox.app" venv/pyvenv.cfg || "$(brew --prefix python@3.12)/bin/python3.12" -m venv --clear venv
 venv/bin/pip install -q --upgrade pip
 venv/bin/pip install -q "mlx-whisper==0.4.3" sounddevice rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices pyobjc-framework-AVFoundation psutil segno "nbtlib==2.0.4" "kokoro-onnx==0.6.1" "sherpa-onnx>=1.12" cryptography
 
@@ -49,34 +51,14 @@ fi
 
 # The AI is picked in the hello screen, and Nox downloads it there with a bar that shows how far it is
 
-pkill -f "$HOME/Nox/nox.py" 2>/dev/null || true   # close an older Nox before updating
+pkill -f "$HOME/Nox/nox.py|Nox.app/Contents/MacOS/nox" 2>/dev/null || true   # close an older Nox before updating
 sleep 1
 echo "== Making Nox.app"
 APP="$HOME/Applications/Nox.app"
 mkdir -p "$APP/Contents/MacOS"
-cat > "$APP/Contents/Info.plist" <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleName</key><string>Nox</string>
-<key>CFBundleIdentifier</key><string>local.nox.voice</string>
-<key>CFBundleExecutable</key><string>nox</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleIconFile</key><string>nox</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>LSUIElement</key><true/>
-<key>NSMicrophoneUsageDescription</key><string>Nox listens for "hey Nox". Audio stays on this Mac.</string>
-<key>NSAppleEventsUsageDescription</key><string>Nox plays your music and closes apps when you ask it to.</string>
-<key>NSDownloadsFolderUsageDescription</key><string>You asked Nox about a file. He looks at the names here to find it.</string>
-<key>NSDesktopFolderUsageDescription</key><string>You asked Nox about a file. He looks at the names here to find it.</string>
-<key>NSDocumentsFolderUsageDescription</key><string>You asked Nox about a file. He looks at the names here to find it.</string>
-</dict></plist>
-PLIST
-cat > "$APP/Contents/MacOS/nox" <<'RUN'
-#!/bin/bash
-exec "$HOME/Nox/venv/bin/python" "$HOME/Nox/nox.py"
-RUN
-chmod +x "$APP/Contents/MacOS/nox"
+cp "$SRC/app/Info.plist" "$APP/Contents/Info.plist"
+# A small starter of his own, so the Mac calls him Nox. Without it he runs inside Python, and the Mac calls him Python
+clang -O2 -o "$APP/Contents/MacOS/nox" "$SRC/app/launcher.c" "$(brew --prefix python@3.12)/Frameworks/Python.framework/Versions/3.12/Python"
 SET="$(mktemp -d)/nox.iconset"
 mkdir -p "$SET" "$APP/Contents/Resources"
 for size in 16 32 128 256 512; do

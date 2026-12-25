@@ -1,0 +1,7 @@
+1. Drag Nox into Applications. If the Mac asks, choose Replace.
+2. Open Nox from Applications.
+
+The first time, the Mac may say it can't check Nox. That's because Nox isn't registered with Apple yet.
+Open System Settings, click Privacy & Security, scroll down, and click Open Anyway next to Nox.
+
+Nox needs a Mac with Apple silicon (M1 or newer) and a microphone. A Mac mini doesn't have one built in.
