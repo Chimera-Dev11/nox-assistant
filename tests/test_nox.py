@@ -2726,6 +2726,7 @@ def test_reads_the_screen(monkeypatch):
     monkeypatch.setitem(nox.HOOKS, "say", said.append)
     monkeypatch.setattr(nox, "page_words", lambda most=7000: ("Mail", page[0]))
     monkeypatch.setattr(nox, "picked_text", lambda: "")
+    monkeypatch.setattr(nox, "page_parts", lambda *a, **k: [])                # not what's really on this Mac's screen
     monkeypatch.setattr(nox, "post", lambda path, body, **k: asked.append(body["messages"]) or {"message": {"content": "It's a **water** bill"}})
     assert nox.handle("read this to me") == BILL == said[-1] and not asked
     for words in ("check my screen", "hey nox, can you check my screen", "what's on my screen", "explain this simply", "I don't understand this", "say this in Spanish", "what does this mean"):
