@@ -2,6 +2,11 @@
 
 All versions so far were made on December 22 to 25, 2026.
 
+## 0.58.0-own
+
+- Project ideas has over 5,800 ideas now, and 13 more idea widgets have over 5,000 each: videos, drawing, songs, stories, charades, dares, truth questions, would you rather, Minecraft builds and challenges, food, movies and stretches.
+- Widgets already on your home screen get them too. If you changed a widget's list yourself, it only picks from yours.
+
 ## 0.57.0-own
 
 - Move widgets like on an iPhone: hold one and drag it. Tap an empty spot or Done to finish.
