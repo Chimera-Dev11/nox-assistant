@@ -1,6 +1,15 @@
 # Version log
 
-All versions so far were made on December 22 and 23, 2026.
+All versions so far were made on December 22, 23 and 24, 2026.
+
+## 0.56.0
+
+- Nox trains himself while you're away. After 10 minutes with nobody here, the AI on your Mac makes up new ways to say things, checks them, and tests him. He keeps what he learned only if his score went up.
+- He stops the moment you're back, and practices an hour a day at most. He doesn't practice on battery, during a video, or when memory is low.
+- Seven little brains vote. He acts only when all seven agree, and asks you when most do. On 56 new sentences, he went from 10 right of 36 to 17 to 19 after 12 minutes on a slow computer, and 21 to 26 with sentences from longer practice. He did nothing wrong. The other 20 weren't commands: he asked about one of them once, and left the rest alone.
+- It covers opening and closing apps, sound, music, brightness, dark mode and screenshots. Closing an app this way asks you first.
+- If he didn't get something you said, Stats can show what he thinks you meant. It only counts if you press Yes.
+- See how he's doing in Stats, or ask "what did you learn while I was away". You can turn it off in Settings.
 
 ## 0.55.1
 

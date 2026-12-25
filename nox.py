@@ -11,6 +11,7 @@ from pathlib import Path
 
 import builds as BUILDS
 import coach as COACHING
+import study as STUDYING
 
 CONTEXT = 8192                   # how much the model can read at once
 TEMPLATE_WORLD = "NoxTemplate"   # the world Nox copies to make new ones
@@ -48,7 +49,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.55.1"
+VERSION = "0.56.0"
 
 
 class NoxError(Exception):
@@ -65,7 +66,7 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "butler": "Jarvis", "butler_voice": "bm_george", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False, "count_songs": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "panic": True, "easy": False, "kind": ""}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "study": True, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "panic": True, "easy": False, "kind": ""}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big"), "kind": ("", "content creator", "gamer", "coder", "musician", "artist", "maker", "big brain", "athlete", "chiller", "people person", "foodie", "animal lover"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
@@ -1082,6 +1083,7 @@ def remove_history(row=None):
             if clip:
                 (CLIPS / Path(clip).name).unlink(missing_ok=True)
         db.execute(f"delete from history {where}", args)
+    STUDY.tidy()
 
 
 def folder_size(path):
@@ -3507,6 +3509,12 @@ class Stats:
         with history_db() as db:
             rows = db.execute("select ts,heard,did,ok from history where how in ('voice','typed') and ts<=? order by ts", (now,)).fetchall()
         return [(ts, heard or "", did or "", bool(ok)) for ts, heard, did, ok in rows if not self.NOT_ASKING.fullmatch(clean(heard or ""))]
+
+    @staticmethod
+    def last():
+        """When you last asked for something."""
+        with history_db() as db:
+            return db.execute("select max(ts) from history where how in ('voice','typed')").fetchone()[0] or 0
 
     def all(self, now=None):
         now = now or time.time()
@@ -10930,6 +10938,244 @@ def talk(text):
             or (KNOWLEDGE.answer(text) if QUESTION.search(text.strip()) else None))
 
 
+class Study:
+    """He practices while you're away: study.py has the lessons, this decides when, and stops the moment you're back.
+    It uses the AI on this Mac and nothing you said, except the sentences he didn't get, and those only become a question for you in Stats."""
+    AWAY, DAY, FRESH = 600, 3600, 40                           # seconds with nobody here, most seconds a day, new sentences before a test
+    ASK = re.compile(r"(?:what did you (?:learn|practice|study)(?: today| while i was (?:away|gone))?|did you (?:practice|study|train)(?: today)?|how(?:'s| is) your (?:training|practice|studying)(?: going)?)", re.I)
+    TURN = re.compile(r"(?P<off>(?:stop|don't|quit|no more) )?(?:train(?:ing)?|practic(?:e|ing)|study(?:ing)?|learn(?:ing)?)(?: yourself| by yourself| on your own)? (?:while|when) (?:i'm|i am) (?:away|gone|not (?:here|talking(?: to you)?|using you))", re.I)
+
+    def __init__(self):
+        self.brain, self.loaded, self.now, self.away, self.wait = None, False, "", lambda: False, threading.Event()
+
+    # ---- what he keeps
+    def load(self):
+        try:
+            d = json.loads((BASE / "study.json").read_text())
+        except (OSError, ValueError):
+            d = {}
+        d = d if isinstance(d, dict) else {}
+        pairs = [(str(a), str(b)) for a, b in (x for x in d.get("kept", []) if isinstance(x, list) and len(x) == 2) if b in STUDYING.WANTS or b == "none"]
+        num = lambda k: d[k] if isinstance(d.get(k), (int, float)) else 0
+        return {"kept": pairs[-1600:], "fresh": num("fresh"), "day": str(d.get("day", "")), "used": num("used"), "last": num("last"), "turn": int(num("turn")),
+                "score": d["score"] if isinstance(d.get("score"), list) and len(d["score"]) == 3 else None, "first": d["first"] if isinstance(d.get("first"), list) and len(d["first"]) == 3 else None,
+                "note": str(d.get("note", ""))[:300], "asks": {str(k): str(v) for k, v in d["asks"].items()} if isinstance(d.get("asks"), dict) else {}}
+
+    def save(self, d):
+        d["asks"] = dict(list(d["asks"].items())[-60:])
+        with FILE_LOCK:
+            write_json(BASE / "study.json", d)
+            (BASE / "study.json").chmod(0o600)
+
+    def coach(self):
+        if not self.loaded:
+            self.loaded = True
+            with contextlib.suppress(OSError, ValueError, AttributeError, TypeError):
+                got = json.loads((BASE / "study_brain.json").read_text())
+                self.brain = [COACHING.Coach(b, [*STUDYING.WANTS, "none"]) for b in got] if isinstance(got, list) and len(got) == STUDYING.VOTES else None
+        return self.brain
+
+    def forget(self):
+        for f in ("study.json", "study_brain.json"):
+            (BASE / f).unlink(missing_ok=True)
+        self.brain, self.loaded = None, False
+
+    # ---- using what he learned
+    def masked(self, text, apps):
+        """("get APP going", "Spotify"). Only for one thing, said to him."""
+        t = re.sub(r"\s+", " ", clean(text)).replace("\u2019", "'").strip(" .!?,")
+        names = sorted((a for a in apps if len(a) > 2), key=len, reverse=True)
+        m = re.search(rf"(?<!\w)({'|'.join(map(re.escape, names))})(?!\w)", t, re.I) if names else None
+        return (t[:m.start()] + "APP" + t[m.end():], apps[m[1].lower()]) if m else (t, "")
+
+    def guess(self, text, apps):
+        """(what, the plain way to say it, is he sure), or None. Only after everything he was built with had its turn."""
+        if not self.coach() or len(text) > 120 or YOURS.match(text):
+            return None
+        said, app = self.masked(text, apps)
+        ws = COACHING.marks(said)
+        k = STUDYING.guess(self.brain, ws, STUDYING.MOST)
+        return (k, STUDYING.WANTS[k][0].replace("APP", app), STUDYING.guess(self.brain, ws) == k) if k else None
+
+    def act(self, k, plain_, sure):
+        if k in STUDYING.ASKS or not sure:
+            return PENDING.ask(f"{plain_[0].upper() + plain_[1:]}?", "That's what I think you mean", lambda: handle(plain_), always=True)
+        return handle(plain_)
+
+    @staticmethod
+    def known(sentence, app="Spotify"):
+        """What he gets from a sentence without any of this: the name of the thing, or None."""
+        apps = {"spotify": "Spotify"}
+        kind = lambda t: [(a["type"], str(a["target"]).lower()) for a in quick_parse(t, apps) or []]
+        t = wider(sentence.replace("APP", app), apps)
+        got = kind(t) or kind(plain_talk(t, apps))
+        same = {"turn it up": "louder", "turn it down": "quieter"}
+        norm = lambda l: [(a, same.get(b, b)) for a, b in l]
+        return next((k for k, (words, *_) in STUDYING.WANTS.items() if got and norm(got) == norm(kind(words.replace("APP", app)))), None)
+
+    # ---- studying
+    def ask(self, text, shape, warm):
+        """One question to the AI, on its own line, so it can hang up the moment you're back."""
+        body = {"model": ROOM.model or brain(), "stream": False, "think": False, "keep_alive": "1m" if load_settings()["light"] else -1, "format": shape, "messages": [{"role": "user", "content": text}],
+                "options": {"temperature": warm, "num_ctx": 4096 if load_settings()["light"] else CONTEXT, "num_predict": 700}}
+        if body["model"].endswith("instruct"):
+            body.pop("think")
+        host = urllib.parse.urlsplit(OLLAMA)
+        line, out = http.client.HTTPConnection(host.hostname, host.port, timeout=300), {}
+
+        def go():
+            try:
+                line.request("POST", "/api/chat", json.dumps(body), {"Content-Type": "application/json"})
+                out["said"] = json.loads(json.loads(line.getresponse().read())["message"]["content"])
+            except Exception as e:                              # a bad answer is only one lost question
+                out["bad"] = e
+        t = threading.Thread(target=go, daemon=True)
+        t.start()
+        try:
+            while t.is_alive():
+                t.join(.15)
+                if not self.away():
+                    raise Back
+        finally:
+            if line.sock:
+                with contextlib.suppress(OSError):
+                    line.sock.shutdown(socket.SHUT_RDWR)        # Ollama stops thinking when nobody's listening
+            line.close()
+        return out.get("said") or {}
+
+    def step(self, d, r):
+        """One small piece of studying, about a minute: the thing he's practiced least, and what to leave alone, which has to be a quarter of it all."""
+        have = collections.Counter(k for _, k in d["kept"])
+        d["turn"] += 1
+        order = sorted(STUDYING.WANTS, key=lambda k: (have[k] + r.random() * 6, k))             # a little luck, so one that never works can't block the rest
+        picks = [order[0], "none" if have["none"] * 3 < len(d["kept"]) or d["turn"] % 3 == 0 else order[1]]
+        made = list(dict.fromkeys(x for k in picks for x in STUDYING.write(self.ask, k, r)))
+        have = {a for a, _ in d["kept"]}
+        made = [x for x in made if x[0] not in have]
+        if made:
+            good = STUDYING.check(self.ask, made, r)
+            d["kept"], d["fresh"] = (d["kept"] + good)[-1600:], d["fresh"] + len(good)
+        if d["fresh"] >= self.FRESH:
+            self.test(d)
+        return bool(made)
+
+    def test(self, d):
+        """Learns from all of it, then takes the test. The new brain only stays if it's better and still careful."""
+        def still():
+            if not self.away():
+                raise Back
+        old = self.coach()
+        new = next((c for seed in range(5) if STUDYING.careful(c := STUDYING.learn(d["kept"], seed, still)) == 0), None)
+        d["fresh"] = 0
+        known = {s: self.known(s) for s, _ in d["kept"] if STUDYING.tested(s)}
+        was, now = (STUDYING.score(c, d["kept"], known.get) for c in (old, new))
+        d["first"] = list(STUDYING.score(None, d["kept"], known.get))                     # the same test, for someone who never practiced
+        if new is None or now[2] < 8 or now[0] <= was[0] or now[1] > was[1] + max(0, now[0] - was[0]) // 5:
+            d["score"], d["note"] = list(was), "I practiced, but it didn't make me better, so I kept what I knew"
+            return False
+        write_json(BASE / "study_brain.json", [c.brain(least=.01) for c in new])
+        self.brain, self.loaded = new, True
+        d["score"], d["note"] = list(now), f"On {now[2]} sentences I never practiced, I went from {was[0]} right to {now[0]}"
+        return True
+
+    def tidy(self, d=None):
+        """Forgets every sentence of yours that isn't in History anymore."""
+        mine, d = d is None, d or self.load()
+        if d["asks"]:
+            here = {plain(h) for _, h, _, _ in STATS.rows(time.time())}
+            d["asks"] = {k: v for k, v in d["asks"].items() if k in here}
+            if mine:
+                self.save(d)
+
+    def wonder(self, d, apps):
+        """What you may have meant by something he didn't get. It's only a question for you in Stats."""
+        self.tidy(d)
+        for heard, _ in STATS.all()["missed"]:
+            key = plain(heard)
+            if key in d["asks"]:
+                continue
+            d["asks"][key] = ""
+            now = time.time()
+            rows = STATS.rows(now)
+            at = max((ts for ts, h, _, ok in rows if plain(h) == key and not ok), default=0)
+            after = next((h for ts, h, _, ok in rows if at < ts < at + 45 and ok and h != HIDDEN and plain(h) != key), None)      # you said it again another way
+            if after and quick_parse(after, apps):
+                d["asks"][key] = clean(after)[:80]
+            else:
+                shape = {"type": "object", "properties": {"wants": {"type": "string", "enum": [*STUDYING.WANTS, "none"]}, "app": {"type": "string"}}, "required": ["wants"]}
+                got = self.ask("Someone told a computer this, and it may have been heard wrong: \"" + heard[:80] + "\"\nWhat did they want?\n" + "\n".join(f"{k}: {v[1]}" for k, v in STUDYING.WANTS.items())
+                               + "\nnone: something else, or you can't tell\nFor open and close, app is which one: " + ", ".join(sorted(apps.values())[:60]), shape, 0)
+                k, app = got.get("wants"), apps.get(str(got.get("app", "")).lower())
+                if k in STUDYING.WANTS and ("APP" not in STUDYING.WANTS[k][0] or app):
+                    d["asks"][key] = STUDYING.WANTS[k][0].replace("APP", app or "")
+            return
+
+    def session(self, r=None):
+        """Studies until you're back or today's hour is used up."""
+        r, d, start = r or random.Random(), self.load(), time.time()
+        today = datetime.date.today().isoformat()
+        if d["day"] != today:
+            d["day"], d["used"] = today, 0
+        used, dull, self.now = d["used"], 0, "Practicing"
+        try:
+            if load_settings()["memory"]:
+                self.wonder(d, installed_apps())
+            while self.away() and used + time.time() - start < self.DAY and dull < 5:       # five empty answers in a row: the AI isn't well
+                dull = 0 if self.step(d, r) else dull + 1
+                d["used"], d["last"] = used + time.time() - start, time.time()
+                self.save(d)
+        except Back:
+            pass
+        finally:
+            d["used"], self.now = used + time.time() - start, ""
+            self.save(d)
+        return dull < 5
+
+    def run(self, away):
+        self.away, rest = away, 30
+        while True:
+            self.wait.wait(rest)
+            rest = 30
+            with contextlib.suppress(Exception):
+                if away(True) and not (self.load()["day"] == datetime.date.today().isoformat() and self.load()["used"] >= self.DAY):
+                    rest = 30 if self.session() else 1800
+
+    # ---- telling you
+    def report(self):
+        d = self.load()
+        first, score = d["first"], d["score"]
+        return {"on": load_settings()["study"], "now": bool(self.now), "last": d["last"], "sentences": len(d["kept"]), "score": score, "first": first, "note": d["note"], "minutes": round(d["used"] / 60) if d["day"] == datetime.date.today().isoformat() else 0,
+                "asks": {k: v for k, v in d["asks"].items() if v}}
+
+    def talk(self, text):
+        t = clean(text).replace("\u2019", "'").strip(" .!?,")
+        if m := self.TURN.fullmatch(t):
+            save_settings({"study": not m["off"]})
+            return "Okay, I won't practice while you're away" if m["off"] else "Okay. When you're gone for 10 minutes, I'll practice"
+        if not self.ASK.fullmatch(t):
+            return None
+        d = self.report()
+        if not d["on"]:
+            return "I'm not practicing. Say “train while I'm away” to turn it on"
+        if not d["sentences"]:
+            return "Not yet. I practice when you've been away for 10 minutes"
+        return f"I've made up and checked {d['sentences']} sentences so far. " + (d["note"] or "I'll take my first test soon")
+
+
+class Back(Exception):
+    """You're here again."""
+
+
+STUDY = Study()
+
+
+def nobody_here():
+    """Nothing is playing or showing on the screen, and a laptop is plugged in."""
+    said = subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True, timeout=5).stdout
+    power = subprocess.run(["pmset", "-g", "batt"], capture_output=True, text=True, timeout=5).stdout
+    return not re.search(r"^\s*(?:PreventUserIdleDisplaySleep|NoDisplaySleepAssertion)\s+1", said, re.M) and "Battery Power" not in power
+
+
 def handle(text, early=()):
     """early: what real time already opened from this same sentence."""
     if (rest := BUTLER.called(text)) is not None:
@@ -10947,7 +11193,7 @@ def handle(text, early=()):
     if reply := panic_talk(text):
         return reply
     text = wider(text, installed_apps())
-    if reply := STATS.talk(text) or AUTO.talk(text) or easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or BUILD.talk(text) or BEATS.talk(text) or FORMS.talk(text) or SHELF.talk(text) or TABLES.talk(text):
+    if reply := STATS.talk(text) or STUDY.talk(text) or AUTO.talk(text) or easy_talk(text) or SCHEDULE.talk(text) or MODS.talk(text) or SETUP.talk(text) or BUILD.talk(text) or BEATS.talk(text) or FORMS.talk(text) or SHELF.talk(text) or TABLES.talk(text):
         return reply
     if picked := READER.pick(text):                       # "which one should I read?"
         return picked
@@ -10992,6 +11238,8 @@ def handle(text, early=()):
     asks = bool(QUESTION.search(text.strip()) or re.match(r"[¿\s]*(?:qui[eé]n|qu[eé]|cu[aá]l) (?:es|son|fue|era|significa) ", text, re.I)) and not polite
     if quick_parse(text, apps) is None and (did := SHELF.guess(text)):
         return did
+    if quick_parse(text, apps) is None and (got := STUDY.guess(text, apps)):       # what he taught himself while you were away
+        return STUDY.act(*got)
     if heavy and Shelf.ABOUT.search(text) and quick_parse(text, apps) is None and (did := SHELF.reword(text)):
         return did
     if asks and not APP_TALK.search(text) and quick_parse(text, apps) is None:
@@ -12865,6 +13113,17 @@ class Nox:
             turn += 1
             time.sleep(5)
 
+    def away(self, starting=False):
+        """Is it a good time to practice? starting also looks at the slow things. Once he's going, this is asked several times a second."""
+        if self.jobs or self.doing or self.state != "on" or self.dozing or ROOM.step or self.idle() < (Study.AWAY if starting else 3):
+            return False
+        return not starting or bool(load_settings()["study"] and brain() and not DOWNLOAD.busy and not autopilot_running() and nobody_here() and time.time() - STATS.last() > Study.AWAY and brain() in brains_here())
+
+    @staticmethod
+    def idle():
+        import Quartz
+        return Quartz.CGEventSourceSecondsSinceLastEventType(1, 0xFFFFFFFF)
+
     def end_of_day(self):
         s = load_settings()
         if s["memory"]:
@@ -13058,6 +13317,7 @@ class Nox:
             for f in ("practice.json", "songs.json"):          # what he learned from your yes and no, and the songs he counted
                 (BASE / f).unlink(missing_ok=True)
             SHELF.taught = None
+            STUDY.forget()
             ROUTINES.forget()
             SPEECH.forget()
         if kind == "sites":
@@ -13520,7 +13780,15 @@ class Nox:
         self.waiting = [i for i in self.waiting if (i["due"], i["label"]) != (due, label)]
 
     def ui_stats(self):
-        return STATS.all()
+        d, said = STATS.all(), STUDY.report()
+        asks = said.pop("asks")
+        return {**d, "missed": [[h, w, asks.get(plain(h), "")] for h, w in d["missed"]], "study": said}
+
+    def ui_not_that(self, words):
+        """"No" to what he thought you meant."""
+        d = STUDY.load()
+        d["asks"][plain(str(words))] = ""
+        STUDY.save(d)
 
     def ui_means(self, words, means):
         return STATS.teach(words, means)
@@ -14085,7 +14353,7 @@ class Remote:
     Only a scrambled copy of the key is stored here."""
     PORT, FILE = 8737, BASE / "remotes.json"
     ALLOWED = {"state", "toggle", "talk", "stop", "command", "sequences", "save_sequence", "delete_sequence",
-               "run_sequence", "autopilot", "new_world", "add_reminder", "cancel_reminder", "history", "stats", "means", "auto", "no_auto",
+               "run_sequence", "autopilot", "new_world", "add_reminder", "cancel_reminder", "history", "stats", "means", "not_that", "auto", "no_auto",
                "delete_history", "dashboard", "save_dashboard", "widgets", "music", "privacy", "settings",
                "open", "image", "save_image", "confirm", "memory", "forget", "files", "open_file",
                "apps", "app_look", "app_icons", "knowledge", "know", "unknow", "mac",
@@ -14434,6 +14702,7 @@ def main():
             set_school(True)
     threading.Thread(target=nox.watch, daemon=True).start()
     threading.Thread(target=nox.spotter.run, daemon=True).start()
+    threading.Thread(target=STUDY.run, args=(nox.away,), daemon=True).start()
     threading.Thread(target=watch_keys, args=(nox.ui_talk, nox.stop), daemon=True).start()
     if load_settings()["remote"]:
         try:
