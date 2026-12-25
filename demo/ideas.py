@@ -8,7 +8,7 @@ def check(n,ok,more=""):
     print("ok   " if ok else "FAIL ",n,more)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=A)
-    for tag,k in (("d",dict(viewport={"width":1280,"height":900})),("p",dict(viewport={"width":360,"height":800},is_mobile=True,has_touch=True))):
+    for tag,k in (("d",dict(viewport={"width":1280,"height":900})),("s",dict(viewport={"width":600,"height":900})),("t",dict(viewport={"width":780,"height":1100})),("i",dict(viewport={"width":1024,"height":1300})),("p",dict(viewport={"width":360,"height":800},is_mobile=True,has_touch=True))):
         g=b.new_context(**k).new_page(); g.on("pageerror",lambda e:check("no errors",False,str(e))); g.goto("file://"+D+"index.html"); g.wait_for_timeout(1500); g.evaluate("document.querySelector('#hello .foot .quiet').click()"); g.wait_for_timeout(500)
         if tag=="d":
             n=g.evaluate("Object.fromEntries(Object.keys(BLEND).map(id=>[id,BLEND[id][0].reduce((a,p)=>a+manyOf(id,p),0)]))"); check("thousands in each",len(n)==14 and min(n.values())>=5000,str(n))
