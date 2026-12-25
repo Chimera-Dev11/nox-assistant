@@ -10,7 +10,7 @@ set a timer for twenty minutes|set a timer for thirty minutes|cancel the timer|w
 open YouTube|open Gmail|open Google|open Netflix|open TikTok|open Instagram|open ChatGPT|open Google Docs|open WhatsApp|open Roblox|open Minecraft|open Minecraft and make a new world""".replace("\n", "|").split("|")
 KNOWN = {c.lower() for c in COMMON}
 # How much worse a real command may fit than the words he wrote down, the worst fit that still counts, and how clearly it has to beat the next one.
-# Set with 720 clips: Mexican accents, light and strong, half of them with echo, music or a cut-off start. Right went from 449 to 528 of 560,
+# Set with 720 clips: Mexican accents, light and strong, half of them with echo, music or a cut-off start. Right went from 449 to 522 of 560,
 # and he acted on 2 of the 160 sentences that weren't for him. Both only opened an app
 MARGIN, FLOOR, GAP = 1.0, -1.5, .15
 CAREFUL, STRICT = re.compile(r"close|empty|turn off|lock|cancel|go to sleep"), .4      # these have to fit better
