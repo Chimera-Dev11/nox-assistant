@@ -1,0 +1,13 @@
+name: Your own model
+on:
+  push: {branches: [your-own-model]}
+jobs:
+  own:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install nbtlib numpy psutil cryptography && curl -fsSL https://ollama.com/install.sh | sh
+      - run: python tests/own_real.py

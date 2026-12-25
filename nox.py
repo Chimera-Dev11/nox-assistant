@@ -48,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.55.1"
+VERSION = "0.55.1-own"
 
 
 class NoxError(Exception):
@@ -62,13 +62,13 @@ class Stopped(Exception):
 # ================================================================ settings
 DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 20,
             "save_audio": False, "minecraft_instance": "", "servers": "",
-            "heavy": False, "voice": "", "butler": "Jarvis", "butler_voice": "bm_george", "glow": True, "remote": False,
+            "heavy": False, "voice": "", "own_model": "", "own_gb": 0.0, "own_note": "", "butler": "Jarvis", "butler_voice": "bm_george", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False, "count_songs": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
             "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "panic": True, "easy": False, "kind": ""}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
-           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big"), "kind": ("", "content creator", "gamer", "coder", "musician", "artist", "maker", "big brain", "athlete", "chiller", "people person", "foodie", "animal lover"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
+           "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big", "own"), "kind": ("", "content creator", "gamer", "coder", "musician", "artist", "maker", "big brain", "athlete", "chiller", "people person", "foodie", "animal lover"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
            "butler_voice": ("bm_george", "bm_fable", "bf_emma"), "gender": ("", "girl", "boy", "private"),
            "faith": ("", "Catholic", "Christian", "Jewish", "Muslim", "Hindu", "Buddhist", "not religious", "private")}
 FILE_LOCK = threading.RLock()
@@ -2277,10 +2277,10 @@ def send(path, body, timeout):
         return json.load(r)
 
 
-def ask_model(text, apps, already=()):
+def ask_model(text, apps, already=(), model=""):
     doing = "; ".join(f'{a["type"]} {a["target"]}' for a in already if a["type"] != "sequence")
     reply = post("/api/chat", {
-        "model": brain(), "stream": False, "keep_alive": -1, "format": SCHEMA,
+        "model": model or brain(), "stream": False, "keep_alive": -1, "format": SCHEMA,
         "options": {"temperature": 0, "num_ctx": CONTEXT, "num_predict": 1400},
         "messages": [{"role": "system", "content": PROMPT + ", ".join(sorted(apps))
                       + "\nModes: " + ", ".join(x["name"] for x in load_sequences())},
@@ -11843,7 +11843,102 @@ BRAINS = {
     "normal": {"name": "Normal", "model": "qwen3:4b-instruct", "gb": 2.5, "ram": 4.5, "mac": 8, "can": "Long requests, answers, explaining your screen, and making widgets. Pick this one if you're not sure.",
                "lose": "Can still get hard questions wrong."},
     "big": {"name": "Big", "model": "qwen3:8b", "gb": 5.2, "ram": 8, "mac": 16, "can": "The best answers, and the hardest requests.",
-            "lose": "Slower, and it takes a lot of memory. Turn him off before you play or do 3D."}}
+            "lose": "Slower, and it takes a lot of memory. Turn him off before you play or do 3D."},
+    "own": {"name": "Your own", "model": "", "gb": 0, "ram": 4.5, "mac": 8, "can": "The AI you put in.", "lose": "Nox was made for Qwen3, so another AI can get more commands wrong."}}
+
+
+class Own:
+    """Your own AI: any name from Ollama's library, a GGUF model from Hugging Face, or a .gguf file on this Mac.
+    It runs on this Mac like the others. Once it's in, he tries five commands with it and tells you how it did."""
+    NAME = re.compile(r"(?:hf\.co/|huggingface\.co/)?[\w][\w.-]*(?:/[\w][\w.-]*){0,3}(?::[\w][\w.-]*)?")
+    TRY = (("open safari", r"open_app safari"), ("close spotify and open notes", r"close_app spotify.*open_app notes"), ("in 20 minutes i have to take the pizza out, let me know", r"reminder.*(?:20|twenty)"),
+           ("take me to github", r"(?:open_site|site)\S* .*github"), ("look for cheap skateboards on youtube", r"skateboard"))
+
+    def fit(self):
+        """Puts the one from Settings with the others."""
+        s = load_settings()
+        ram = round(s["own_gb"] * 1.2 + 1.6, 1) if s["own_gb"] else 4.5
+        BRAINS["own"].update(model=s["own_model"], gb=round(s["own_gb"], 1), ram=ram, mac=next((m for m, most in ((8, 5), (16, 11), (24, 18), (32, 25), (48, 38), (64, 52), (128, 110)) if ram <= most), 256))
+        return BRAINS["own"]
+
+    def clean(self, words):
+        """What was typed or pasted -> the name Ollama knows it by."""
+        w = str(words).strip().strip("\"'")
+        if w.lower().endswith(".gguf"):
+            return w
+        w = re.sub(r"^ollama (?:run|pull) ", "", w, flags=re.I)
+        w = re.sub(r"^(?:https?://)?(?:www\.)?ollama\.com/(?:library/)?", "", w)
+        w = re.sub(r"^(?:https?://)?(?:www\.)?(?:huggingface\.co|hf\.co)/", "hf.co/", w).split("?")[0].rstrip("/")
+        w = re.sub(r"^(hf\.co/[^/]+/[^/]+)/.*$", r"\1", w)
+        if not w or len(w) > 150 or not self.NAME.fullmatch(w) or ".." in w:
+            raise NoxError("Type a name like llama3.2:3b, or paste a link from ollama.com or huggingface.co")
+        if w.startswith("hf.co/") and w.count("/") != 2:
+            raise NoxError("Paste the link to the model itself, like huggingface.co/somebody/some-model-GGUF")
+        if re.search(r"[:-]cloud$", w, re.I):
+            raise NoxError("That one runs on somebody else's computer. Nox only uses AIs that stay on your Mac")
+        return w if ":" in w else w + ":latest"
+
+    def put(self, words, done):
+        """Gets it and switches to it. done(pick) runs once it's here."""
+        if DOWNLOAD.busy:
+            raise NoxError("One at a time. Wait for this one, or stop it first")
+        name, file = self.clean(words), None
+        if name.lower().endswith(".gguf"):
+            file = Path(name).expanduser()
+            if not file.is_file():
+                raise NoxError("I can't find that file")
+            with open(file, "rb") as f:
+                if f.read(4) != b"GGUF":
+                    raise NoxError("That isn't a GGUF model")
+            if shutil.disk_usage(HOME).free < file.stat().st_size + 3e9:
+                raise NoxError("There isn't enough room. Ollama makes its own copy of the file")
+            name = "own-" + (re.sub(r"[^a-z0-9]+", "-", file.stem.lower()).strip("-")[:40] or "model") + ":latest"
+        self.name, self.file, self.done = name, file, done
+        DOWNLOAD.start("own", self.arrived)
+
+    name, file, done = "", None, None
+
+    def fetch(self):
+        """Called by Download, with Ollama already on."""
+        if self.file:
+            with tempfile.TemporaryDirectory() as t:
+                (Path(t) / "Modelfile").write_text(f"FROM {self.file}\n")
+                r = subprocess.run([ollama_exe(), "create", self.name, "-f", str(Path(t) / "Modelfile")], capture_output=True, text=True, timeout=3600)
+                if r.returncode:
+                    raise NoxError("Ollama couldn't use that file. It may be a kind it doesn't know yet")
+        elif self.name not in brains_here():
+            DOWNLOAD.pull(self.name)
+
+    def arrived(self, pick):
+        with urllib.request.urlopen(OLLAMA + "/api/tags", timeout=10) as r:
+            self.name, size = next(((m["name"], m["size"] / 1e9) for m in json.load(r)["models"] if m["name"].lower() == self.name.lower()), (self.name, 0))
+        can = send("/api/show", {"model": self.name}, 30).get("capabilities") or ["completion"]
+        if "completion" not in can:
+            raise NoxError("That AI can't talk. It's made for something else, like searching or pictures")
+        import psutil
+        if size * 1.2 + 1.6 > psutil.virtual_memory().total / 1024 ** 3 * .8:
+            raise NoxError(f"That one needs about {size * 1.2 + 1.6:.0f} GB of memory, more than this Mac can give it. Pick a smaller one")
+        if size * 1.2 + 1.6 > LIMITS["max_ram"][1] - 1:
+            raise NoxError(f"That one is too big for Nox. He never uses more than {LIMITS['max_ram'][1]} GB")
+        note = self.exam()
+        save_settings({"own_model": self.name, "own_gb": round(size, 2), "own_note": note})
+        self.fit()
+        self.done(pick)
+
+    def exam(self):
+        """Five real commands, only to see what he'd do. Nothing is opened."""
+        apps, good = {a.lower(): a for a in ("Safari", "Spotify", "Notes", "Discord", "Calculator")}, 0
+        for said, want in self.TRY:
+            if DOWNLOAD.cancel:
+                break
+            with contextlib.suppress(NoxError, ValueError, KeyError, TypeError, AttributeError, OSError):
+                got = " ".join(f"{a.get('type')} {a.get('target')} {a.get('text', '')}" for a in ask_model(said, apps, model=self.name))
+                good += bool(re.search(want, got, re.I))
+        return f"He got {good} of {len(self.TRY)} test commands right with it" + ("" if good > 3 else ". That's not many, so expect mistakes" if good > 1 else ". It probably won't work well as Nox")
+
+
+OWN = Own()
+OWN.fit()
 
 
 def brain():
@@ -11882,7 +11977,7 @@ class Room:
                 return None
             if self.step == 0:
                 order = list(BRAINS)                          # none, small, normal, big
-                smaller = [k for k in order[1:order.index(picked)] if BRAINS[k]["model"] in here]
+                smaller = [k for k in order[1:order.index(picked)] if BRAINS[k]["model"] in here and BRAINS[k]["ram"] < need]
                 self.step, self.at, self.model = 1, now, BRAINS[smaller[-1]]["model"] if smaller else ""
                 return "shrink"
             if now - self.at > self.WAIT and not busy:
@@ -11951,7 +12046,7 @@ class Download:
         server = None
         try:
             server = start_ollama()
-            self.pull(BRAINS[pick]["model"])
+            OWN.fetch() if pick == "own" else self.pull(BRAINS[pick]["model"])
             if self.cancel:
                 self.id = ""
                 return
@@ -11980,7 +12075,9 @@ class Download:
                 if d.get("total"):
                     parts[d.get("digest", "")] = (d.get("completed", 0), d["total"])
                     got, size = map(sum, zip(*parts.values()))
-                    whole = max(size, next(b["gb"] for b in BRAINS.values() if b["model"] == model) * 1e9 * 0.95)      # small pieces come first
+                    if size - got > shutil.disk_usage(HOME).free - 2e9:
+                        raise NoxError(f"There isn't enough room for it. It's {size / 1e9:.0f} GB")
+                    whole = max(size, next((b["gb"] for b in BRAINS.values() if b["model"] == model), 0) * 1e9 * 0.95)      # small pieces come first
                     self.percent = max(self.percent, min(99, int(100 * got / whole)))
                 if d.get("status") == "success":
                     return
@@ -13473,12 +13570,28 @@ class Nox:
         import psutil
         here, memory = brains_here(), round(psutil.virtual_memory().total / 1024 ** 3)
         return {"now": load_settings()["brain"], "light": load_settings()["light"], "memory": memory, "download": DOWNLOAD.state(),
-                "list": [{"id": k, "here": not b["model"] or b["model"] in here, "fits": memory >= b["mac"], **{x: b[x] for x in ("name", "gb", "ram", "mac", "can", "lose")}} for k, b in BRAINS.items()]}
+                "list": [{"id": k, "here": not b["model"] or b["model"] in here, "fits": memory >= b["mac"], **{x: b[x] for x in ("name", "gb", "ram", "mac", "can", "lose")}} for k, b in BRAINS.items() if k != "own"],
+                "own": {"model": BRAINS["own"]["model"].removesuffix(":latest"), "gb": BRAINS["own"]["gb"], "ram": BRAINS["own"]["ram"], "note": load_settings()["own_note"], "here": BRAINS["own"]["model"] in here},
+                "found": sorted(m.removesuffix(":latest") for m in here - {b["model"] for b in BRAINS.values()} if not re.search(r"embed|minilm|bge-", m))[:12]}
+
+    def ui_own_model(self, words):
+        """Your own AI, by its name, a link or a file. Only from the window on this Mac."""
+        OWN.put(words, self.use_brain)
+        return self.ui_brains()
+
+    def ui_own_file(self):
+        out = subprocess.run(["osascript", "-e", 'POSIX path of (choose file with prompt "Pick a .gguf file")'], capture_output=True, text=True, timeout=600).stdout.strip()
+        return self.ui_own_model(out) if out else self.ui_brains()
 
     def ui_pick_brain(self, pick):
         """Uses it right away when it's already here. If not, it downloads and then switches."""
         if pick not in BRAINS:
             raise NoxError("I don't know that one")
+        if pick == "own" and (not BRAINS["own"]["model"] or BRAINS["own"]["model"] not in brains_here()):
+            if not (again := str(OWN.file or OWN.name or BRAINS["own"]["model"])):
+                raise NoxError("Put your own AI in first")
+            OWN.put(again, self.use_brain)
+            return self.ui_brains()
         if not BRAINS[pick]["model"] or BRAINS[pick]["model"] in brains_here():
             self.use_brain(pick)
         else:
@@ -13490,7 +13603,7 @@ class Nox:
 
     def use_brain(self, pick):
         s = load_settings()
-        save_settings({"brain": pick, "max_ram": max(s["max_ram"], 10) if pick == "big" else s["max_ram"]})
+        save_settings({"brain": pick, "max_ram": max(s["max_ram"], 10) if pick == "big" else max(s["max_ram"], math.ceil(BRAINS[pick]["ram"]) + 1) if pick == "own" else s["max_ram"]})
         if self.engine.wanted:                                      # wake up again with the new one
             self.engine.off(wait=True)
             self.engine.on()

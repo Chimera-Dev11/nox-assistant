@@ -4587,3 +4587,78 @@ def test_the_ai_is_told_who_it_is(monkeypatch):
     assert "Your name is Nox" in sent[0]["messages"][0]["content"] and nox.brain() in sent[0]["messages"][0]["content"]
     nox.post("/api/chat", {"model": "x", "format": {}, "messages": [{"role": "system", "content": "json only"}]})
     assert sent[1]["messages"][0]["content"] == "json only"      # not when it only fills in a form
+
+
+# ---------------------------------------------------------------- your own AI
+@pytest.mark.parametrize("typed, name", [("llama3.2:3b", "llama3.2:3b"), ("mistral", "mistral:latest"), ("ollama run gemma3:4b", "gemma3:4b"), ("https://ollama.com/library/phi4-mini", "phi4-mini:latest"), ("https://ollama.com/somebody/thing:7b", "somebody/thing:7b"),
+    ("https://huggingface.co/bartowski/Llama-3.2-3B-Instruct-GGUF", "hf.co/bartowski/Llama-3.2-3B-Instruct-GGUF:latest"), ("hf.co/a/b:Q4_K_M", "hf.co/a/b:Q4_K_M"), ("https://huggingface.co/a/b/blob/main/x.bin?download=true", "hf.co/a/b:latest")])
+def test_own_model_names(typed, name):
+    assert nox.OWN.clean(typed) == name
+
+
+@pytest.mark.parametrize("bad", ["", "http://evil.com/x", "../../etc/passwd", "a; rm -rf ~", "x y$(z)", "hf.co/onlyone", "gpt-oss:120b-cloud", "kimi-k3:cloud", "--help", "a" * 200])
+def test_own_model_names_that_are_refused(bad):
+    with pytest.raises(nox.NoxError):
+        nox.OWN.clean(bad)
+
+
+def own_setup(monkeypatch, size=2e9, can=("completion",), answers=None):
+    here, asked = {"qwen3:4b-instruct"}, []
+    monkeypatch.setattr(nox, "DOWNLOAD", nox.Download())
+    monkeypatch.setattr(nox.Download, "pull", lambda self, m: here.add(m))
+    monkeypatch.setattr(nox, "start_ollama", lambda: None)
+    monkeypatch.setattr(nox, "brains_here", lambda: here)
+    monkeypatch.setattr(nox.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(json.dumps({"models": [{"name": m, "size": size} for m in here]}).encode()))
+    monkeypatch.setattr(nox, "send", lambda path, body, t: {"capabilities": list(can)})
+    monkeypatch.setattr(nox, "ask_model", lambda text, apps, already=(), model="": asked.append((text, model)) or (answers or (lambda t: []))(text))
+    app = nox.Nox()
+    monkeypatch.setattr(app.engine, "off", lambda *a, **k: None)
+    monkeypatch.setattr(app.engine, "on", lambda: None)
+    return app, asked
+
+
+def wait_for_download():
+    for _ in range(200):
+        if not nox.DOWNLOAD.busy:
+            return
+        time.sleep(.02)
+
+
+def test_putting_in_your_own_ai(monkeypatch):
+    app, asked = own_setup(monkeypatch, answers=lambda t: [{"type": "open_app", "target": "Safari"}] if "safari" in t else [])
+    try:
+        app.ui_own_model("mistral")
+        wait_for_download()
+        assert not nox.DOWNLOAD.problem and nox.load_settings()["brain"] == "own" and nox.brain() == "mistral:latest" and {m for _, m in asked} == {"mistral:latest"}
+        d = app.ui_brains()
+        assert d["now"] == "own" and d["own"]["model"] == "mistral" and "1 of 5" in d["own"]["note"] and "probably won't" in d["own"]["note"]
+        assert "own" not in {b["id"] for b in d["list"]} and json.dumps(d)
+        app.ui_pick_brain("normal")
+        assert nox.brain() == "qwen3:4b-instruct"
+        app.ui_pick_brain("own")
+        assert nox.brain() == "mistral:latest"
+    finally:
+        nox.BRAINS["own"].update(model="", gb=0, ram=4.5, mac=8)
+
+
+@pytest.mark.parametrize("size, can, why", [(400e9, ("completion",), "memory|too big"), (1e9, ("embedding",), "can't talk")])
+def test_an_ai_that_cant_be_nox(monkeypatch, size, can, why):
+    app, _ = own_setup(monkeypatch, size, can)
+    app.ui_own_model("thing")
+    wait_for_download()
+    assert re.search(why, nox.DOWNLOAD.problem) and nox.load_settings()["brain"] == "normal" and nox.BRAINS["own"]["model"] == ""
+
+
+def test_a_file_that_isnt_a_model(tmp_path, monkeypatch):
+    app, _ = own_setup(monkeypatch)
+    (tmp_path / "x.gguf").write_bytes(b"hello")
+    for f, why in ((tmp_path / "x.gguf", "isn't a GGUF"), (tmp_path / "gone.gguf", "can't find")):
+        with pytest.raises(nox.NoxError, match=why):
+            app.ui_own_model(str(f))
+    assert not {"own_model", "own_file", "pick_brain"} & nox.Remote.ALLOWED        # only from the window on the Mac
+
+
+def test_no_own_ai_yet():
+    nox.OWN.name = ""
+    with pytest.raises(nox.NoxError, match="first"):
+        nox.Nox().ui_pick_brain("own")
