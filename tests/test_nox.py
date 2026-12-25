@@ -2113,7 +2113,7 @@ def test_the_listener_itself(monkeypatch):
     said = [json.loads(x) for x in out.getvalue().splitlines()]
     assert [x["heard"] for x in said if x.get("heard")] == ["open Discord"]
     assert [(x["wrote"], x["lang"]) for x in said if "wrote" in x] == [("quiet words", "en"), ("texto en español", "es")]
-    assert heard[1][1] > 0.1 and heard[1][2] and not heard[0][2]         # a whisper gets turned up, and knows your names
+    assert heard[1][1] > 0.1 and heard[1][2] and heard[0][1] == .6 and heard[0][2]         # quiet talking gets turned up, and he knows your names
     assert heard[-1][0] == "es" and any("level" in x for x in said)
 
 
@@ -3718,6 +3718,7 @@ def panic(monkeypatch, tmp_path):
     (tmp_path / "Library/LaunchAgents").mkdir(parents=True)
     monkeypatch.setattr(nox.Panic, "folders", staticmethod(lambda: (tmp_path / "Library/LaunchAgents",)))
     nox.PANIC.__init__()
+    nox.save_settings({"watch": True})
     app = nox.Nox()
     said = []
     monkeypatch.setattr(app.voice, "speak", lambda text, **k: said.append(text))
@@ -3745,11 +3746,11 @@ def test_somebody_connected_starts_a_countdown_and_its_me_stops_it(panic):
     assert panic.drop is None                                  # it was him, so it isn't asked again
 
 
-def test_a_new_startup_item_only_asks(panic):
+def test_a_new_startup_item_is_not_an_alarm(panic):
     panic.look_for_hacking()
     (panic.items / "com.weird.plist").write_text("x")
     panic.look_for_hacking()
-    assert "com.weird" in panic.drop["body"] and panic.drop["left"] == 0 and panic.panic_timer is None
+    assert panic.drop is None and panic.panic_timer is None
 
 
 def test_panic_turns_off_the_wifi_and_calm_brings_it_back(panic):

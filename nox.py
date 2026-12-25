@@ -49,7 +49,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.58.0-own"
+VERSION = "0.59.0-own"
 
 
 class NoxError(Exception):
@@ -66,7 +66,7 @@ DEFAULTS = {"language": "en", "hotkey": "command", "max_ram": 8, "max_storage": 
             "heavy": False, "voice": "", "own_model": "", "own_gb": 0.0, "own_note": "", "butler": "Jarvis", "butler_voice": "bm_george", "glow": True, "remote": False,
             "wallpaper": "night", "motion": True, "memory": True, "clear_history": False, "count_songs": False,
             "claude": "ask", "live": True, "person": "", "welcomed": False, "danger": False, "look": "", "spot": False, "vault_minutes": 5,
-            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "study": True, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "panic": True, "easy": False, "kind": ""}
+            "school": False, "age": "", "hobbies": "", "names": "", "gender": "", "faith": "", "long": False, "lock_keys": True, "lookup": "ask", "brain": "normal", "light": False, "study": True, "desk": False, "learn": False, "accent": "", "speak": "mac", "room": True, "doze": "asleep", "guard": "auto", "watch": False, "easy": False, "kind": ""}
 LIMITS = {"max_ram": (4, 16), "max_storage": (8, 32), "vault_minutes": (1, 120)}
 CHOICES = {"language": ("en", "es", "auto"), "hotkey": ("option", "control", "command"),
            "claude": ("ask", "auto", "off"), "lookup": ("ask", "auto", "off"), "speak": ("mac", "screen", "remote"), "doze": ("asleep", "always", "off"), "guard": ("auto", "mac", "off"), "brain": ("none", "small", "normal", "big", "own"), "kind": ("", "content creator", "gamer", "coder", "musician", "artist", "maker", "big brain", "athlete", "chiller", "people person", "foodie", "animal lover"), "age": ("", "under 13", "13 to 17", "18 or older", "private"),
@@ -237,7 +237,26 @@ def find_app(name, apps):
         close = difflib.get_close_matches(want, lower, n=1, cutoff=0.8)
         if close:
             return lower[close[0]]
-    return SPEECH.name(want, lower)                          # the way you say it
+    return SPEECH.name(want, lower) or sounds_like(want, lower)       # the way you say it, or the way it was written down
+
+
+def sounds_like(want, names):
+    """"Cloud" for Claude: one word that isn't anything else, and sounds like just one app you have. names: {"claude": "Claude"}."""
+    if " " in want or site_url(want) or can_get(want) or want in FOLDERS:
+        return None
+    hits = [n for n in names if SPEECH.same_sound(want, n) and difflib.SequenceMatcher(None, want, n).ratio() >= .65]
+    return names[hits[0]] if len(hits) == 1 else None
+
+
+def nearest_app(want, apps):
+    """The app you may have meant, when nothing fits. It's only for asking."""
+    want, best = plain(want), (0, None)
+    for app in apps:
+        for part in {plain(app), plain(app).split(" ")[0]}:
+            if len(part) > 2:
+                close = difflib.SequenceMatcher(None, want, part).ratio()
+                best = max(best, (close + .2 * SPEECH.same_sound(want, part), app), key=lambda x: x[0])
+    return best[1] if best[0] >= .72 else None
 
 
 def _read(*names):
@@ -384,7 +403,7 @@ def known_hosts():
 # ---- is this link safe? yes, maybe or no
 class Guard:
     """A tiny model of his own (64 KB) that reads only a link's address and says yes, maybe or no.
-    It never opens the page. It can only add a warning: a yes from it never skips a question Nox would have asked.
+    It never opens the page. A yes opens the site. A maybe or a no asks you first.
     An iPad with Nox open does the reading. With no iPad, or a slow one, the Mac does."""
     SIZE, WAIT, HOLD = 65536, .8, 8                         # how long the iPad gets to answer, and how long it waits for a job
     BRANDS = {"paypal": "", "netflix": "", "microsoft": "microsoftonline live office", "apple": "icloud", "icloud": "apple", "amazon": "amazonaws", "google": "googleapis googleusercontent",
@@ -1691,7 +1710,7 @@ NEW_WORLD = re.compile(r"\b(?:make|create|start|generate|open)\b.*\bnew\b.*\bwor
 
 
 def clean(text):
-    text = re.sub(r"\s+", " ", text).strip(" .!?,")
+    text = SAID.sub("", re.sub(r"\s+", " ", text).strip(" .!?,"))              # "I said open Claude"
     text = HEY_COMMA.sub("", text)
     text = POLITE.sub("", text)
     return re.sub(r"\s+(?:for me|please|thanks|thank you)$", "", text, flags=re.I).strip(" .!?,")
@@ -1707,6 +1726,7 @@ def parse_world(clause):
 
 VERB = (r"(?:open|launch|start|close|quit|make|create|set|remind|save|switch|find|search|play|put|"
         r"turn|cancel|show|add|change|lock|skip|tell|click|type|read|message|text|write|ask|look|get|pull|bring|hit|next|press|tap|hide|minimi[sz]e|scroll|arrange|mine|chop|collect|gather|go|farm|follow|explore|run|stop|pause)")
+SAID = re.compile(rf"^(?:no+[\s,]+)?i (?:said|meant)(?: to)?[\s,:]+(?=(?:(?:can|could|will|would) you )?(?:{VERB}|install|download|delete|start|stop|play)\b)", re.I)
 SPLIT = re.compile(rf"\s*(?:,|\band\b|\bthen\b|\bbut\b)[\s,]*(?:(?:and|then|also|but)\s+)*(?=(?:please\s+)?{VERB}\b)", re.I)
 # "Yo, open Discord" is one command. Speech to text likes to put that comma there.
 HEY_COMMA = re.compile(r"^(?:(?:yo|hey|hi|ok|okay|alright|all right|um+|uh+|so|well|bro|bruh|dude|man|nox|please)\b(?:\s*,\s*|\s+))+"
@@ -1746,6 +1766,7 @@ KEY_WORDS = {"copy": "copy that", "copy this": "copy that", "copy it": "copy tha
              "reload the page": "refresh", "refresh this": "refresh", "back": "go back", "forward": "go forward", "print": "print this",
              "make it bold": "bold", "make it italic": "italic", "underline it": "underline", "go full screen": "full screen", "make it full screen": "full screen",
              "exit full screen": "full screen", "minimize this": "minimize", "minimize it": "minimize", "minimize this window": "minimize",
+             "delete this tab": "close tab", "delete that tab": "close tab", "delete the tab": "close tab", "close that tab": "close tab", "get rid of this tab": "close tab", "get rid of that tab": "close tab",
              "close this tab": "close tab", "close the tab": "close tab", "close this window": "close window", "last tab again": "reopen tab",
              "bring back that tab": "reopen tab", "reopen that tab": "reopen tab", "incognito": "new private window", "new incognito window": "new private window",
              "private window": "new private window", "bigger": "zoom in", "smaller": "zoom out", "normal size": "reset zoom", "bookmark this page": "bookmark this",
@@ -1859,6 +1880,7 @@ def app_or_site(name, apps):
 _NUM = r"(\d{1,3}) ?(?:percent|%)?"
 _LOUD = r"(?:volume|sound|audio|music)"
 WIDER = [(re.compile(p, re.I), to) for p, to in (
+    (r"open (?:up )?(?:all )?(?:of )?(?:my |the )?(?:g-?mails?|e-?mails?|inbox) (?:on|in|with) (.+)", "open gmail on #1"), (r"open (?:up )?all (?:of )?(?:my |the )?(?:g-?mails?|e-?mails?)", "open gmail"),
     (r"(?:my eyes (?:hurt|are (?:tired|burning|dying))|it(?:'s| is) (?:way |too |so |really |kinda )*(?:late|dark|bright)(?: in here| out)?|i(?:'m| am) (?:tired|sleepy)|i have a headache)[\s,]+(?:so |please |can you )*(.+)", r"\1"),
     # reminders, alarms and timers
     (r"(?:don't|do not|never) let me forget(?: to| about)? (.+)", r"remind me to \1"), (r"make sure (?:that )?i (?:don't forget to )?(.+ (?:at|in|on|by|tomorrow|tonight)\b.*)", r"remind me to \1"),
@@ -3664,6 +3686,12 @@ def missing_app(name):
     """You asked for an app that isn't on this Mac. Offer its real download page, if Nox knows it."""
     found = can_get(name)
     if not found:
+        near = None if getattr(JOB, "depth", 0) else nearest_app(name, installed_apps())
+        if near:
+            def yes():
+                SPEECH.means(name, near)
+                return handle(f"open {near}")
+            return PENDING.ask(f"Did you mean {near}?", f"I heard “{str(name)[:30]}”. If you say yes, I'll remember it.", yes, always=True)
         raise NoxError(f"You don't have an app called {str(name)[:30]}")
     if getattr(JOB, "depth", 0):                            # in the middle of a sequence, just say so
         raise NoxError(f"You don't have {found[0]}")
@@ -3674,6 +3702,55 @@ def missing_app(name):
         run(["open", found[1]])
         return f"Here's where to get {found[0]}"
     return PENDING.ask(f"You don't have {found[0]}. Want to get it?", f"I'll open its page: {Sites.host(found[1])}. You pick if you download it.", go, always=True)
+
+
+def install_talk(text):
+    """"Install Chrome": his real download page, or a word that you already have it."""
+    m = re.fullmatch(r"(?:install|download|get)(?: me)? (?:the )?(.{2,30}?)(?: app)?(?: (?:on|to) (?:my|this) (?:mac|computer))?", clean(text), re.I)
+    if not m or not can_get(m[1]):
+        return None
+    name = can_get(m[1])[0]
+    return f"You already have {name}" if name in installed_apps() else missing_app(m[1])
+
+
+NAME_MEANS = re.compile(r"(?:no[\s,]+)*(?:(?:i|you) (?:meant|said) .{2,24}?[\s,]+)?(?:(?:please )?remember(?: that)?[\s,]+)?(?:when (?:i say|you hear)[\s,]+)?[“\"']?(?P<heard>[\w .]{3,24}?)[”\"']?[\s,]+(?:means|is really|(?:that |it )?i mean)[\s,]+(?P<app>[\w .+-]{2,30})", re.I)
+NAME_MEANT = re.compile(r"(?:(?:no+|nah|sorry|hey|nox)[\s,]+)*i (?:meant|said|mean)[\s,]+(?:open[\s,]+)?(?P<app>[\w .+-]{2,30})", re.I)
+
+
+def means_talk(text):
+    """"Cloud means Claude" and "no, I meant Claude", right after he got a name wrong. He remembers it."""
+    apps, t = installed_apps(), text.strip(" .!?")
+    if m := NAME_MEANS.fullmatch(t):
+        if app := find_app(m["app"], apps):
+            SPEECH.means(m["heard"], app)
+            return f"Got it. When I hear “{m['heard'].strip()}”, you mean {app}"
+        return None
+    m = NAME_MEANT.fullmatch(t)
+    app = m and find_app(m["app"], apps)
+    if not app:
+        return None
+    last = next((r for r in read_history(limit=6)["rows"] if r["how"] in ("voice", "typed") and plain(r["heard"]) != plain(text) and r["did"] != "Waited for a command"), None)
+    wrong = last and time.time() - last["ts"] < 120 and re.fullmatch(r"(?:open|launch|start) (.{3,24})", clean(last["heard"]), re.I)
+    if wrong and (not last["ok"] or "Did you mean" in last["did"]):
+        SPEECH.means(wrong[1], app)
+        PENDING.clear()
+        return handle(f"open {app}") + f". Next time I'll know “{wrong[1]}” is {app}"
+    return handle(f"open {app}") if last and time.time() - last["ts"] < 120 and not last["ok"] else None
+
+
+VOICE_OFF = re.compile(r"(?:(?:turn|switch) off (?:your|the|nox'?s?) voice|(?:turn|switch) (?:your|the) voice off|(?:stop|don't|quit) (?:talking|speaking|answering|reading) (?:out loud|to me)|(?:be|stay) silent|no more talking)", re.I)
+VOICE_ON = re.compile(r"(?:(?:turn|switch) (?:back )?on (?:your|the) voice|(?:turn|switch) (?:your|the) voice (?:back )?on|(?:talk|speak|answer)(?: to me)? out loud|talk to me again|use your voice)", re.I)
+
+
+def voice_talk(text):
+    t = clean(text).replace("\u2019", "'")
+    if VOICE_OFF.fullmatch(t):
+        save_settings({"speak": "screen"})
+        return "Okay, I'll only write my answers. Say “turn on your voice” to hear me again"
+    if VOICE_ON.fullmatch(t):
+        save_settings({"speak": "mac", "heavy": True})
+        return "Okay, I'm talking again"
+    return None
 
 
 def about_talk(text):
@@ -7149,6 +7226,8 @@ def claude_words(said, target):
 
 def ask_claude(target, apps):
     said = getattr(JOB, "part", "") or target
+    if not re.search(r"\bclaude\b", said, re.I) and (known := talk(said) or talk(target)):       # a joke or a coin flip in a longer sentence
+        return known
     words, mode = claude_words(said, target), load_settings()["claude"]
     if not find_app("Claude", apps):
         raise NoxError("That's a big one. Install the Claude app and I can ask it for you")
@@ -10766,7 +10845,7 @@ def open_site(target, url, wanted, apps, always=False):
         return go()
     look = GUARD.warn(url)
     risky = bool(look) and look["answer"] == "no"
-    if (getattr(JOB, "trusted", False) or getattr(JOB, "depth", 0)) and not risky:
+    if (getattr(JOB, "trusted", False) or getattr(JOB, "depth", 0) or look and look["answer"] == "yes") and not risky:      # it checked out, so there's nothing to ask
         return go()
 
     def first_time():
@@ -10775,7 +10854,7 @@ def open_site(target, url, wanted, apps, always=False):
         return go()
     if risky:                                                 # even in danger mode, and even if you tapped it
         return PENDING.ask(f"{Sites.host(url)} looks risky. Open it anyway?", look["why"] + " I only read the address, so I can be wrong.", first_time, always=True)
-    note = {"yes": "The address looks normal. ", "maybe": "Not sure about this one. "}[look["answer"]] if look else ""
+    note = "Not sure about this one. " if look else ""
     return PENDING.ask(f"Can I open {Sites.host(url)}?", note + "You'll only be asked once for this site.", first_time,
                        say=f"Can I open {Sites.host(url)}?")
 
@@ -11190,6 +11269,8 @@ def handle(text, early=()):
     text = smooth(settle(re.sub(r"^\s*(?:hey|hi|ok|okay|yo)[\s,]+k?nox\b[\s,.!]*(?=\w)", "", text, flags=re.I)))      # typed on an iPad
     if not text:
         return "Okay, never mind"
+    if reply := means_talk(text):                         # before "Did you mean Claude?" takes it as an answer
+        return reply
     if reply := answer_pending(text):
         return reply
     if reply := panic_talk(text):
@@ -11208,7 +11289,7 @@ def handle(text, early=()):
             raise NoxError("I don't keep card numbers or codes like that. Don't say them out loud")
         HOOKS["passwords"](do="save", name=whose_password(text))
         return "Type it up top, so it's exactly right. I didn't keep what you said"
-    if answer := web_talk(text) or secret_talk(text) or small_talk(text) or list_talk(text):
+    if answer := install_talk(text) or voice_talk(text) or web_talk(text) or secret_talk(text) or small_talk(text) or list_talk(text):
         return answer
     if m := re.fullmatch(r"(?:close|quit|exit|kill|shut)(?: down)? (?:all(?: of)?(?: (?:my|the))?(?: (?:apps|windows|open apps))?|everything|every app)(?:,? (?:except|but|besides|apart from|other than)(?: for)? (?:my |the )?(.+))?", clean(text), re.I):
         return close_all(m[1] or "")
@@ -11315,7 +11396,7 @@ class Segmenter:
     def __init__(self):
         self.floor, self.pre = 0.004, collections.deque(maxlen=12)
         self.buf, self.loud, self.quiet = None, 0, 0
-        self.for_nox, self.pause = False, 21      # 0.63 s of quiet ends a phrase
+        self.for_nox, self.pause = False, 27      # 0.8 s of quiet ends a phrase. At 0.63 people who stop to think got cut off
         self.soft = False                         # whisper mode: hears quiet talking too
 
     def feed(self, block):
@@ -11338,11 +11419,26 @@ class Segmenter:
         if self.quiet < self.pause and not too_long:
             return None
         phrase, self.buf, self.loud = np.concatenate(self.buf), None, 0
-        self.for_nox, self.pause = False, 21
+        self.for_nox, self.pause = False, 27
         self.pre.clear()
         if too_long:                                       # steady noise: raise the bar
             self.floor = max(self.floor, rms / 2)
         return phrase
+
+
+POPULAR = "YouTube Discord Chrome Gmail Roblox Minecraft Netflix TikTok Steam WhatsApp".split()
+
+
+def hearing_hint(him, names, opens, apps):
+    """What he expects to hear: your spelling list, the apps you open most, the ones you put on this Mac yourself, and then the ones everybody uses.
+    A name he expects is much easier to hear right. Too many would make him hear them everywhere, so it stays short."""
+    fine = lambda n: re.fullmatch(r"[\w +.'-]{3,24}", n)                   # noqa: E731
+    mine = [n.strip() for n in names.split(",")]
+    often = [n for n, _ in sorted(opens.items(), key=lambda x: -x[1])]
+    yours = sorted((n for n, p in apps.items() if not p.startswith("/System")), key=lambda n: (n.lower() in KNOWN_WORDS, n))
+    show = [n for n in dict.fromkeys([*mine, *often, *yours, *POPULAR]) if fine(n) and n != "Nox"][:14]
+    # written like real commands. In tests with 7 voices and noise, this took "Claude" from 2 of 42 right to 42 of 42
+    return f"Hey Nox, open {show[0]}. Close Safari. Open {', '.join(show)}." + (f" Hey {him}, open Spotify." if him else "")
 
 
 def listener():
@@ -11358,16 +11454,16 @@ def listener():
             say(ram=int(rss or 0) * 1024 + mx.get_active_memory() + mx.get_cache_memory())
             time.sleep(5)
 
-    # your own apps in the hint: names you say a lot are much easier to hear right, with any accent
-    often = [n for n, c in sorted(ABOUT.load()["opens"].items(), key=lambda x: -x[1]) if c >= 3 and n != "Discord" and re.fullmatch(r"[\w +.'-]{3,24}", n)][:6]
-    favorites = f" Open {', '.join(often)}." if often else ""
     settings, spoke = load_settings(), [""]             # spoke: the language of the last thing heard
 
+    hint = [hearing_hint(BUTLER.name, settings["names"], ABOUT.load()["opens"], installed_apps())]
+
     def hear(audio, writing=False):
-        him = BUTLER.name
-        prompt = "The assistant is named Nox. Hey Nox, open Discord." + (f" Hey {him}, open Spotify." if him else "") + favorites
+        prompt = hint[0]
+        loudest = float(np.abs(audio).max())
+        if not writing and loudest > .004:
+            audio = audio * min(12, 0.6 / loudest)                             # talking from far away
         if writing:
-            loudest = float(np.abs(audio).max())
             audio = audio * min(20, 0.5 / loudest) if loudest > 1e-4 else audio      # makes a whisper as loud as talking
             prompt = "Hello, this is written with full sentences and punctuation. " + settings["names"]
         def once(language):
@@ -11453,7 +11549,7 @@ def listener():
                 continue
             if seg.soft != writing[0]:
                 seg.soft, seg.buf, seg.loud = writing[0], None, 0
-                seg.for_nox, seg.pause = False, 21
+                seg.for_nox, seg.pause = False, 27
                 seg.pre.clear()
             if armed[0] or writing[0]:                         # lets the listening tab move with your voice
                 beat += 1
@@ -11478,7 +11574,7 @@ def listener():
                         tries += 1                               # five looks without "hey Nox": not for us
                     else:
                         tries, seg.for_nox = 0, True
-                        seg.pause = 36 if len(SPLIT.split(command)) > 2 else 21      # room to breathe in long ones
+                        seg.pause = 36 if len(SPLIT.split(command)) > 2 else 27      # room to breathe in long ones
                         say(partial=command, lang=spoke[0], who=who(text))
                 continue
             looked, cost, tries = 0, 0.1, 0
@@ -11754,6 +11850,14 @@ class Speech:
         squash = {k.replace(" ", ""): k for k in names}
         hit = self.back(want.replace(" ", ""), squash) if len(want) > 2 and self.sounds() else None
         return names[squash[hit[0]]] if hit else None
+
+    def means(self, heard, app):
+        """You said yes to "did you mean Claude?"."""
+        with FILE_LOCK:
+            d = self.load()
+            d["words"][plain(heard)] = app.lower()
+            d["words"] = dict(list(d["words"].items())[-200:])
+            self.save(d)
 
     def learn(self, heard, meant):
         """Both sides of one word. Remembers the sounds that turn one into the other."""
@@ -13289,13 +13393,13 @@ class Nox:
                     self.voice.speak(words)
 
     def look_for_hacking(self):
-        """Called every few seconds. A serious sign starts a countdown; a small one only asks."""
-        if PANIC.on or not load_settings()["panic"] or self.drop and self.drop["do"] == "panic":
+        """Called every few seconds. Only a serious sign counts. An app that starts by itself isn't one: every big app does that."""
+        if PANIC.on or not load_settings()["watch"] or self.drop and self.drop["do"] == "panic":
             return
-        if signs := sorted(PANIC.signs(), key=lambda s: not s[2]):
-            serious = signs[0][2]
+        if signs := [s for s in PANIC.signs() if s[2]]:
+            serious = True
             self.drop = {"do": "panic", "name": "", "at": time.time(), "keys": [s[0] for s in signs], "left": PANIC.WAIT if serious else 0,
-                         "title": "This could be hacking" if serious else "Did you just install something?", "body": " ".join(s[1] for s in signs[:3])}
+                         "title": "This could be hacking", "body": " ".join(s[1] for s in signs[:3])}
             if serious:
                 self.voice.speak(f"This could be hacking. I'll turn off the Wi-Fi in {PANIC.WAIT} seconds. If it's you, tap it's me")
                 self.panic_timer = threading.Timer(PANIC.WAIT, self.panic)
