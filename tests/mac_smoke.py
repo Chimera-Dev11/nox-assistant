@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import re
 import tempfile
 import threading
 import time
@@ -16,7 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HOME = Path(tempfile.mkdtemp())
 shutil.copytree(ROOT / "icons", HOME / "icons")
-for f in ("nox.py", "builds.py", "homes.py", "farms.py", "coach.py", "taught.json", "guard.bin", "guard2.bin", "nox-helper.jar", "ui.html", "lock.html", "drop.html", "tab.html", "words.json", "moon.js", "widgets.js", "moon3d.js", "verses.txt", "extra.js", "premade.json", "pair.html", "icon.png"):
+copied = next(l for l in (ROOT / "install.sh").read_text().split("\n") if "$SRC/nox.py" in l and "cp " in l)      # the same files as the installer
+for f in re.findall(r'\$SRC/([\w.-]+\.\w+)"', copied):
     shutil.copy(ROOT / f, HOME / f)
 sys.path.insert(0, str(HOME))
 from PyObjCTools import AppHelper  # noqa: E402
@@ -136,6 +138,8 @@ def poke():
         time.sleep(8)
         n = app["nox"]
         check("window opens and its page talks to Nox", any('"state"' in m for m in n.calls), f"{len(n.calls)} messages")
+        idle, quiet = n.idle(), nox.nobody_here()
+        check("he can tell if somebody's here", isinstance(idle, float) and idle >= 0 and quiet in (True, False), f"{idle:.0f}s since the last key or click, nothing playing: {quiet}")
         check("widgets load", any('"widgets"' in m for m in n.calls))
         shot("0-hello")
         page = app["window"].view
