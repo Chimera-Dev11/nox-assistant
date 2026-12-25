@@ -5,6 +5,7 @@ All versions so far were made on December 22 and 23, 2026.
 ## 0.55.1
 
 - Nox always knows his own name, whichever AI he thinks with. Ask "who made you".
+- The window for picking his AI doesn't touch the edges anymore, and it scrolls.
 - There's a separate version where you can put in your own AI model. The link is in the README.
 
 ## 0.55.0
