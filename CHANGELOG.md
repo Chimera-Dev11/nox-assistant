@@ -5,7 +5,7 @@ All versions so far were made on December 22 to 25, 2026.
 ## 0.60.0
 
 - He listens twice. When what he wrote down isn't something he can do, like "scared the song", he checks the sound against the real commands and picks the one that fits: "skip this song".
-- Tested with 720 clips of Mexican-accented English, half of them with echo, music or a cut-off start. He went from 449 right to 528 of 560. Of the 160 sentences that weren't for him, he acted on 2, and only opened an app. The voices were made by a computer, not recorded from people.
+- Tested with 720 clips of Mexican-accented English, half of them with echo, music or a cut-off start. He went from 449 right to 522 of 560. Of the 160 sentences that weren't for him, he acted on 2, and only opened an app. The voices were made by a computer, not recorded from people.
 - New accent choice: Mexican.
 
 ## 0.59.0
