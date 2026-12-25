@@ -4631,7 +4631,7 @@ def test_putting_in_your_own_ai(monkeypatch):
         wait_for_download()
         assert not nox.DOWNLOAD.problem and nox.load_settings()["brain"] == "own" and nox.brain() == "mistral:latest" and {m for _, m in asked} == {"mistral:latest"}
         d = app.ui_brains()
-        assert d["now"] == "own" and d["own"]["model"] == "mistral" and "1 of 5" in d["own"]["note"] and "probably won't" in d["own"]["note"]
+        assert d["now"] == "own" and d["own"]["model"] == "mistral" and d["own"]["gb"] == 2.0 and d["own"]["ram"] == 4.0 and "1 of 5" in d["own"]["note"] and "probably won't" in d["own"]["note"]
         assert "own" not in {b["id"] for b in d["list"]} and json.dumps(d)
         app.ui_pick_brain("normal")
         assert nox.brain() == "qwen3:4b-instruct"

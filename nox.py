@@ -122,6 +122,8 @@ def save_settings(changes):
                 continue
         elif isinstance(DEFAULTS[key], bool):
             value = bool(value)
+        elif isinstance(DEFAULTS[key], float):
+            value = float(value)
         elif key == "person":
             value = clean_name(value)
         elif key == "butler":

@@ -11,6 +11,7 @@ for name, value in list(vars(nox).items()):
 nox.front_app, bad = lambda: ("Safari", 1), 0
 app = nox.Nox()
 app.engine.on = app.engine.off = lambda *a, **k: None
+server = nox.start_ollama()                                    # in the real app he keeps it on
 gguf = HOME / "small one.gguf"
 urllib.request.urlretrieve("https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct-Q4_K_M.gguf", gguf)
 for what in ("llama3.2:1b", "https://huggingface.co/bartowski/gemma-2-2b-it-GGUF", str(gguf), "all-minilm", "no-such-model-at-all"):
