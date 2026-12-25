@@ -69,7 +69,7 @@ def messy(t, r):
 def marks(t):
     """The words he looks at."""
     t = re.sub(r"[^a-zA-Z0-9' ]", " ", t.replace("\u2019", "'"))
-    ws = [w if w in ("FILE", "PLACE", "NEW", "KIND") else w.lower() for w in t.split()]
+    ws = [w if w in ("FILE", "PLACE", "NEW", "KIND", "APP") else w.lower() for w in t.split()]
     return [w for w in ws if w not in ("um", "uh", "nox", "bro", "hey", "yo", "dude", "man", "please", "ok", "okay")]
 
 
@@ -77,7 +77,7 @@ def signs(ws):
     """What he goes by: each word, each pair, how it starts and ends, and what's in it."""
     ends = ["<", *ws, ">"]
     return ["bias", *(f"w:{w}" for w in ws), *(f"p:{a} {b}" for a, b in zip(ends, ends[1:])),
-            f"has:{'F' * ('FILE' in ws)}{'P' * ('PLACE' in ws)}{'N' * ('NEW' in ws)}{'K' * ('KIND' in ws)}", f"long:{min(len(ws) // 3, 4)}", *(f"after:{w}" for i, w in enumerate(ws) if "FILE" in ws[:i])]
+            f"has:{'F' * ('FILE' in ws)}{'P' * ('PLACE' in ws)}{'N' * ('NEW' in ws)}{'K' * ('KIND' in ws)}{'A' * ('APP' in ws)}", f"long:{min(len(ws) // 3, 4)}", *(f"after:{w}" for i, w in enumerate(ws) if "FILE" in ws[:i])]
 
 
 # never a request, whatever else is in it
@@ -86,11 +86,11 @@ NOT_NOW = re.compile(r"^(?:please )?(?:don'?t|do not|never|you better not|did|ha
 
 
 class Coach:
-    def __init__(self, brain=None):
+    def __init__(self, brain=None, kinds=None):
         self.w = collections.defaultdict(dict)                 # sign -> {task: how much it points there}
         for sign, more in (brain or {}).items():
             self.w[sign] = dict(more)
-        self.kinds = list(SAY)
+        self.kinds = list(kinds or SAY)
 
     def scores(self, ws):
         out = dict.fromkeys(self.kinds, 0.0)
