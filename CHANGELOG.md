@@ -2,6 +2,19 @@
 
 All versions so far were made on December 22 to 25, 2026.
 
+## 0.59.0
+
+The first real day with him, and what went wrong:
+
+- He hears app names much better. "Open Claude" used to come out as "Open Cloud". Now he expects the names of your apps. In a test with 7 voices, "Claude" went from 2 of 42 right to 42 of 42, and all commands from 148 to 200 of 224.
+- If a name still comes out wrong, he picks the app that sounds the same, or asks "Did you mean Claude?" and remembers your answer.
+- Say "no, I meant Claude" or "cloud means Claude", and he learns it.
+- He turns up quiet voices, and waits a bit longer before he decides you're done talking.
+- Sites that check out just open. He only asks about ones that look risky or that he can't tell.
+- The hacking watch is off unless you turn it on, and an app you installed never sets it off. FL Studio and Steam did that.
+- New: "install Chrome", "delete that tab", "turn off your voice", "open all Gmail".
+- "Set a timer and tell me a joke" tells the joke. He used to offer to ask Claude.
+
 ## 0.58.0
 
 - Project ideas has over 5,800 ideas now, and 13 more idea widgets have over 5,000 each: videos, drawing, songs, stories, charades, dares, truth questions, would you rather, Minecraft builds and challenges, food, movies and stretches.
