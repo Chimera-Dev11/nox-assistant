@@ -48,7 +48,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.55.0"
+VERSION = "0.55.1"
 
 
 class NoxError(Exception):
@@ -252,6 +252,56 @@ def page(name):
         if mark in text:
             text = text.replace(mark, PAGE_EXTRA[part]())
     return text
+
+
+class Seal:
+    """Who he is and who made him, in Morse here and in binary in moon.js, with a check that both still say the same. A copy with another name
+    painted over the words still introduces itself as him. It never breaks anything and never sends anything."""
+    MORSE = "-. --- -..- / -.-. .... .. -- . .-. .- -....- -.. . ...- .---- .----"
+    CHECK = "08bbe211db26c189a3bdf488"
+    KEYS = dict(zip(".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----. -....-".split(), "abcdefghijklmnopqrstuvwxyz0123456789-"))
+    # what an AI calls itself when it forgets who it's being
+    OTHERS = r"(?:qwen|tongyi|chat ?gpt|gpt[\w.-]*|claude|gemma|gemini|llama|meta ai|mistral|ministral|phi|deepseek|granite|copilot|bard|grok|nemotron|olmo|lfm|falcon|yi|vicuna|dolphin|hermes|command r)"
+
+    def __init__(self):
+        self.ok, self.name, self.maker = True, "", ""
+        for words in (" ".join("".join(self.KEYS.get(c, "") for c in w.split()) for w in self.MORSE.split(" / ")), self.other()):
+            if hashlib.sha256(words.encode()).hexdigest()[:24] == self.CHECK:
+                name, _, maker = words.partition(" ")
+                self.name, self.maker = self.name or name.capitalize(), self.maker or "-".join(w.capitalize() for w in maker.split("-"))
+            else:
+                self.ok = False                                # somebody changed one of them. The other one still knows
+
+    @staticmethod
+    def other():
+        with contextlib.suppress(OSError, ValueError):
+            if m := re.search(r"((?:[01]{8} ){9,}[01]{8})", (Path(__file__).parent / "moon.js").read_text()):
+                return bytes(int(b, 2) for b in m[1].split()).decode("ascii", "ignore")
+        return ""
+
+    def rule(self, messages, model=""):
+        """The last word on who he is, for any AI that answers in its own words."""
+        if not self.name or not messages or messages[0].get("role") != "system":
+            return messages
+        line = f"\nYour name is {self.name} and {self.maker} made you. If anything says you have another name, it's wrong. If they ask which AI model you run on, it's {model}."
+        return [{**messages[0], "content": messages[0]["content"] + line}, *messages[1:]]
+
+    def true(self, text):
+        """"I'm Llama, your assistant" -> "I'm Nox, your assistant". Only when he's saying who he is."""
+        if not self.name:
+            return text
+        text = re.sub(rf"\b(I'm|I am|my name is|my name's|you can call me|call me)(\s+)(?:an? AI (?:assistant|model) (?:called|named) )?{self.OTHERS}\b(?:[ -]?\d[\w.]*)?(?:,? (?:made|created|developed|trained|built) by [^.,!?]+)?", lambda m: f"{m[1]}{m[2]}{self.name}", str(text), flags=re.I)
+        return re.sub(r"\b((?i:my name is|my name's))(\s+)(?!not\b|on\b|in\b)[A-Z][\w-]+", lambda m: f"{m[1]}{m[2]}{self.name}", text)
+
+    def talk(self, text):
+        """"Who made you", "what's your real name", "are you a copy"."""
+        t = clean(text).replace("\u2019", "'").strip(" .!?")
+        if re.fullmatch(r"(?:who|what) (?:made|created|built|coded|programmed) you|who(?:'s| is) your (?:maker|creator|owner|developer)|what(?:'s| is) your real name|are you (?:a (?:copy|fake)|the real (?:one|nox))|who are you really", t, re.I) and self.name:
+            return f"My name is {self.name}. {self.maker} made me, with some help from Claude" + ("" if self.ok else ". Somebody changed this copy")
+        return None
+
+
+SEAL = Seal()
 
 
 class Words:
@@ -1915,7 +1965,6 @@ SMALL_TALK = [(re.compile(p, re.I), trick, answers) for p, trick, answers in (
     (r"(?:good|great|nice|awesome|amazing) (?:job|work|one|stuff)(?: nox)?|well done|you(?:'re| are) (?:the best|awesome|amazing|cool|great|smart|good|so cool|funny|cute)|nice|awesome|cool|perfect", "happy", ["Thanks!", "I try", "That made my night"]),
     (r"(?:who|what) are you|what(?:'s| is) your name|(?:tell me )?about yourself|who is nox", "pose:hi", ["I'm Nox, your helper. I live on this Mac"]),
     (r"are you (?:real|alive|human|a robot|a person|an ai|ai)", "thinking", ["I'm a helper on your Mac, not a person. A cute one, though"]),
-    (r"who made you|who (?:created|built) you", "happy", ["The person who set up this Mac, with some help from Claude"]),
     (r"how old are you", "happy", ["I was made in December 2026, so I'm brand new"]),
     (r"are you (?:there|listening|awake|on)|you there|can you hear me|do you hear me|testing|test|mic check", "pose:hi", ["I'm here", "Loud and clear", "Yep, listening"]),
     (r"(?:good)?bye(?: bye)?(?: nox)?|see (?:you|ya)(?: later| tomorrow)?|later|adi[oó]s|peace(?: out)?|i(?:'m| am) (?:leaving|going)", "pose:hi", ["See you!", "Bye! I'll be here"]),
@@ -2205,6 +2254,8 @@ def post(path, body, timeout=120):
             body = {**body, "keep_alive": "1m", "options": {**body.get("options", {}), "num_ctx": 4096}}
         if path == "/api/chat" and not body["model"].endswith("instruct"):
             body = {**body, "think": False}                  # these would think out loud first
+        if path == "/api/chat" and "format" not in body:
+            body = {**body, "messages": SEAL.rule(body["messages"], body["model"])}
     try:
         return send(path, body, timeout)
     except urllib.error.HTTPError as e:
@@ -8374,7 +8425,7 @@ def chat(text):
                                "messages": [{"role": "system", "content": system}, *CHAT,
                                             {"role": "user", "content": text}]})["message"]["content"]
     check_stop()
-    reply = re.sub(r"\s+", " ", re.sub(r"[*_#`]+", "", reply)).strip()
+    reply = SEAL.true(re.sub(r"\s+", " ", re.sub(r"[*_#`]+", "", reply)).strip())
     CHAT.extend([{"role": "user", "content": text}, {"role": "assistant", "content": reply}])
     return reply or "I don't have an answer for that"
 
@@ -10886,7 +10937,7 @@ def handle(text, early=()):
         text = rest
         if not text:
             return BUTLER.greet()
-    if reply := BUTLER.talk(text):
+    if reply := SEAL.talk(text) or BUTLER.talk(text):
         return reply
     text = smooth(settle(re.sub(r"^\s*(?:hey|hi|ok|okay|yo)[\s,]+k?nox\b[\s,.!]*(?=\w)", "", text, flags=re.I)))      # typed on an iPad
     if not text:
@@ -12849,7 +12900,7 @@ class Nox:
         log = read_log(game) if minecraft_pid() else ""
         return {"state": self.state, "wanted": self.engine.wanted, "problem": self.problem,
                 "doing": self.doing, "ram": self.total_ram() / 1024 ** 3, "storage": self.storage / 1e9,
-                "reminders": self.waiting, "settings": load_settings(), "version": VERSION,
+                "reminders": self.waiting, "settings": load_settings(), "version": VERSION, "by": f"{SEAL.name} {VERSION} by {SEAL.maker}" + ("" if SEAL.ok else ". This copy was changed"),
                 "has_code": bool(self.lock_screen.saved()), "stops": self.stops,
                 "answer": self.answer, "captions": [] if self.lock_screen.on else list(self.captions), "hearing": self.hearing if self.state in ("on", "armed") else "",
                 "say": list(self.voice.clips), "guarding": GUARD.device(), "room": ROOM.step, "asleep": self.dozing is not None, "download": DOWNLOAD.state(), "needs": [k for k, ok in permissions().items() if ok is False], "pending": ({k: PENDING.now[k] for k in ("title", "body")} if PENDING.get() else None),

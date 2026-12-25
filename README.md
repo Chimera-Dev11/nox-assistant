@@ -327,6 +327,8 @@ Build your own sequences, step by step.
 | `demo/` | A pretend Mac, to try Nox in a browser. Open `demo/index.html` |
 | `tests/` | Logic tests, and checks for a real Mac |
 
+**Want him to think with your own AI?** There's a separate version for that: [Nox with your own model](https://github.com/Chimera-Dev11/nox-assistant/tree/your-own-model).
+
 He hears with Whisper small through MLX. He thinks with Qwen3 through Ollama, in the size you pick. He talks with Kokoro, which adds about 300 MB of RAM while he's talking.
 
 To run the logic tests on any computer:
