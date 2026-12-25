@@ -49,7 +49,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.56.0-own"
+VERSION = "0.57.0-own"
 
 
 class NoxError(Exception):

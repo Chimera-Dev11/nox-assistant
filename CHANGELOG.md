@@ -1,6 +1,13 @@
 # Version log
 
-All versions so far were made on December 22, 23 and 24, 2026.
+All versions so far were made on December 22 to 25, 2026.
+
+## 0.57.0-own
+
+- Move widgets like on an iPhone: hold one and drag it. Tap an empty spot or Done to finish.
+- Drag a widget's corner to make it bigger or smaller.
+- The quiz is shorter and easier: six sliders from 1 to 10. Nox answers each one, and moves along with you.
+- The hello now offers the privacy lock. You can say no thanks and add it later in Settings.
 
 ## 0.56.0-own
 
