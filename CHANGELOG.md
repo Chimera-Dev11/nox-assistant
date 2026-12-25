@@ -2,6 +2,10 @@
 
 All versions so far were made on December 22 and 23, 2026.
 
+## 0.55.1-own
+
+- The version where you put in your own AI model: by its name, a Hugging Face link or a file.
+
 ## 0.55.1
 
 - Nox always knows his own name, whichever AI he thinks with. Ask "who made you".
