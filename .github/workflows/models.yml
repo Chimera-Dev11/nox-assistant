@@ -1,0 +1,22 @@
+name: Models
+on:
+  workflow_dispatch:
+    inputs:
+      models: {description: 'JSON list of Ollama models', required: true, default: '["qwen3:1.7b"]'}
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(inputs.models) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install nbtlib numpy psutil && curl -fsSL https://ollama.com/install.sh | sh
+      - run: (ollama ps || (ollama serve &) ; sleep 5; ollama pull "$M" 2>&1 | tail -1)
+        env: {M: "${{ matrix.model }}"}
+      - run: python tests/models.py "$M"
+        env: {M: "${{ matrix.model }}"}
