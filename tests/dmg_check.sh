@@ -50,6 +50,34 @@ start=$(date +%s); open /Applications/Nox.app; for i in $(seq 40); do sleep .5; 
 sleep 5; echo "second open: $(($(date +%s) - start - 5))s"
 check "he opens a second time" "pgrep -f 'Applications/Nox.app/Contents/MacOS/nox' >/dev/null"
 pkill -f "Nox.app/Contents/MacOS/nox"
+# he updates himself: the same .dmg as if it were a new version, then a broken one
+cat > /tmp/update.py <<'PY'
+import hashlib, pathlib, plistlib, subprocess, sys, os
+home = pathlib.Path.home() / "Nox"
+sys.path.insert(0, str(home))
+import updates
+dmg = pathlib.Path(sys.argv[1]).resolve()
+v = plistlib.loads((updates.APP / "Contents/Info.plist").read_bytes())["CFBundleShortVersionString"]
+u = updates.Updates("0.0.1", home / "update", lambda: subprocess.run(["pkill", "-f", "Nox.app/Contents/MacOS/nox"]), RuntimeError)
+if len(sys.argv) > 2:                                   # a new version that can't start
+    real = u.unpack
+    def unpack(new):
+        app = real(new)
+        (app / "Contents/MacOS/nox").write_text("#!/bin/bash\nexit 1\n")
+        return app
+    u.unpack = unpack
+u.run({"version": v, "url": dmg.as_uri(), "size": dmg.stat().st_size, "sha": hashlib.sha256(dmg.read_bytes()).hexdigest()})
+print("state:", u.state())
+PY
+open /Applications/Nox.app; sleep 5; touch /Applications/Nox.app/old-one; before=$(stat -f %i /Applications/Nox.app)
+"$PY" /tmp/update.py "$1"; sleep 32; cat "$HOME/Nox/update.log"
+check "the update put the new app in" "[ $before != \$(stat -f %i /Applications/Nox.app) ] && [ ! -e /Applications/Nox.app/old-one ]"
+check "and opened him, and cleaned up" "pgrep -f 'Applications/Nox.app/Contents/MacOS/nox' >/dev/null && [ ! -e '$HOME/Nox/update' ]"
+check "what he saved is still there after it" "[ -s '$HOME/Nox/about.json' ]"
+before=$(stat -f %i /Applications/Nox.app)
+"$PY" /tmp/update.py "$1" broken; sleep 35; cat "$HOME/Nox/update.log"
+check "a broken update goes back to the old one" "[ $before = \$(stat -f %i /Applications/Nox.app) ] && pgrep -f 'Applications/Nox.app/Contents/MacOS/nox' >/dev/null"
+pkill -f "Nox.app/Contents/MacOS/nox"
 # the same starter with Homebrew's Python, the way install.sh makes it
 brew list python@3.12 >/dev/null 2>&1 || brew install -q python@3.12 >/dev/null 2>&1
 if P="$(brew --prefix python@3.12 2>/dev/null)/Frameworks/Python.framework/Versions/3.12/Python" && [ -f "$P" ]; then
