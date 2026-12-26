@@ -2,6 +2,13 @@
 
 All versions so far were made on December 22 to 25, 2026.
 
+## 0.61.0
+
+- Nox comes as a .dmg now. Open it, drag him into Applications, done. No Terminal and no Homebrew.
+- The Mac calls him Nox. Before, he ran inside Python, so the Dock showed a second app called Python.
+- The .dmg puts an older Nox in the Trash, so there's only one. Everything you saved stays.
+- When there's no microphone, he says so and starts listening as soon as you plug one in. Before, he just stopped. A Mac mini doesn't have one built in.
+
 ## 0.60.0
 
 - He listens twice. When what he wrote down isn't something he can do, like "scared the song", he checks the sound against the real commands and picks the one that fits: "skip this song".

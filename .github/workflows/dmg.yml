@@ -3,7 +3,8 @@ on: {push: {branches: [mac-test]}}
 permissions: {contents: write}
 jobs:
   dmg:
-    runs-on: macos-15
+    strategy: {fail-fast: false, matrix: {os: [macos-15, macos-14, macos-26]}}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env: {GH_TOKEN: "${{ github.token }}"}
     steps:
@@ -12,7 +13,7 @@ jobs:
       - run: bash tests/dmg_check.sh dist/Nox.dmg
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: dmg-shots, path: shots, if-no-files-found: ignore}
+        with: {name: "dmg-shots-${{ matrix.os }}", path: shots, if-no-files-found: ignore}
       - name: Put it in a draft release, which only the owner can see
         if: github.ref == 'refs/heads/main'
         run: |
