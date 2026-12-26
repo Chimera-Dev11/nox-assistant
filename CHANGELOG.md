@@ -2,6 +2,12 @@
 
 All versions so far were made on December 22 to 25, 2026.
 
+## 0.62.0
+
+- Nox updates himself. Open Settings and click Update, or say "update yourself". He downloads the new version, checks it, and opens again. Everything you saved stays.
+- If the new version doesn't open, he goes back to the one you had.
+- He only looks for updates when you ask or open Settings. GitHub sees that somebody asked, and nothing about you.
+
 ## 0.61.0
 
 - Nox comes as a .dmg now. Open it, drag him into Applications, done. No Terminal and no Homebrew.

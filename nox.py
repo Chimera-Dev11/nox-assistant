@@ -13,6 +13,7 @@ import builds as BUILDS
 import coach as COACHING
 import ears as SECOND_EARS
 import study as STUDYING
+import updates as UPDATING
 
 CONTEXT = 8192                   # how much the model can read at once
 TEMPLATE_WORLD = "NoxTemplate"   # the world Nox copies to make new ones
@@ -50,7 +51,7 @@ ALIASES = {
 }
 
 
-VERSION = "0.61.0"
+VERSION = "0.62.0"
 
 
 class NoxError(Exception):
@@ -139,7 +140,7 @@ def save_settings(changes):
 
 # ================================================================ jobs
 JOB = threading.local()          # .cancel: an Event that Stop sets; .depth: sequences in sequences
-HOOKS = {"stop": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
+HOOKS = {"stop": lambda: None, "leave": lambda: None, "nox_off": lambda: None, "privacy": lambda: None,
          "remote": lambda: None, "passwords": lambda **want: None, "offer": lambda yes: None, "commands": lambda: None, "dictate": lambda kind: None, "lesson": lambda: None, "panic": lambda on: None, "language": lambda pick: None, "trick": lambda name: None, "later": lambda words: None, "douse": lambda: None, "rain": lambda how: None, "say": lambda text: None, "slide": lambda kind, value: None,
          "step": lambda text: None, "speak": lambda text: None}
 
@@ -3739,6 +3740,25 @@ def means_talk(text):
 
 VOICE_OFF = re.compile(r"(?:(?:turn|switch) off (?:your|the|nox'?s?) voice|(?:turn|switch) (?:your|the) voice off|(?:stop|don't|quit) (?:talking|speaking|answering|reading) (?:out loud|to me)|(?:be|stay) silent|no more talking)", re.I)
 VOICE_ON = re.compile(r"(?:(?:turn|switch) (?:back )?on (?:your|the) voice|(?:turn|switch) (?:your|the) voice (?:back )?on|(?:talk|speak|answer)(?: to me)? out loud|talk to me again|use your voice)", re.I)
+
+
+UPDATE = re.compile(r"(?:(?:please|can you|could you) )*(?:(?:update|upgrade) (?:yourself|nox|the (?:nox )?app)|(?:check|look) for (?:nox |new |an? )?updates?|(?:is there|do you have) (?:an? )?(?:nox )?(?:update|new version)(?: of (?:nox|you|yourself))?)(?: now| please)?", re.I)
+
+
+def update_talk(text):
+    if not UPDATE.fullmatch(clean(text)):
+        return None
+    new = UPDATES.look()
+    if new["step"]:
+        return f"I'm on it. {new['step']}, {new['percent']}%"
+    if not new["new"]:
+        return f"You have the newest Nox, {VERSION}"
+
+    def go():
+        UPDATES.start()
+        return "Getting it now. I'll close and come back by myself"
+    return PENDING.ask(f"Update to Nox {new['new']}?", f"{new['size'] / 1e6:.0f} MB. Nox closes and opens again when it's ready. Everything you saved stays.", go,
+                       say=f"Nox {new['new']} is out. Want me to update?", always=True)
 
 
 def voice_talk(text):
@@ -11288,7 +11308,7 @@ def handle(text, early=()):
             raise NoxError("I don't keep card numbers or codes like that. Don't say them out loud")
         HOOKS["passwords"](do="save", name=whose_password(text))
         return "Type it up top, so it's exactly right. I didn't keep what you said"
-    if answer := install_talk(text) or voice_talk(text) or web_talk(text) or secret_talk(text) or small_talk(text) or list_talk(text):
+    if answer := update_talk(text) or install_talk(text) or voice_talk(text) or web_talk(text) or secret_talk(text) or small_talk(text) or list_talk(text):
         return answer
     if m := re.fullmatch(r"(?:close|quit|exit|kill|shut)(?: down)? (?:all(?: of)?(?: (?:my|the))?(?: (?:apps|windows|open apps))?|everything|every app)(?:,? (?:except|but|besides|apart from|other than)(?: for)? (?:my |the )?(.+))?", clean(text), re.I):
         return close_all(m[1] or "")
@@ -12384,6 +12404,7 @@ class Download:
 
 
 DOWNLOAD = Download()
+UPDATES = UPDATING.Updates(VERSION, BASE / "update", lambda: HOOKS["leave"](), NoxError)
 
 
 # ================================================================ what macOS has to allow
@@ -14027,6 +14048,9 @@ class Nox:
                 p.write_text(text)
             return self.ui_settings({**DEFAULTS, **old})
 
+    def ui_update(self, do="look"):
+        return {"look": UPDATES.look, "start": UPDATES.start, "stop": UPDATES.stop, "state": UPDATES.state}[do]()
+
     def ui_open_folder(self, which):
         game = game_folder()
         path = {"mods": game / "mods", "nox": BASE, "files": FILES}[which]
@@ -14786,7 +14810,12 @@ def main():
         nox.engine.off(wait=True)
         rumps.quit_application()
 
+    leaving = threading.Event()
+    HOOKS["leave"] = leaving.set                          # he asks from another thread, and only this one may close the app
+
     def tick(_):
+        if leaving.is_set():
+            return leave(None)
         nox.pump()
         locked = nox.lock_screen.on
         shield.tick()

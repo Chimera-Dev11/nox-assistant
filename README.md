@@ -325,6 +325,7 @@ Build your own sequences, step by step.
 | `premade.json` | The ready-made widgets, as recipes |
 | `coach.py`, `taught.json` | How he trains himself to understand you |
 | `ears.py` | How he listens a second time |
+| `updates.py` | How he updates himself |
 | `study.py` | How he practices while you're away |
 | `builds.py`, `homes.py`, `farms.py`, `mod/` | The Minecraft extra |
 | `demo/` | A pretend Mac, to try Nox in a browser. Open `demo/index.html` |
