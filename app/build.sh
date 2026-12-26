@@ -64,7 +64,7 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$SET" -o "$RES/nox.icns"
 find "$RES/python" -name __pycache__ -type d -prune -exec rm -rf {} +
-"$PY" -m compileall -q --invalidation-mode unchecked-hash "$RES/python/lib/python3.12" >/dev/null || true   # so Python never writes inside the signed app
+"$PY" -B -m compileall -q -f --invalidation-mode unchecked-hash "$RES/python/lib/python3.12" >/dev/null || true   # so Python never writes inside the signed app
 codesign --force --deep -s - "$APP"
 codesign --verify --deep "$APP"
 
