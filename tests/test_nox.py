@@ -2081,7 +2081,7 @@ def test_the_listener_itself(monkeypatch):
         def __exit__(self, *a):
             pass
     mic = []
-    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(InputStream=lambda **k: mic.append(Mic(**k)) or mic[0]))
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(query_devices=lambda **k: {}, PortAudioError=OSError, InputStream=lambda **k: mic.append(Mic(**k)) or mic[0]))
     gate = nox.queue.Queue()
 
     class Orders:

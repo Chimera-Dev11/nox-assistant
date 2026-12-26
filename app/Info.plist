@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Nox</string>
+<key>CFBundleIdentifier</key><string>local.nox.voice</string>
+<key>CFBundleExecutable</key><string>nox</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconFile</key><string>nox</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSUIElement</key><true/>
+<key>NSMicrophoneUsageDescription</key><string>Nox listens for "hey Nox". Audio stays on this Mac.</string>
+<key>NSAppleEventsUsageDescription</key><string>Nox plays your music and closes apps when you ask it to.</string>
+<key>NSDownloadsFolderUsageDescription</key><string>You asked Nox about a file. He looks at the names here to find it.</string>
+<key>NSDesktopFolderUsageDescription</key><string>You asked Nox about a file. He looks at the names here to find it.</string>
+<key>NSDocumentsFolderUsageDescription</key><string>You asked Nox about a file. He looks at the names here to find it.</string>
+</dict></plist>

@@ -97,3 +97,26 @@ def test_new_apps_are_never_an_alarm(monkeypatch):
     nox.save_settings({"watch": True})
     n.look_for_hacking()
     assert n.drop is None and not nox.DEFAULTS["watch"]
+
+
+def test_a_mac_with_no_microphone_gets_told_and_he_waits():
+    class Sound:
+        class PortAudioError(Exception):
+            pass
+        looks = 0
+
+        def query_devices(self, kind):
+            self.looks += 1
+            if self.looks < 4:
+                raise self.PortAudioError("Error querying device -1")
+
+        def _terminate(self): pass
+        def _initialize(self): pass
+    said = []
+    nox.wait_for_mic(Sound(), lambda **k: said.append(k["problem"]), rest=lambda s: None)
+    assert said == [nox.NO_MIC, ""]
+    said.clear()
+    ready = Sound()
+    ready.looks = 9
+    nox.wait_for_mic(ready, lambda **k: said.append(k), rest=lambda s: None)
+    assert not said
