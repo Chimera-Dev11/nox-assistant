@@ -183,7 +183,7 @@ def test_no_wrong_names_and_nothing_written_twice():
     """A name that doesn't exist, or two functions with the same name in one class: both broke the app on a real Mac once."""
     import ast, builtins, symtable
     root = Path(nox.__file__).parent
-    for f in ("nox.py", "builds.py", "homes.py", "farms.py", "coach.py", "study.py", "ears.py"):
+    for f in ("nox.py", "builds.py", "homes.py", "farms.py", "coach.py", "study.py", "ears.py", "updates.py"):
         text = (root / f).read_text()
         for c in ast.walk(ast.parse(text)):
             if isinstance(c, ast.ClassDef):
@@ -210,7 +210,7 @@ def test_a_broken_shortcut_doesnt_stop_him(m):
 def test_everything_he_needs_gets_installed():
     root = Path(nox.__file__).parent
     install = (root / "install.sh").read_text()
-    for f in ("nox.py", "builds.py", "homes.py", "farms.py", "coach.py", "study.py", "ears.py"):
+    for f in ("nox.py", "builds.py", "homes.py", "farms.py", "coach.py", "study.py", "ears.py", "updates.py"):
         for used in __import__("re").findall(r'"([\w-]+\.(?:json|html|js|bin|jar|txt|png))"', (root / f).read_text()):
             if (root / used).exists() and used not in ("settings.json", "sequences.json", "memory.json"):
                 assert f"$SRC/{used}" in install, used
