@@ -23,6 +23,7 @@ check "nothing is called Python" "! lsappinfo list | grep -q '\"Python\"'"
 check "he's running" "pgrep -f 'Applications/Nox.app/Contents/MacOS/nox' >/dev/null"
 check "the older Nox is gone" "[ ! -e '$OLD' ]"
 check "what he saved is still there" "[ -s '$HOME/Nox/about.json' ]"
+export NUMBA_CACHE_DIR="$HOME/Nox/venv/cache"            # the starter sets this too
 PY="$HOME/Nox/venv/bin/python"; B=/Applications/Nox.app/Contents/Resources
 check "everything loads" "'$PY' -c 'import mlx_whisper, sounddevice, kokoro_onnx, sherpa_onnx, rumps, WebKit, AVFoundation, nbtlib, segno, cryptography, psutil'"
 check "the AI's program runs" "'$B/ollama/ollama' --version"
@@ -42,13 +43,15 @@ print("spoke:", len(a) / r, "seconds")
 assert "Discord" in t and len(a) > r / 2
 PY
 check "he hears and speaks" "'$PY' /tmp/hear.py"
-check "the app is still in one piece" "codesign --verify --deep /Applications/Nox.app"
+check "the app is still in one piece" "codesign --verify --deep --verbose=4 /Applications/Nox.app 2>&1 | tee /tmp/seal | grep -q 'valid on disk'"
+grep -i "added\|modified\|missing" /tmp/seal | head
 pkill -f "Nox.app/Contents/MacOS/nox"; sleep 2
 start=$(date +%s); open /Applications/Nox.app; for i in $(seq 40); do sleep .5; lsappinfo list | grep -q '"Nox"' && break; done
 sleep 5; echo "second open: $(($(date +%s) - start - 5))s"
 check "he opens a second time" "pgrep -f 'Applications/Nox.app/Contents/MacOS/nox' >/dev/null"
 pkill -f "Nox.app/Contents/MacOS/nox"
 # the same starter with Homebrew's Python, the way install.sh makes it
+brew list python@3.12 >/dev/null 2>&1 || brew install -q python@3.12 >/dev/null 2>&1
 if P="$(brew --prefix python@3.12 2>/dev/null)/Frameworks/Python.framework/Versions/3.12/Python" && [ -f "$P" ]; then
   check "install.sh's starter builds" "clang -O2 -o /tmp/nox '$ROOT/app/launcher.c' '$P'"
   T=$(mktemp -d); mkdir -p "$T/Nox"; "$(brew --prefix python@3.12)/bin/python3.12" -m venv "$T/Nox/venv"

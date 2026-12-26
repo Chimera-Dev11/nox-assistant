@@ -1,6 +1,7 @@
 #!/bin/bash
 # Makes Nox.dmg: open it, drag Nox into Applications, done. Runs on GitHub's Mac (dmg.yml) or any Apple silicon Mac.
 set -euo pipefail
+export MACOSX_DEPLOYMENT_TARGET=14.0
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$SRC/dist}"
 rm -rf "$OUT"; mkdir -p "$OUT/dmg"
@@ -21,14 +22,17 @@ release astral-sh/python-build-standalone '^cpython-3\\.12\\..*-aarch64-apple-da
 tar xzf "$OUT/python.tgz" -C "$RES"
 PY="$RES/python/bin/python3.12"
 "$PY" -m pip install -q --no-compile rumps pyobjc-framework-Quartz pyobjc-framework-WebKit pyobjc-framework-ApplicationServices pyobjc-framework-AVFoundation psutil segno "nbtlib==2.0.4" "sherpa-onnx>=1.12" cryptography sounddevice \
-  mlx numba numpy scipy tiktoken more-itertools tqdm huggingface_hub requests
+  numba numpy scipy tiktoken more-itertools tqdm huggingface_hub requests
+# the kind for macOS 14, so it works there too, whatever Mac this is made on
+"$PY" -m pip install -q --no-compile --no-deps --platform macosx_14_0_arm64 --only-binary=:all: --target "$("$PY" -c 'import site; print(site.getsitepackages()[0])')" mlx mlx-metal
 "$PY" -m pip install -q --no-compile --no-deps "mlx-whisper==0.4.3"        # it asks for torch too (300 MB), and never uses it here
 
 echo "== The AI's program and the brightness tool"
 release ollama/ollama '^ollama-darwin\\.tgz$' "$OUT/ollama.tgz"
 tar xzf "$OUT/ollama.tgz" -C "$RES/ollama"
-brew list m1ddc >/dev/null 2>&1 || brew install m1ddc
-cp "$(brew --prefix m1ddc)/bin/m1ddc" "$RES/bin/"
+git clone -q --depth 1 https://github.com/waydabber/m1ddc.git "$OUT/m1ddc"
+make -s -C "$OUT/m1ddc"
+cp "$OUT/m1ddc/m1ddc" "$RES/bin/"
 
 echo "== His files, ears and voices"
 eval "$(grep -E '^\[ "\$SRC" -ef "\$HOME/Nox" \] \|\| cp ' "$SRC/install.sh" | sed 's/^\[[^]]*\] || //; s#"\$HOME/Nox/*"#"$RES/nox/"#')"
@@ -48,7 +52,7 @@ mv "$OUT/$EAR"/*.int8.onnx "$OUT/$EAR/tokens.txt" "$RES/wake/"
 echo "== Nox.app $VERSION"
 sed "s#<string>1</string>#<string>$VERSION</string>#" "$SRC/app/Info.plist" > "$APP/Contents/Info.plist"
 plutil -insert CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
-plutil -insert LSMinimumSystemVersion -string "$(sw_vers -productVersion | cut -d. -f1).0" "$APP/Contents/Info.plist"
+plutil -insert LSMinimumSystemVersion -string "$MACOSX_DEPLOYMENT_TARGET" "$APP/Contents/Info.plist"
 cp "$SRC/app/setup.py" "$SRC/COPYRIGHT.md" "$RES/"
 LIB="$RES/python/lib/libpython3.12.dylib"
 install_name_tool -id @rpath/libpython3.12.dylib "$LIB" && codesign --force -s - "$LIB"

@@ -3,7 +3,7 @@ on: {push: {branches: [mac-test]}}
 permissions: {contents: write}
 jobs:
   dmg:
-    strategy: {fail-fast: false, matrix: {os: [macos-15, macos-14, macos-26]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-15, macos-26]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env: {GH_TOKEN: "${{ github.token }}"}
